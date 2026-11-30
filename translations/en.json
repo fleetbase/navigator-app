@@ -2301,15 +2301,21 @@
             "level": {
                 "minor": {
                     "name": "Minor",
-                    "what": "Safe to drive. Fix when convenient."
+                    "what": "Safe to drive. Fix when convenient.",
+                    "button": "Minor",
+                    "line": "Fix when you can"
                 },
                 "repair": {
                     "name": "Needs repair",
-                    "what": "Safe for today. Must be fixed soon."
+                    "what": "Safe for today. Must be fixed soon.",
+                    "button": "Repair",
+                    "line": "Safe for today"
                 },
                 "unsafe": {
                     "name": "Unsafe to drive",
-                    "what": "The vehicle must not leave until it is fixed."
+                    "what": "The vehicle must not leave until it is fixed.",
+                    "button": "Unsafe",
+                    "line": "Van stays put"
                 }
             },
             "alwaysUnsafe": "A problem with this check always makes the vehicle unsafe to drive.",
@@ -2322,7 +2328,12 @@
             "needLevel": "Say how bad it is to save",
             "needPhoto": "Add a photo to save",
             "needNote": "Say what you saw to save",
-            "cameraClose": "Close the camera"
+            "cameraClose": "Close the camera",
+            "eyebrowPart": "Problem · Part %{index} of %{total}",
+            "saveAndBack": "Save and back to %{name}",
+            "photoOf": "Photo %{index} of %{total}",
+            "photoNeeded": "(Needed)",
+            "add": "Add"
         },
         "review": {
             "title": "Check it over and sign",
@@ -2438,7 +2449,8 @@
             "done": "Done",
             "pickDate": "Opens a calendar to pick the date.",
             "pickDateTime": "Opens a picker for the date and time.",
-            "impossibleDate": "That date doesn't exist. Check the day and the month."
+            "impossibleDate": "That date doesn't exist. Check the day and the month.",
+            "optionalParen": "(Optional)"
         },
         "photo": {
             "remove": "Remove the photo",
@@ -2457,6 +2469,17 @@
             "unsafe": "Unsafe",
             "waiting": "Waiting to send",
             "noneOfThese": "No past checks of this kind."
+        },
+        "photos": {
+            "waitingTitle": {
+                "one": "%{count} photo saved on this phone",
+                "other": "%{count} photos saved on this phone"
+            },
+            "waitingBody": {
+                "one": "It will send when you have signal.",
+                "other": "They will send when you have signal."
+            },
+            "waitingNext": "Carry on with the checks and sign as usual."
         }
     },
     "extensions": {
@@ -2856,6 +2879,116 @@
             "passwordFailed": "Could not change your password.",
             "passwordSignsOthersOut": "Changing it signs you out on every other phone. You stay signed in on this one.",
             "dispatchOwned": "Your online status and current job are set by dispatch, not here."
+        }
+    },
+    "photoCamera": {
+        "taken": {
+            "zero": "%{count} taken",
+            "one": "%{count} taken",
+            "other": "%{count} taken"
+        },
+        "needed": "· %{count} needed",
+        "countLabel": "Photos taken: %{taken}. Needed: %{needed}",
+        "countLabelNoNeed": "Photos taken: %{taken}",
+        "tapToView": "Tap a photo to see it full size",
+        "savedOnPhone": "Saved on phone",
+        "trayLabel": "%{count} of up to %{max} photos taken",
+        "photoLabel": "Photo %{index}. Open full size",
+        "removeLabel": "Remove photo %{index}",
+        "removed": "Photo removed",
+        "undo": "Undo",
+        "library": "Library",
+        "libraryLabel": "Choose photos from the library",
+        "shutterLabel": "Take a photo. %{count} of %{max}",
+        "zoom": "%{zoom}×",
+        "zoomLabel": "Zoom, now %{zoom} times",
+        "use": {
+            "one": "Use %{count} photo",
+            "other": "Use %{count} photos"
+        },
+        "takeToFinish": {
+            "one": "Take %{count} photo to finish",
+            "other": "Take %{count} photos to finish"
+        },
+        "takeMoreToFinish": {
+            "one": "Take %{count} more photo to finish",
+            "other": "Take %{count} more photos to finish"
+        },
+        "takeFirst": "Take a photo first",
+        "announceTaken": "Photo taken. %{count} of %{max}",
+        "starting": "Starting the camera…",
+        "shotFailed": "The photo could not be taken. Try again.",
+        "retaking": "Taking photo %{index} again",
+        "countOf": "%{count} of %{total}",
+        "waiting": "Waiting for signal",
+        "denied": {
+            "title": "Navigator can't use the camera",
+            "body": "Turn on Camera for Navigator in Settings, then come back here. Your place is kept.",
+            "openSettings": "Open Settings",
+            "useLibrary": "Use library"
+        },
+        "unavailable": {
+            "title": "No camera found",
+            "body": "Choose photos you already have. If this step needs a new photo, ask your dispatcher.",
+            "chooseLibrary": "Choose from library"
+        },
+        "stalled": {
+            "title": "The camera is taking a while to start",
+            "body": "Try again, or choose photos you already have.",
+            "retry": "Try again"
+        },
+        "full": {
+            "step": "%{count} is the most for this step. Remove one to take another.",
+            "problem": "%{count} is the most for one problem. Remove one to take another.",
+            "field": {
+                "one": "This check takes %{count} photo. Remove it to take another.",
+                "other": "%{count} is the most for this check. Remove one to take another."
+            },
+            "retake": "This photo takes the place of the old one. Remove it to take another."
+        },
+        "review": {
+            "back": "Back to the camera",
+            "backToCheck": "Back to the check",
+            "of": "Photo %{index} of %{total}",
+            "retake": "Retake",
+            "remove": "Remove"
+        },
+        "proof": {
+            "waypoint": "Waypoint %{index} of %{total}",
+            "instruction": "Show the parcel and the door.",
+            "close": "Close and go back to the order. Your photos are kept",
+            "savedTitle": {
+                "one": "%{count} photo saved on this phone",
+                "other": "%{count} photos saved on this phone"
+            },
+            "savedBody": {
+                "one": "It will send when you have signal.",
+                "other": "They will send when you have signal."
+            },
+            "stepDone": "Step completed on this phone",
+            "failedTitle": {
+                "one": "%{count} photo was not sent",
+                "other": "%{count} photos were not sent"
+            },
+            "serverSaid": "The server said:",
+            "serverQuote": "\"%{reason}\"",
+            "kept": {
+                "one": "Kept on this phone. No need to take it again.",
+                "other": "Kept on this phone. No need to take them again."
+            },
+            "failure": {
+                "noSignal": "No signal, and the photos could not be saved to send later.",
+                "unknown": "Something went wrong while sending them."
+            },
+            "tryAgain": "Try again",
+            "continue": "Continue"
+        },
+        "inspection": {
+            "problemFor": "Problem · Part %{index} of %{total}",
+            "fieldFor": "Photo · Part %{index} of %{total}",
+            "problemInstruction": "Show the problem close up.",
+            "fieldInstruction": "Take a clear photo.",
+            "close": "Close the camera"
         }
     }
 }

@@ -39,6 +39,9 @@ const PATHS = {
     alert: 'M12 5v9M12 18.5v.5',
     retry: 'M4 12a8 8 0 1 0 3-6.2M4 4v5h5',
     cameraOff: 'M4 8h3l2-3h6l2 3h3v11H4zM3 3l18 18',
+    // The photo camera's: not allowed (the lens, struck through), and not there.
+    cameraDenied: 'M4 8h3l2-3h6l2 3h3v11H4zM15.5 13a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0M3 3l18 18',
+    cameraAlert: 'M4 8h3l2-3h6l2 3h3v11H4zM12 10.5v3M12 16v.5',
     // The signature screen's: a pen, a phone being turned on its side, a phone upright.
     pencil: 'M4 20l4-1L19 8l-3-3L5 16z',
     turn: 'M10 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 15a9 9 0 0 0 6 6.5M9.5 18.5v3h-3',
@@ -317,7 +320,26 @@ export interface MessageLine {
  * send that failed, amber for an item scanned twice, grey for no signal. Each
  * has its own mark and its own words, so the colour is never the only sign.
  */
-export function MessageCard({ tone, icon, title, code, lines, alert, testID }: { tone: MessageTone; icon: ProofIconName; title: string; code?: string; lines: MessageLine[]; alert?: boolean; testID?: string }) {
+export function MessageCard({
+    tone,
+    icon,
+    title,
+    code,
+    lines,
+    alert,
+    footer,
+    testID,
+}: {
+    tone: MessageTone;
+    icon: ProofIconName;
+    title: string;
+    code?: string;
+    lines: MessageLine[];
+    alert?: boolean;
+    /** Drawn under the lines: the photo camera's "Step completed on this phone". */
+    footer?: ReactNode;
+    testID?: string;
+}) {
     const look = MESSAGE_LOOK[tone];
     const lineColor = (line: MessageLine) => (line.look === 'bright' || line.look === 'strong' ? onCamera.text : line.look === 'soft' ? onCamera.dangerSoft : onCamera.textSoft);
     return (
@@ -354,6 +376,7 @@ export function MessageCard({ tone, icon, title, code, lines, alert, testID }: {
                         {line.text}
                     </Body>
                 ))}
+                {footer}
             </YStack>
         </XStack>
     );

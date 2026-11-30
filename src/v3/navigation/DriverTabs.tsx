@@ -43,7 +43,7 @@ import { openConversation, openOrder, openOrdersList } from './navigationRef';
 import { TabBar, type TabBadges } from './TabBar';
 import { tabIcons, type TabIconName } from '../ui/Icon';
 import { withHeader } from './withHeader';
-import { proofMethodOf } from '../data/useProofCapture';
+import { PhotoCameraRoute } from './routes/camera';
 import { PermissionsPrimer } from './routes/fixed';
 import {
     DriverIdContext,
@@ -69,6 +69,8 @@ const Stack = createNativeStackNavigator();
 
 const screenOptions = { headerShown: false } as const;
 const modalOptions = { presentation: 'modal' } as const;
+/** The photo camera: no swipe back while photos are being taken (the close button keeps or drops them, as it says). */
+const cameraOptions = { gestureEnabled: false } as const;
 
 /*
  * Every overridable screen is a slot (src/v3/extensions): the navigator names a
@@ -116,17 +118,11 @@ const OrgSwitcherH = withHeader('nav.orgSwitcher', screenSlot('account.orgSwitch
 const SettingsScreenH = withHeader('nav.settings', screenSlot('account.settings'));
 const HelpH = withHeader('nav.help', screenSlot('account.help'));
 /*
- * Proof by scanning fills the screen with the camera, and proof by signature
- * with the signing pad; each draws its own close button, so neither takes a
- * title bar (as the order does not). A photo keeps the title bar and its back
- * control.
+ * Proof fills the screen: the camera for scanning and for photos, the signing
+ * pad for a signature. Each draws its own close button, so none takes a title
+ * bar (as the order does not).
  */
-const ProofCaptureSlot = screenSlot('order.proof');
-const ProofCaptureTitled = withHeader('nav.proofCapture', ProofCaptureSlot);
-function ProofCaptureH(props: { route?: { params?: { podMethod?: string | null } } }) {
-    const Screen: React.ComponentType<any> = proofMethodOf(props.route?.params?.podMethod) === 'photo' ? ProofCaptureTitled : ProofCaptureSlot;
-    return <Screen {...props} />;
-}
+const ProofCaptureH = screenSlot('order.proof');
 const DestinationH = withHeader('nav.destination', screenSlot('order.destination'));
 const ChangeVehicleH = withHeader('nav.changeVehicle', screenSlot('vehicle.change'));
 // No title bar: the Offers screen is a map to its top edge, with the way back floating on it.
@@ -188,6 +184,8 @@ function OrdersStack() {
             <Stack.Screen name="NavigationHandoff" component={NavigationHandoffH} />
             <Stack.Screen name="OrderTimeline" component={OrderTimelineH} />
             <Stack.Screen name="ProofCapture" component={ProofCaptureH} />
+            {/* The photo camera, full screen: an inspection's problem and photo fields open it (screens/camera/session). */}
+            <Stack.Screen name="PhotoCamera" component={PhotoCameraRoute} options={cameraOptions} />
             {/* A step of an order can need an inspection: its checklist opens over the order, and returns to it. */}
             <Stack.Screen name="InspectionChecklist" component={InspectionChecklistH} />
             <Stack.Screen name="InspectionReview" component={InspectionReviewH} />
@@ -238,6 +236,7 @@ function AccountStack() {
             <Stack.Screen name="InspectionReview" component={InspectionReviewH} />
             <Stack.Screen name="InspectionResult" component={InspectionResultH} />
             <Stack.Screen name="InspectionDetail" component={InspectionDetailH} />
+            <Stack.Screen name="PhotoCamera" component={PhotoCameraRoute} options={cameraOptions} />
             <Stack.Screen name="Documents" component={DocumentsH} />
             <Stack.Screen name="Earnings" component={EarningsH} />
             <Stack.Screen name="ProfileEdit" component={ProfileEditH} />

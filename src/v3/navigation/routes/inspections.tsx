@@ -8,6 +8,7 @@ import InspectionResultScreen from '../../screens/InspectionResultScreen';
 import InspectionDetailScreen from '../../screens/InspectionDetailScreen';
 import type { InspectionFormRecord, InspectionOrderContext, InspectionSubmissionRecord } from '../../data';
 import { useAssignedVehicle, useFocusCount, type Nav } from '../session';
+import { openPhotoCamera } from '../../screens/camera/session';
 
 type InspectionParams = {
     /*
@@ -94,6 +95,8 @@ export function InspectionChecklist({ route, navigation }: InspectionParams) {
             editNonce={p.editNonce}
             onPause={() => navigation.goBack()}
             onBackGestureChange={backGesture(navigation)}
+            // The photo camera, full screen, over the checklist (navigation/routes/camera).
+            onOpenCamera={(options, onDone, onCancel) => openPhotoCamera(navigation, { options, onDone, onCancel: onCancel ? () => onCancel() : undefined })}
             onReview={(formId, forVehicle) => navigation.navigate('InspectionReview', { formId, vehicleId: forVehicle, form: p.form, vehicleName: p.vehicleName, vehiclePlate: plate, order: p.order })}
         />
     );

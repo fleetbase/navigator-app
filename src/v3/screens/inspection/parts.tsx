@@ -451,8 +451,11 @@ export function LevelMark({ level, size = 36 }: { level: Level; size?: number })
  * changes while it is focused: the focus ring is a sibling laid over the frame,
  * so focusing never re-renders an ancestor (which would drop the keyboard).
  */
-export const InlineInput = forwardRef<TextInput, TextInputProps & { mono?: boolean; height?: number; fontSize?: number; accessory?: ReactNode; trailing?: ReactNode; invalid?: boolean; frameTestID?: string }>(function InlineInput(
-    { mono, height, fontSize = 16, accessory, trailing, invalid, multiline, frameTestID, style, onFocus, onBlur, onContentSizeChange, ...input },
+export const InlineInput = forwardRef<
+    TextInput,
+    TextInputProps & { mono?: boolean; height?: number; fontSize?: number; accessory?: ReactNode; trailing?: ReactNode; invalid?: boolean; frameTestID?: string; /** A note box this many lines tall at rest (the problem's "What did you see?" is 2); three when not said. */ rows?: number }
+>(function InlineInput(
+    { mono, height, fontSize = 16, accessory, trailing, invalid, multiline, frameTestID, rows, style, onFocus, onBlur, onContentSizeChange, ...input },
     ref
 ) {
     const ink = useInk();
@@ -480,9 +483,10 @@ export const InlineInput = forwardRef<TextInput, TextInputProps & { mono?: boole
                     alignItems: multiline ? 'flex-end' : 'center',
                     gap: 8,
                     height: multiline ? undefined : (height ?? 60),
-                    minHeight: multiline ? 96 : undefined,
-                    paddingHorizontal: multiline ? 12 : 16,
-                    paddingVertical: multiline ? 12 : 0,
+                    minHeight: multiline ? (rows ? rows * 23 + 20 : 96) : undefined,
+                    paddingLeft: multiline ? 12 : 16,
+                    paddingRight: multiline ? (rows ? 10 : 12) : 16,
+                    paddingVertical: multiline ? (rows ? 10 : 12) : 0,
                     borderRadius: 16,
                     borderWidth: 1,
                     borderColor: ink('border'),
@@ -516,7 +520,7 @@ export const InlineInput = forwardRef<TextInput, TextInputProps & { mono?: boole
                             fontSize,
                             lineHeight: multiline ? 23 : undefined,
                             textAlignVertical: multiline ? 'top' : 'center',
-                            minHeight: multiline ? 69 : undefined,
+                            minHeight: multiline ? (rows ? rows * 23 : 69) : undefined,
                         },
                         mono ? { fontVariant: ['tabular-nums'] } : null,
                         style,
