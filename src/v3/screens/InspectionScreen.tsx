@@ -25,7 +25,7 @@
  * shows and sends.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RefreshControl } from 'react-native';
+import { RefreshControl, type ScrollView as RNScrollView } from 'react-native';
 import { ScrollView } from '../ui/Scroll';
 import { XStack, YStack } from 'tamagui';
 import { Body } from '../ui/Text';
@@ -49,7 +49,7 @@ import {
 } from '../data';
 import { formatDateTime, formatNumber } from '../format';
 import { useScreenStyle } from '../ui/useScreenStyle';
-import { FootBar, FootButton, FieldLabel, GUTTER, InlineInput, InspectIcon, Panel, ScreenTop, cleanReading, partName, useInk } from './inspection/parts';
+import { FootBar, FootButton, FieldLabel, GUTTER, InlineInput, InspectIcon, KeyboardFrame, Panel, RevealInput, ScreenTop, cleanReading, keyboardScrollProps, partName, useInk, useKeyboardReveal } from './inspection/parts';
 
 export interface InspectionScreenProps {
     driverId?: string;
@@ -144,6 +144,8 @@ export function InspectionScreen({ driverId, vehicleId, vehicleName, vehiclePlat
     const { t } = useTranslation();
     const ink = useInk();
     const screen = useScreenStyle();
+    const scroll = useRef<RNScrollView>(null);
+    const { reveal, onScroll } = useKeyboardReveal(scroll);
     const { isOnline } = useSync();
     const forms = useInspectionForms(vehicleId, reloadToken);
     const history = useInspectionHistory({ driver: driverId }, reloadToken);
@@ -420,15 +422,20 @@ export function InspectionScreen({ driverId, vehicleId, vehicleName, vehiclePlat
     return (
         <YStack flex={1} backgroundColor="$background" testID="inspection-hub">
             <ScreenTop icon="close" backLabel={t('common.close')} onBack={onClose} quiet={quiet} testID="inspection-start-top" />
+            <KeyboardFrame>
+            <RevealInput value={reveal}>
             <ScrollView
+                ref={scroll}
                 style={screen}
+                onScroll={onScroll}
+                {...keyboardScrollProps}
                 contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: 24, gap: 16 }}
-                keyboardShouldPersistTaps="handled"
                 refreshControl={<RefreshControl refreshing={history.isRefreshing} onRefresh={history.refresh} />}
             >
                 {body}
                 {historyBlock}
             </ScrollView>
+            </RevealInput>
 
             {canStart && form ? (
                 <FootBar testID="inspection-start-actions">
@@ -446,6 +453,7 @@ export function InspectionScreen({ driverId, vehicleId, vehicleName, vehiclePlat
                     <FootButton label={t('inspection.begin.chooseVehicle')} onPress={onChangeVehicle} testID="inspection-choose-vehicle" />
                 </FootBar>
             ) : null}
+            </KeyboardFrame>
         </YStack>
     );
 }

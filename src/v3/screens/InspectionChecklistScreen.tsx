@@ -23,8 +23,7 @@
  * button says which is missing. Nothing is sent from here: the review sends.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Image, Modal, View, type LayoutChangeEvent, type ScrollView as RNScrollView } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BackHandler, View, type LayoutChangeEvent, type ScrollView as RNScrollView } from 'react-native';
 import { ScrollView } from '../ui/Scroll';
 import { XStack, YStack } from 'tamagui';
 import { Body } from '../ui/Text';
@@ -52,7 +51,6 @@ import {
 } from '../data';
 import type { InspectionOrderContext } from '../data/inspectionLedger';
 import { InspectionOrderBanner } from './inspection/OrderBanner';
-import type { CapturedPhoto } from '../../components/CameraCapture';
 import { useScreenStyle } from '../ui/useScreenStyle';
 import { NO_INK, SignaturePad, isSignature, type Ink, type SignaturePadHandle } from './proof/SignaturePad';
 import {
@@ -60,24 +58,26 @@ import {
     FootBar,
     FootButton,
     GUTTER,
-    HeaderButton,
     InlineInput,
     InspectIcon,
+    KeyboardFrame,
     LEVELS,
     LevelMark,
     PartBar,
+    RevealInput,
     SavedPill,
     ScreenTop,
+    keyboardScrollProps,
     levelBorder,
     levelOf,
     partName,
     severityFor,
     useInk,
+    useKeyboardReveal,
     type Level,
 } from './inspection/parts';
-
-/* Native modules load only when a field asks for them. */
-const lazyCamera = () => require('../../components/CameraCapture').default as React.ComponentType<{ onDone?: (photos: CapturedPhoto[]) => void }>;
+import { MAX_DEFECT_PHOTOS, PhotoNotice, PhotoThumb, takePhoto } from './inspection/photos';
+import { DateInput } from './inspection/DateInput';
 
 export interface InspectionChecklistScreenProps {
     formId: string;
@@ -92,39 +92,21 @@ export interface InspectionChecklistScreenProps {
     editNonce?: number;
     /** Leave: the draft persists. */
     onPause?: () => void;
+    /**
+     * Whether the system's swipe back may run. It is off while a part with a
+     * signature pad is on screen: a stroke across the pad would otherwise be
+     * taken for the swipe and slide the screen away.
+     */
+    onBackGestureChange?: (enabled: boolean) => void;
     onReview?: (formId: string, vehicleId?: string) => void;
 }
 
 type T = (k: string, o?: Record<string, unknown>) => string;
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const DATETIME_RE = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}$/;
 /** Typed answers are kept this long after the last key, as well as when the field is left. */
 const TYPING_COMMIT_MS = 600;
 
-const photoUri = (base64: string) => (base64.startsWith('data:') || base64.startsWith('file:') ? base64 : `data:image/jpeg;base64,${base64}`);
-
 const hintOf = (field: InspectionField) => field.description || field.help_text || (field.meta?.instructions ? String(field.meta.instructions) : undefined);
-
-/* -- The camera, over everything. ----------------------------------------------- */
-
-function CameraModal({ visible, onClose, onDone, t }: { visible: boolean; onClose: () => void; onDone: (photos: string[]) => void; t: T }) {
-    const insets = useSafeAreaInsets();
-    if (!visible) return null;
-    const Camera = lazyCamera();
-    return (
-        <Modal visible animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-            <YStack flex={1} backgroundColor="$background" paddingTop={insets.top} testID="inspection-camera">
-                <XStack paddingHorizontal={GUTTER} paddingVertical={8}>
-                    <HeaderButton icon="close" label={t('inspection.defect.cameraClose')} onPress={onClose} testID="inspection-camera-close" />
-                </XStack>
-                <View style={{ flex: 1, paddingBottom: insets.bottom }}>
-                    <Camera onDone={(taken) => onDone(taken.map((p) => p.base64 ?? '').filter(Boolean))} />
-                </View>
-            </YStack>
-        </Modal>
-    );
-}
 
 /* -- Two big choices side by side: OK / Problem, Yes / No. ----------------------- */
 
@@ -165,10 +147,8 @@ function ChoiceButton({ label, icon, on, tone, onPress, testID }: { label: strin
 function TypedInput({ field, value, onCommit, t }: { field: InspectionField; value: FieldValue | undefined; onCommit: (v: FieldValue) => void; t: T }) {
     const [text, setText] = useState(value == null ? '' : String(value));
     const isNumber = field.type === 'number';
-    const isDate = field.type === 'date-picker';
-    const isDateTime = field.type === 'date-time-input';
     const clean = isNumber ? text.replace(/[\s,]/g, '') : text.trim();
-    const valid = clean === '' ? false : isNumber ? Number.isFinite(Number(clean)) : isDate ? DATE_RE.test(clean) : isDateTime ? DATETIME_RE.test(clean) : true;
+    const valid = clean === '' ? false : isNumber ? Number.isFinite(Number(clean)) : true;
     const latest = useRef({ clean, valid, value, onCommit });
     latest.current = { clean, valid, value, onCommit };
 
@@ -188,7 +168,7 @@ function TypedInput({ field, value, onCommit, t }: { field: InspectionField; val
         return () => clearTimeout(timer);
     }, [text, commit]);
 
-    const error = text.trim() !== '' && !valid ? (isNumber ? t('inspection.field.invalidNumber') : isDate ? t('inspection.field.invalidDate') : isDateTime ? t('inspection.field.invalidDateTime') : undefined) : undefined;
+    const error = text.trim() !== '' && !valid && isNumber ? t('inspection.field.invalidNumber') : undefined;
     return (
         <YStack gap={6}>
             <InlineInput
@@ -199,10 +179,10 @@ function TypedInput({ field, value, onCommit, t }: { field: InspectionField; val
                 multiline={field.type === 'textarea'}
                 keyboardType={isNumber ? 'decimal-pad' : 'default'}
                 returnKeyType={field.type === 'textarea' ? 'default' : 'done'}
-                mono={isNumber || isDate || isDateTime}
+                mono={isNumber}
                 height={52}
                 fontSize={isNumber ? 20 : 16}
-                placeholder={isNumber ? t('inspection.field.numberPlaceholder') : isDate ? t('inspection.field.datePlaceholder') : isDateTime ? t('inspection.field.dateTimePlaceholder') : t('inspection.field.textPlaceholder')}
+                placeholder={isNumber ? t('inspection.field.numberPlaceholder') : t('inspection.field.textPlaceholder')}
                 invalid={Boolean(error)}
                 accessibilityLabel={field.label}
                 accessory={
@@ -212,7 +192,7 @@ function TypedInput({ field, value, onCommit, t }: { field: InspectionField; val
                         </Body>
                     ) : undefined
                 }
-                testID={`field-${isNumber ? 'number' : isDate || isDateTime ? 'date' : 'text'}-${field.id}`}
+                testID={`field-${isNumber ? 'number' : 'text'}-${field.id}`}
             />
             {error ? (
                 <Body fontSize={13} lineHeight={18} tone="danger">
@@ -223,43 +203,63 @@ function TypedInput({ field, value, onCommit, t }: { field: InspectionField; val
     );
 }
 
+/** A photo field ("Body damage: take photo"): the shot once taken, to retake or remove. */
 function PhotoControl({ field, value, onCommit, t }: { field: InspectionField; value: FieldValue | undefined; onCommit: (v: FieldValue) => void; t: T }) {
     const ink = useInk();
-    const [camera, setCamera] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [notice, setNotice] = useState<'denied' | 'failed' | null>(null);
     const photo = typeof value === 'string' && value ? value : undefined;
+
+    const shoot = useCallback(async () => {
+        if (busy) return;
+        setBusy(true);
+        setNotice(null);
+        const outcome = await takePhoto();
+        setBusy(false);
+        if (outcome.kind === 'taken') onCommit(outcome.photo);
+        else if (outcome.kind === 'denied' || outcome.kind === 'failed') setNotice(outcome.kind);
+    }, [busy, onCommit]);
+
     return (
-        <XStack gap={8} alignItems="center">
-            {photo ? <Image source={{ uri: photoUri(photo) }} style={{ width: 96, height: 72, borderRadius: 12 }} accessibilityLabel={t('inspection.field.photoTaken')} /> : null}
-            <YStack
-                flex={1}
-                height={photo ? 72 : 96}
-                borderRadius={14}
-                borderWidth={1.5}
-                borderStyle="dashed"
-                borderColor="$textMuted"
-                alignItems="center"
-                justifyContent="center"
-                gap={6}
-                onPress={() => setCamera(true)}
-                pressStyle={{ opacity: 0.7 }}
-                accessibilityRole="button"
-                testID={`field-photo-${field.id}`}
-            >
-                <InspectIcon name="camera" size={22} strokeWidth={2.2} color={ink('textPrimary')} />
-                <Body fontSize={13} lineHeight={17} fontWeight="800">
-                    {photo ? t('inspection.field.retakePhoto') : t('inspection.field.takePhoto')}
-                </Body>
-            </YStack>
-            <CameraModal
-                visible={camera}
-                onClose={() => setCamera(false)}
-                onDone={(taken) => {
-                    setCamera(false);
-                    if (taken[0]) onCommit(taken[0]);
-                }}
-                t={t}
-            />
-        </XStack>
+        <YStack gap={8}>
+            <XStack gap={8} alignItems="center">
+                {photo ? (
+                    <PhotoThumb
+                        photo={photo}
+                        width={112}
+                        height={84}
+                        label={t('inspection.field.photoTaken')}
+                        removeLabel={t('inspection.photo.remove')}
+                        onRemove={() => onCommit(null)}
+                        testID={`field-photo-thumb-${field.id}`}
+                    />
+                ) : null}
+                <YStack
+                    flex={1}
+                    height={photo ? 84 : 96}
+                    borderRadius={14}
+                    borderWidth={1.5}
+                    borderStyle="dashed"
+                    borderColor="$textMuted"
+                    alignItems="center"
+                    justifyContent="center"
+                    gap={6}
+                    opacity={busy ? 0.6 : 1}
+                    onPress={() => void shoot()}
+                    pressStyle={{ opacity: 0.7 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={photo ? t('inspection.field.retakePhoto') : t('inspection.field.takePhoto')}
+                    accessibilityState={{ busy }}
+                    testID={`field-photo-${field.id}`}
+                >
+                    <InspectIcon name="camera" size={22} strokeWidth={2.2} color={ink('textPrimary')} />
+                    <Body fontSize={13} lineHeight={17} fontWeight="800">
+                        {photo ? t('inspection.field.retakePhoto') : t('inspection.field.takePhoto')}
+                    </Body>
+                </YStack>
+            </XStack>
+            {notice ? <PhotoNotice kind={notice} t={t} testID={`field-photo-notice-${field.id}`} /> : null}
+        </YStack>
     );
 }
 
@@ -378,6 +378,18 @@ function FieldControl({ field, value, onCommit, onSigning, t }: { field: Inspect
             return <PhotoControl field={field} value={value} onCommit={onCommit} t={t} />;
         case 'signature':
             return <SignatureControl field={field} value={value} onCommit={onCommit} onSigning={onSigning} t={t} />;
+        case 'date-picker':
+        case 'date-time-input':
+            return (
+                <DateInput
+                    value={value}
+                    withTime={field.type === 'date-time-input'}
+                    onCommit={onCommit}
+                    label={field.label}
+                    t={t}
+                    testID={`field-date-${field.id}`}
+                />
+            );
         default:
             return <TypedInput field={field} value={value} onCommit={onCommit} t={t} />;
     }
@@ -485,8 +497,14 @@ function CheckCard({
 
 function DefectView({ field, answer, onChange, onSave, onCancel, t }: { field: InspectionField; answer: ItemAnswer; onChange: (a: ItemAnswer) => void; onSave: () => void; onCancel: () => void; t: T }) {
     const ink = useInk();
-    const [camera, setCamera] = useState(false);
+    const [shooting, setShooting] = useState(false);
+    const [notice, setNotice] = useState<'denied' | 'failed' | null>(null);
     const [gridWidth, setGridWidth] = useState(0);
+    const scroll = useRef<RNScrollView>(null);
+    const { reveal, onScroll } = useKeyboardReveal(scroll);
+    // The answer as it is now: a photo comes back after the camera has been and gone.
+    const held = useRef({ answer, onChange });
+    held.current = { answer, onChange };
     const alwaysUnsafe = field.meta?.unsafe_on_fail === true;
     const level = alwaysUnsafe ? 'unsafe' : answer.severity ? levelOf(answer) : undefined;
     const needsPhoto = photoRequiredFor(field, answer.severity);
@@ -505,10 +523,28 @@ function DefectView({ field, answer, onChange, onSave, onCancel, t }: { field: I
 
     const pick = (next: Level) => onChange({ ...answer, severity: severityFor(next, answer.severity), unsafe: next === 'unsafe' });
 
+    const full = answer.photos.length >= MAX_DEFECT_PHOTOS;
+    const addPhoto = useCallback(async () => {
+        if (shooting) return;
+        setShooting(true);
+        setNotice(null);
+        const outcome = await takePhoto();
+        setShooting(false);
+        if (outcome.kind === 'taken') {
+            const { answer: now, onChange: change } = held.current;
+            change({ ...now, photos: [...now.photos, outcome.photo].slice(0, MAX_DEFECT_PHOTOS) });
+        } else if (outcome.kind === 'denied' || outcome.kind === 'failed') {
+            setNotice(outcome.kind);
+        }
+    }, [shooting]);
+    const removePhoto = (index: number) => onChange({ ...answer, photos: answer.photos.filter((_, i) => i !== index) });
+
     return (
         <YStack flex={1} backgroundColor="$background" testID="defect-sheet">
             <ScreenTop backLabel={t('inspection.defect.back')} onBack={onCancel} eyebrow={t('inspection.defect.eyebrow')} eyebrowTone="danger" title={field.label} titleSize={19} />
-            <ScrollView contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: 24, gap: 16 }} keyboardShouldPersistTaps="handled">
+            <KeyboardFrame>
+            <RevealInput value={reveal}>
+            <ScrollView ref={scroll} onScroll={onScroll} {...keyboardScrollProps} contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: 24, gap: 16 }}>
                 {hint ? (
                     <Body fontSize={14} lineHeight={20} tone="secondary" marginTop={-6}>
                         {hint}
@@ -561,30 +597,45 @@ function DefectView({ field, answer, onChange, onSave, onCancel, t }: { field: I
                     <XStack flexWrap="wrap" gap={8} onLayout={(e: LayoutChangeEvent) => setGridWidth(e.nativeEvent.layout.width)} testID="defect-photos">
                         {tile
                             ? answer.photos.map((photo, i) => (
-                                  <Image key={i} source={{ uri: photoUri(photo) }} style={{ width: tile, height: 96, borderRadius: 14 }} accessibilityLabel={t('inspection.defect.photo', { index: i + 1 })} />
+                                  <PhotoThumb
+                                      key={`${i}-${photo.length}`}
+                                      photo={photo}
+                                      width={tile}
+                                      height={96}
+                                      label={t('inspection.defect.photo', { index: i + 1 })}
+                                      removeLabel={t('inspection.photo.removeNumber', { index: i + 1 })}
+                                      onRemove={() => removePhoto(i)}
+                                      testID={`defect-photo-${i + 1}`}
+                                  />
                               ))
                             : null}
-                        <YStack
-                            width={tile || '31%'}
-                            height={96}
-                            borderRadius={14}
-                            borderWidth={1.5}
-                            borderStyle="dashed"
-                            borderColor="$textMuted"
-                            alignItems="center"
-                            justifyContent="center"
-                            gap={6}
-                            onPress={() => setCamera(true)}
-                            pressStyle={{ opacity: 0.7 }}
-                            accessibilityRole="button"
-                            testID="defect-add-photo"
-                        >
-                            <InspectIcon name="camera" size={22} strokeWidth={2.2} color={ink('textPrimary')} />
-                            <Body fontSize={13} lineHeight={17} fontWeight="800">
-                                {t('inspection.defect.addPhoto')}
-                            </Body>
-                        </YStack>
+                        {!full ? (
+                            <YStack
+                                width={tile || '31%'}
+                                height={96}
+                                borderRadius={14}
+                                borderWidth={1.5}
+                                borderStyle="dashed"
+                                borderColor="$textMuted"
+                                alignItems="center"
+                                justifyContent="center"
+                                gap={6}
+                                opacity={shooting ? 0.6 : 1}
+                                onPress={() => void addPhoto()}
+                                pressStyle={{ opacity: 0.7 }}
+                                accessibilityRole="button"
+                                accessibilityLabel={t('inspection.defect.addPhoto')}
+                                accessibilityState={{ busy: shooting }}
+                                testID="defect-add-photo"
+                            >
+                                <InspectIcon name="camera" size={22} strokeWidth={2.2} color={ink('textPrimary')} />
+                                <Body fontSize={13} lineHeight={17} fontWeight="800">
+                                    {t('inspection.defect.addPhoto')}
+                                </Body>
+                            </YStack>
+                        ) : null}
                     </XStack>
+                    {notice ? <PhotoNotice kind={notice} t={t} testID="defect-photo-notice" /> : null}
                 </YStack>
 
                 <YStack gap={8}>
@@ -599,6 +650,7 @@ function DefectView({ field, answer, onChange, onSave, onCancel, t }: { field: I
                     />
                 </YStack>
             </ScrollView>
+            </RevealInput>
 
             <FootBar testID="defect-actions">
                 {missing ? (
@@ -607,29 +659,21 @@ function DefectView({ field, answer, onChange, onSave, onCancel, t }: { field: I
                     <FootButton label={t('inspection.defect.saveAndCarryOn')} onPress={onSave} testID="defect-save" />
                 )}
             </FootBar>
-
-            <CameraModal
-                visible={camera}
-                onClose={() => setCamera(false)}
-                onDone={(taken) => {
-                    setCamera(false);
-                    if (taken.length) onChange({ ...answer, photos: [...answer.photos, ...taken] });
-                }}
-                t={t}
-            />
+            </KeyboardFrame>
         </YStack>
     );
 }
 
 /* -- The screen. --------------------------------------------------------------------------- */
 
-export function InspectionChecklistScreen({ formId, vehicleId, seedForm, orderContext, editField, editNonce, onPause, onReview }: InspectionChecklistScreenProps) {
+export function InspectionChecklistScreen({ formId, vehicleId, seedForm, orderContext, editField, editNonce, onPause, onReview, onBackGestureChange }: InspectionChecklistScreenProps) {
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const { isOnline } = useSync();
     const { form, isLoading, failed, error, retry } = useInspectionForm(formId, seedForm);
     const draft = useInspectionDraft(formId, vehicleId);
     const scroll = useRef<RNScrollView>(null);
+    const { reveal, onScroll } = useKeyboardReveal(scroll);
 
     const groups = useMemo(() => groupItems(form, draft), [form, draft]);
     const progress = useMemo(() => draftProgress(form, draft), [form, draft]);
@@ -691,6 +735,22 @@ export function InspectionChecklistScreen({ formId, vehicleId, seedForm, orderCo
     }, [editField, editNonce, form]);
 
     const current = partIndex !== null ? groups[partIndex] : undefined;
+
+    /*
+     * A part with a signature pad on screen turns the system's swipe back off,
+     * for as long as it is on screen: on iOS the swipe is a native gesture that
+     * the pad's touch handling cannot refuse, and it would take a stroke across
+     * the pad for the swipe and slide the screen away. The header's back is the
+     * way out meanwhile.
+     */
+    const padOnScreen = !editing && Boolean(current?.group.fields.some((f) => f.type === 'signature'));
+    const gestureChange = useRef(onBackGestureChange);
+    gestureChange.current = onBackGestureChange;
+    useEffect(() => {
+        gestureChange.current?.(!padOnScreen);
+    }, [padOnScreen]);
+    useEffect(() => () => gestureChange.current?.(true), []);
+
     const goToPart = useCallback((index: number) => {
         setPartIndex(index);
         scroll.current?.scrollTo({ y: 0, animated: false });
@@ -794,7 +854,9 @@ export function InspectionChecklistScreen({ formId, vehicleId, seedForm, orderCo
             >
                 {total > 1 ? (
                     <PartBar
-                        parts={groups.map(({ group, answered }) => ({ size: group.fields.length, answered, done: group.fields.length > 0 && !requiredLeft(group), name: group.name }))}
+                        // Done: every check answered, or a part the driver has been through with nothing required left.
+                        // An all-optional part ahead is not done just because nothing in it is required.
+                        parts={groups.map(({ group, answered }, i) => ({ size: group.fields.length, answered, done: group.fields.length > 0 && (answered >= group.fields.length || (i < index && !requiredLeft(group))), name: group.name }))}
                         current={index}
                         onPick={goToPart}
                         label={(i) => t('inspection.checklist.partLabel', { index: i + 1, name: partName(groups[i].group, t) })}
@@ -802,7 +864,18 @@ export function InspectionChecklistScreen({ formId, vehicleId, seedForm, orderCo
                 ) : null}
             </ScreenTop>
 
-            <ScrollView ref={scroll} style={screen} scrollEnabled={!signing} contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 14, paddingBottom: 24, gap: 10 }}>
+            <KeyboardFrame>
+            <RevealInput value={reveal}>
+            <ScrollView
+                ref={scroll}
+                style={screen}
+                onScroll={onScroll}
+                {...keyboardScrollProps}
+                // Still while a finger is on a signature pad: the pad keeps the stroke, the page does not move under it.
+                scrollEnabled={!signing}
+                canCancelContentTouches={!signing}
+                contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 14, paddingBottom: 24, gap: 10 }}
+            >
                 <InspectionOrderBanner order={orderContext} t={t} />
                 {!fields.length ? (
                     <Body fontSize={15} lineHeight={21} tone="warning" testID="checklist-empty">
@@ -824,6 +897,7 @@ export function InspectionChecklistScreen({ formId, vehicleId, seedForm, orderCo
                     />
                 ))}
             </ScrollView>
+            </RevealInput>
 
             {fields.length ? (
                 <FootBar row divided testID="checklist-actions">
@@ -833,6 +907,7 @@ export function InspectionChecklistScreen({ formId, vehicleId, seedForm, orderCo
                     {next}
                 </FootBar>
             ) : null}
+            </KeyboardFrame>
         </YStack>
     );
 }

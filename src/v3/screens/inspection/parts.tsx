@@ -10,8 +10,8 @@
  * Nothing here knows what a form or a draft is: the screens decide, and hand
  * these the words to show.
  */
-import { forwardRef, useState, type ReactNode } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import { createContext, forwardRef, useCallback, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollView as RNScrollView, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Spinner, XStack, YStack, useTheme } from 'tamagui';
@@ -33,7 +33,7 @@ export const cleanReading = (text: string) => text.replace(/[\s,'’]/g, '');
 
 type Shape = { d: string } | { circle: [number, number, number] } | { rect: [number, number, number, number, number] };
 
-export type InspectIconName = 'close' | 'back' | 'chevron' | 'check' | 'alert' | 'truck' | 'photo' | 'camera' | 'info' | 'noSignal' | 'clock' | 'pen' | 'file';
+export type InspectIconName = 'close' | 'back' | 'chevron' | 'check' | 'alert' | 'truck' | 'photo' | 'camera' | 'info' | 'noSignal' | 'clock' | 'pen' | 'file' | 'calendar';
 
 const ICONS: Record<InspectIconName, Shape[]> = {
     close: [{ d: 'M6 6l12 12M18 6L6 18' }],
@@ -49,6 +49,7 @@ const ICONS: Record<InspectIconName, Shape[]> = {
     clock: [{ circle: [12, 12, 9] }, { d: 'M12 7v5l3 2' }],
     pen: [{ d: 'M4 20l4-1L19 8l-3-3L5 16z' }],
     file: [{ d: 'M7 3h7l5 5v13H7zM14 3v5h5' }],
+    calendar: [{ rect: [3.5, 5, 17, 15.5, 3] }, { d: 'M3.5 10h17M8.5 3v4M15.5 3v4' }],
 };
 
 export function InspectIcon({ name, size = 20, color, strokeWidth = 2.2 }: { name: InspectIconName; size?: number; color: string; strokeWidth?: number }) {
@@ -176,17 +177,121 @@ export function SavedPill({ label, offline, testID }: { label: string; offline?:
     );
 }
 
+/* -- The keyboard. ---------------------------------------------------------------- */
+
+/** Whether the keyboard is up (iOS says so as it starts to move, Android once it is there). */
+export function useKeyboardShown(): boolean {
+    const [shown, setShown] = useState(false);
+    useEffect(() => {
+        const ios = Platform.OS === 'ios';
+        const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setShown(true));
+        const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setShown(false));
+        return () => {
+            show.remove();
+            hide.remove();
+        };
+    }, []);
+    return shown;
+}
+
+/**
+ * What sits between the header and the bottom of the screen: the scroll and
+ * the foot bar. On iOS it is pushed up by the keyboard, so the foot bar rides
+ * on top of the keyboard and the scroll ends where the keyboard begins (Android
+ * resizes the window itself: the manifest asks for `adjustResize`).
+ *
+ * KeyboardAvoidingView measures itself against its parent, as if the parent
+ * started at the top of the window; it does not, it starts under the header
+ * (and the status bar). That distance is measured here and handed over as the
+ * offset, so the overlap it works out is the real one.
+ */
+export function KeyboardFrame({ children }: { children: ReactNode }) {
+    const box = useRef<View>(null);
+    const [offset, setOffset] = useState(0);
+    const onLayout = useCallback(() => {
+        box.current?.measureInWindow((_x, y) => {
+            if (Number.isFinite(y)) setOffset((held) => (Math.abs(held - y) < 1 ? held : y));
+        });
+    }, []);
+    if (Platform.OS !== 'ios') return <View style={{ flex: 1 }}>{children}</View>;
+    return (
+        <View ref={box} collapsable={false} style={{ flex: 1 }} onLayout={onLayout}>
+            <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding" keyboardVerticalOffset={offset}>
+                {children}
+            </KeyboardAvoidingView>
+        </View>
+    );
+}
+
+/** Asks the scroll the focused input is in to bring it into view. Given to the inputs by `RevealInput`. */
+const RevealContext = createContext<(() => void) | null>(null);
+export const RevealInput = RevealContext.Provider;
+
+/**
+ * Keeps the focused input above the keyboard. The scroll is told where it is
+ * (`onScroll`), and once the keyboard is up, or an input is focused while it
+ * already is, the input is measured against the scroll's visible box and the
+ * scroll moved just enough to show it, its top first when it is taller than
+ * the room there is.
+ */
+export function useKeyboardReveal(scroll: RefObject<RNScrollView | null>) {
+    const offsetY = useRef(0);
+    const reveal = useCallback(() => {
+        const input = (TextInput.State.currentlyFocusedInput?.() ?? null) as unknown as View | null;
+        const frame = scroll.current as unknown as View | null;
+        if (!input || !frame || typeof input.measureInWindow !== 'function' || typeof frame.measureInWindow !== 'function') return;
+        input.measureInWindow((_ix, inputY, _iw, inputHeight) => {
+            frame.measureInWindow((_sx, frameY, _sw, frameHeight) => {
+                if (![inputY, inputHeight, frameY, frameHeight].every(Number.isFinite) || frameHeight <= 0) return;
+                const top = frameY + 12;
+                const bottom = frameY + frameHeight - 16;
+                let delta = 0;
+                if (inputY + inputHeight > bottom) delta = Math.min(inputY + inputHeight - bottom, inputY - top);
+                else if (inputY < top) delta = inputY - top;
+                if (Math.abs(delta) > 1) scroll.current?.scrollTo({ y: Math.max(0, offsetY.current + delta), animated: true });
+            });
+        });
+    }, [scroll]);
+
+    useEffect(() => {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const sub = Keyboard.addListener('keyboardDidShow', () => {
+            if (timer) clearTimeout(timer);
+            // A beat for the frame above to finish its own layout.
+            timer = setTimeout(reveal, 40);
+        });
+        return () => {
+            if (timer) clearTimeout(timer);
+            sub.remove();
+        };
+    }, [reveal]);
+
+    const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+        offsetY.current = event.nativeEvent.contentOffset.y;
+    }, []);
+
+    return { reveal, onScroll };
+}
+
+/** What every inspection scroll with inputs in it takes: where it is, and the keyboard dismissed by a drag. */
+export const keyboardScrollProps = {
+    scrollEventThrottle: 16,
+    keyboardShouldPersistTaps: 'handled' as const,
+    keyboardDismissMode: 'on-drag' as const,
+};
+
 /* -- The foot of a screen. ------------------------------------------------------ */
 
-/** Where the one action sits: 12 above it, clear of the home indicator below. */
+/** Where the one action sits: 12 above it, clear of the home indicator below (or close on the keyboard while it is up). */
 export function FootBar({ children, divided, row, testID }: { children: ReactNode; divided?: boolean; /** Side by side, as the checklist's count and button are. */ row?: boolean; testID?: string }) {
     const insets = useSafeAreaInsets();
+    const keyboard = useKeyboardShown();
     const Stack = row ? XStack : YStack;
     return (
         <Stack
             paddingHorizontal={GUTTER}
             paddingTop={12}
-            paddingBottom={Math.max(insets.bottom - 6, 16)}
+            paddingBottom={keyboard ? 12 : Math.max(insets.bottom - 6, 16)}
             gap={row ? 12 : 8}
             alignItems={row ? 'center' : undefined}
             borderTopWidth={divided ? 1 : 0}
@@ -347,11 +452,25 @@ export function LevelMark({ level, size = 36 }: { level: Level; size?: number })
  * so focusing never re-renders an ancestor (which would drop the keyboard).
  */
 export const InlineInput = forwardRef<TextInput, TextInputProps & { mono?: boolean; height?: number; fontSize?: number; accessory?: ReactNode; trailing?: ReactNode; invalid?: boolean; frameTestID?: string }>(function InlineInput(
-    { mono, height, fontSize = 16, accessory, trailing, invalid, multiline, frameTestID, style, onFocus, onBlur, ...input },
+    { mono, height, fontSize = 16, accessory, trailing, invalid, multiline, frameTestID, style, onFocus, onBlur, onContentSizeChange, ...input },
     ref
 ) {
     const ink = useInk();
     const [focused, setFocused] = useState(false);
+    const reveal = useContext(RevealContext);
+    const revealTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    useEffect(
+        () => () => {
+            if (revealTimer.current) clearTimeout(revealTimer.current);
+        },
+        []
+    );
+    /** Shown above the keyboard: when it is focused with the keyboard already up, and as a note grows line by line. */
+    const revealSoon = () => {
+        if (!reveal) return;
+        if (revealTimer.current) clearTimeout(revealTimer.current);
+        revealTimer.current = setTimeout(reveal, 80);
+    };
     const ring = invalid ? ink('danger') : focused ? ink('primary') : 'transparent';
     return (
         <View testID={frameTestID}>
@@ -376,11 +495,16 @@ export const InlineInput = forwardRef<TextInput, TextInputProps & { mono?: boole
                     placeholderTextColor={ink('textMuted')}
                     onFocus={(event) => {
                         setFocused(true);
+                        revealSoon();
                         onFocus?.(event);
                     }}
                     onBlur={(event) => {
                         setFocused(false);
                         onBlur?.(event);
+                    }}
+                    onContentSizeChange={(event) => {
+                        if (multiline && focused) revealSoon();
+                        onContentSizeChange?.(event);
                     }}
                     style={[
                         {
@@ -474,12 +598,22 @@ export function StatusChip({ label, tone = 'brand', testID }: { label: string; t
     );
 }
 
-/** A thin rule of the parts: one segment per part, its width the part's share of the checks. */
+/**
+ * A thin rule of the parts: one segment per part, its width the part's share
+ * of the checks. The part on screen is always the brand colour (a tint, filled
+ * solid as far as it has been answered), whatever has been answered in it; a
+ * part done is green; a part still to come is the bare track, with how far it
+ * has got in a muted fill. `done` is the screen's call (a part behind the
+ * driver with nothing required left, or one with every check answered), so an
+ * all-optional part ahead is not shown done before the driver has reached it.
+ */
 export function PartBar({ parts, current, onPick, label }: { parts: { size: number; answered: number; done: boolean; name: string }[]; current: number; onPick?: (index: number) => void; label: (index: number) => string }) {
     return (
         <XStack gap={4} accessibilityRole="tablist">
             {parts.map((part, i) => {
-                const share = part.size > 0 ? part.answered / part.size : 0;
+                const share = part.size > 0 ? Math.min(1, part.answered / part.size) : 0;
+                const here = i === current;
+                const done = !here && part.done;
                 return (
                     <YStack
                         key={i}
@@ -489,11 +623,18 @@ export function PartBar({ parts, current, onPick, label }: { parts: { size: numb
                         onPress={onPick ? () => onPick(i) : undefined}
                         accessibilityRole="tab"
                         accessibilityLabel={label(i)}
-                        accessibilityState={{ selected: i === current }}
+                        accessibilityState={{ selected: here }}
+                        testID={`part-bar-${i + 1}`}
                     >
-                        <YStack height={6} borderRadius={3} overflow="hidden" backgroundColor={part.done ? '$success' : '$border'}>
-                            {!part.done && i === current && share > 0 ? <YStack width={`${Math.round(share * 100)}%`} height={6} backgroundColor="$primary" /> : null}
-                            {!part.done && i !== current && share > 0 ? <YStack width={`${Math.round(share * 100)}%`} height={6} backgroundColor="$textMuted" /> : null}
+                        <YStack height={6} borderRadius={3} overflow="hidden" backgroundColor={done ? '$success' : '$border'}>
+                            {here ? (
+                                <>
+                                    <YStack position="absolute" left={0} right={0} top={0} bottom={0} backgroundColor="$primary" opacity={0.35} />
+                                    {share > 0 ? <YStack width={`${Math.round(share * 100)}%`} height={6} backgroundColor="$primary" /> : null}
+                                </>
+                            ) : !done && share > 0 ? (
+                                <YStack width={`${Math.round(share * 100)}%`} height={6} backgroundColor="$textMuted" />
+                            ) : null}
                         </YStack>
                     </YStack>
                 );

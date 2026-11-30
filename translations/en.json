@@ -2434,7 +2434,18 @@
             "signed": "Signed",
             "signHere": "Sign here",
             "signAgain": "Sign again",
-            "padLabel": "Signature pad. Sign with your finger."
+            "padLabel": "Signature pad. Sign with your finger.",
+            "done": "Done",
+            "pickDate": "Opens a calendar to pick the date.",
+            "pickDateTime": "Opens a picker for the date and time.",
+            "impossibleDate": "That date doesn't exist. Check the day and the month."
+        },
+        "photo": {
+            "remove": "Remove the photo",
+            "removeNumber": "Remove photo %{index}",
+            "noCamera": "The app can't use the camera. Allow it in Settings to add a photo.",
+            "openSettings": "Open Settings",
+            "failed": "The photo couldn't be taken. Try again."
         },
         "history": {
             "title": "Past checks",

@@ -19,8 +19,8 @@
  * the check, it is recorded against that step (`inspectionLedger`) so the
  * order goes on (or is held, if the vehicle is unsafe).
  */
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, type ScrollView as RNScrollView } from 'react-native';
 import { ScrollView } from '../ui/Scroll';
 import { XStack, YStack } from 'tamagui';
 import { Body } from '../ui/Text';
@@ -50,7 +50,27 @@ import { InspectionOrderBanner } from './inspection/OrderBanner';
 import { formatClock, formatDay, formatNumber } from '../format';
 import { useScreenStyle } from '../ui/useScreenStyle';
 import { NO_INK, SignaturePad, isSignature, type Ink, type SignaturePadHandle } from './proof/SignaturePad';
-import { FactRow, FieldLabel, FootBar, FootButton, GUTTER, InfoNote, InlineInput, InspectIcon, LevelMark, Panel, ScreenTop, cleanReading, levelOf, partName, useInk } from './inspection/parts';
+import {
+    FactRow,
+    FieldLabel,
+    FootBar,
+    FootButton,
+    GUTTER,
+    InfoNote,
+    InlineInput,
+    InspectIcon,
+    KeyboardFrame,
+    LevelMark,
+    Panel,
+    RevealInput,
+    ScreenTop,
+    cleanReading,
+    keyboardScrollProps,
+    levelOf,
+    partName,
+    useInk,
+    useKeyboardReveal,
+} from './inspection/parts';
 
 /** What the result screen is told about the check, which is gone from the phone once it is sent. */
 export interface InspectionFindings {
@@ -81,6 +101,12 @@ export interface InspectionReviewScreenProps {
     onBack?: () => void;
     /** A problem, opened again to change it. */
     onEditDefect?: (fieldId: string) => void;
+    /**
+     * Whether the system's swipe back may run. It is off while the signature
+     * pad is on screen: a stroke across it would otherwise be taken for the
+     * swipe and slide the screen away. The header's back is the way out.
+     */
+    onBackGestureChange?: (enabled: boolean) => void;
     /** Injected in tests so the certification time is stable. */
     now?: () => Date;
 }
@@ -100,7 +126,7 @@ function CountTile({ value, label, tone, testID }: { value: number; label: strin
     );
 }
 
-export function InspectionReviewScreen({ formId, vehicleId, vehicleName, vehiclePlate, driverId, driverName, seedForm, odometerSeed, orderContext, onSubmitted, onBack, onEditDefect, now = () => new Date() }: InspectionReviewScreenProps) {
+export function InspectionReviewScreen({ formId, vehicleId, vehicleName, vehiclePlate, driverId, driverName, seedForm, odometerSeed, orderContext, onSubmitted, onBack, onEditDefect, onBackGestureChange, now = () => new Date() }: InspectionReviewScreenProps) {
     const { t } = useTranslation();
     const ink = useInk();
     const screen = useScreenStyle();
@@ -116,6 +142,8 @@ export function InspectionReviewScreen({ formId, vehicleId, vehicleName, vehicle
     const [failedMessage, setFailedMessage] = useState<string | null>(null);
     const [editingReading, setEditingReading] = useState(false);
     const pad = useRef<SignaturePadHandle>(null);
+    const scroll = useRef<RNScrollView>(null);
+    const { reveal, onScroll } = useKeyboardReveal(scroll);
 
     const progress = useMemo(() => draftProgress(form, draft), [form, draft]);
     const unsafe = useMemo(() => isUnsafe(draft, form), [draft, form]);
@@ -143,6 +171,19 @@ export function InspectionReviewScreen({ formId, vehicleId, vehicleName, vehicle
     const signatureField = useMemo(() => signatureFieldOf(form), [form]);
     const signedOnForm = Boolean(signatureField && draft?.values?.[signatureField.id]);
     const padSigns = !signatureField;
+
+    /*
+     * While the pad is on screen the system's swipe back is off: on iOS it is
+     * a native gesture the pad's touch handling cannot refuse, and a stroke
+     * across the pad would slide the screen away, or close it.
+     */
+    const padOnScreen = Boolean(form && draft) && padSigns;
+    const gestureChange = useRef(onBackGestureChange);
+    gestureChange.current = onBackGestureChange;
+    useEffect(() => {
+        gestureChange.current?.(!padOnScreen);
+    }, [padOnScreen]);
+    useEffect(() => () => gestureChange.current?.(true), []);
     const unit = String(meterField?.meta?.unit ?? 'km');
     const meterValue = meterField ? draft?.values?.[meterField.id] : undefined;
     const typedReading = draft?.odometer ? cleanReading(draft.odometer) : '';
@@ -285,7 +326,18 @@ export function InspectionReviewScreen({ formId, vehicleId, vehicleName, vehicle
     return (
         <YStack flex={1} backgroundColor="$background" testID="inspection-review">
             <ScreenTop backLabel={t('inspection.defect.back')} onBack={onBack} title={t('inspection.review.title')} />
-            <ScrollView style={screen} scrollEnabled={!signing} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: 24, gap: 14 }}>
+            <KeyboardFrame>
+            <RevealInput value={reveal}>
+            <ScrollView
+                ref={scroll}
+                style={screen}
+                onScroll={onScroll}
+                {...keyboardScrollProps}
+                // Still while a finger is on the pad: the pad keeps the stroke, the page does not move under it.
+                scrollEnabled={!signing}
+                canCancelContentTouches={!signing}
+                contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: 24, gap: 14 }}
+            >
                 <InspectionOrderBanner order={orderContext} t={t} />
 
                 <XStack gap={8}>
@@ -441,12 +493,14 @@ export function InspectionReviewScreen({ formId, vehicleId, vehicleName, vehicle
                     </XStack>
                 )}
             </ScrollView>
+            </RevealInput>
 
             <FootBar testID="review-actions">
                 {failedMessage ? <InfoNote tone="danger" testID="review-failed">{`${t('inspection.review.failed')} ${failedMessage}`}</InfoNote> : null}
                 {!isOnline ? <InfoNote testID="review-offline">{orderContext ? t('inspection.forOrder.offlineNote') : t('inspection.review.offlineNote')}</InfoNote> : null}
                 {blocker ? <FootButton kind="off" label={blocker} testID="review-submit" /> : <FootButton label={t('inspection.review.submit')} loading={isSubmitting} onPress={() => void send()} testID="review-submit" />}
             </FootBar>
+            </KeyboardFrame>
         </YStack>
     );
 }

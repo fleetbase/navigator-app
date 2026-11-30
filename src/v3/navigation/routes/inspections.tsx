@@ -43,6 +43,13 @@ function backTo(navigation: Nav, name: string, params: object) {
     else nav.navigate(name, params);
 }
 
+/**
+ * The system's swipe back, on or off for this screen. The checklist and the
+ * review turn it off while a signature pad is on screen: a stroke across the
+ * pad would otherwise be taken for the swipe and slide the screen away.
+ */
+const backGesture = (navigation: Nav) => (enabled: boolean) => (navigation as { setOptions?: (options: object) => void }).setOptions?.({ gestureEnabled: enabled });
+
 const numberOr = (value: unknown) => {
     const n = Number(value);
     return value != null && value !== '' && Number.isFinite(n) ? n : undefined;
@@ -86,6 +93,7 @@ export function InspectionChecklist({ route, navigation }: InspectionParams) {
             editField={p.editField}
             editNonce={p.editNonce}
             onPause={() => navigation.goBack()}
+            onBackGestureChange={backGesture(navigation)}
             onReview={(formId, forVehicle) => navigation.navigate('InspectionReview', { formId, vehicleId: forVehicle, form: p.form, vehicleName: p.vehicleName, vehiclePlate: plate, order: p.order })}
         />
     );
@@ -107,6 +115,7 @@ export function InspectionReview({ route, navigation }: InspectionParams) {
             odometerSeed={sameVehicle ? numberOr(odometer) : undefined}
             orderContext={p.order}
             onBack={() => navigation.goBack()}
+            onBackGestureChange={backGesture(navigation)}
             // Back to the checklist under this screen, with that problem open; it comes back here once saved.
             onEditDefect={(fieldId) => backTo(navigation, 'InspectionChecklist', { ...p, editField: fieldId, editNonce: Date.now() })}
             onSubmitted={(outcome, _form, unsafe, findings) => {

@@ -504,7 +504,16 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
               * The touches. One bare view over the whole pad, with nothing inside
               * it: a touch's position is given against the view it landed on, so
               * a child here would shift the ink. It takes the responder on touch
-              * down and refuses to give it up, so the page cannot move mid-stroke.
+              * down (in the capture phase too, so a pressable or a pan around it
+              * cannot claim the touch first) and refuses to give it up, so the
+              * page cannot move mid-stroke.
+              *
+              * The grant returns true, which blocks the native responder: on
+              * Android the scroll around the pad is told not to intercept the
+              * touch. What this cannot stop is a native gesture recogniser on
+              * iOS, the stack's swipe back and the scroll view's pan; a screen
+              * with a pad turns the swipe back off for as long as the pad is on
+              * screen, and stops its scroll while a finger is down (`onBegin`).
               */}
             <View
                 ref={capture}
@@ -512,10 +521,15 @@ export const SignaturePad = forwardRef<SignaturePadHandle, SignaturePadProps>(fu
                 style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
                 accessible
                 accessibilityLabel={label}
+                onStartShouldSetResponderCapture={() => !latest.current.locked}
+                onMoveShouldSetResponderCapture={() => !latest.current.locked}
                 onStartShouldSetResponder={() => !latest.current.locked}
                 onMoveShouldSetResponder={() => !latest.current.locked}
                 onResponderTerminationRequest={() => false}
-                onResponderGrant={begin}
+                onResponderGrant={(event) => {
+                    begin(event);
+                    return true;
+                }}
                 onResponderMove={move}
                 onResponderRelease={end}
                 onResponderTerminate={end}
