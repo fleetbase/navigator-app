@@ -14,6 +14,9 @@
  *     driver pinned). A waypoint dispatch locked offers nothing;
  *   - "Move up" / "Move down" accessibility actions on every waypoint that can
  *     move, the same move without dragging.
+ *   - a stop the driver added themselves (fuel, a break, the depot, another place;
+ *     phase 3), and one saved on the phone, also offers "Remove" in the swipe: the
+ *     row then opens on two buttons, tapped rather than fired by the swipe itself.
  *
  * The drag runs on the UI thread (gesture-handler + reanimated): rows are measured
  * as they lay out, and while a row is held the others are offset to where they
@@ -61,13 +64,16 @@ export interface RouteReorderListProps {
     onPin: (stopId: string, pinned: boolean) => void;
     /** While a row is held the list's scroll is stopped. */
     onDragging: (dragging: boolean) => void;
+    /** Whether a row offers "Remove" (a stop the driver added, still to do). Offered even when nothing can move. */
+    canRemove?: (waypoint: JobWaypoint) => boolean;
+    onRemove?: (waypoint: JobWaypoint) => void;
     t: T;
 }
 
 const LONG_PRESS_MS = 280;
 const SETTLE = { duration: 160 };
 
-export function RouteReorderList({ waypoints, stops, enabled, renderCard, onCommit, onRefused, onPin, onDragging, t }: RouteReorderListProps) {
+export function RouteReorderList({ waypoints, stops, enabled, renderCard, onCommit, onRefused, onPin, onDragging, canRemove, onRemove, t }: RouteReorderListProps) {
     const stopById = useMemo(() => new Map(stops.map((s) => [s.id, s])), [stops]);
 
     // A new order shown at once on a valid drop, until the server's answer (or the queue's) replaces it.
@@ -184,27 +190,29 @@ export function RouteReorderList({ waypoints, stops, enabled, renderCard, onComm
                 const canMove = movable[index];
                 const canUp = canMove && movable.slice(0, index).some(Boolean);
                 const canDown = canMove && movable.slice(index + 1).some(Boolean);
+                const removable = Boolean(onRemove && canRemove?.(waypoint));
                 const extras: ReorderRowExtras = {
                     handle: canMove ? 'grip' : by ? 'lock' : undefined,
                     lockNote: by === 'driver' ? t('routeReorder.pinned') : by === 'dispatch' ? t('routeReorder.lockedByDispatch') : undefined,
                     lifted: lifted === waypoint.key,
-                    accessibilityActions: canMove
-                        ? [
-                              ...(canUp ? [{ name: 'moveUp', label: t('routeReorder.moveUp') }] : []),
-                              ...(canDown ? [{ name: 'moveDown', label: t('routeReorder.moveDown') }] : []),
-                              { name: 'pin', label: t('routeReorder.doNext') },
-                          ]
-                        : by === 'driver'
-                          ? [{ name: 'unpin', label: t('routeReorder.unpin') }]
-                          : undefined,
+                    accessibilityActions:
+                        canMove || by === 'driver' || removable
+                            ? [
+                                  ...(canMove && canUp ? [{ name: 'moveUp', label: t('routeReorder.moveUp') }] : []),
+                                  ...(canMove && canDown ? [{ name: 'moveDown', label: t('routeReorder.moveDown') }] : []),
+                                  ...(canMove ? [{ name: 'pin', label: t('routeReorder.doNext') }] : by === 'driver' ? [{ name: 'unpin', label: t('routeReorder.unpin') }] : []),
+                                  ...(removable ? [{ name: 'remove', label: t('routeStops.remove.action') }] : []),
+                              ]
+                            : undefined,
                     onAccessibilityAction:
-                        canMove || by === 'driver'
+                        canMove || by === 'driver' || removable
                             ? (event) => {
                                   const name = event.nativeEvent.actionName;
                                   if (name === 'moveUp') moveBy(index, -1);
                                   else if (name === 'moveDown') moveBy(index, 1);
                                   else if (name === 'pin' && waypoint.stopId) onPin(waypoint.stopId, true);
                                   else if (name === 'unpin' && waypoint.stopId) onPin(waypoint.stopId, false);
+                                  else if (name === 'remove') onRemove?.(waypoint);
                               }
                             : undefined,
                 };
@@ -216,6 +224,7 @@ export function RouteReorderList({ waypoints, stops, enabled, renderCard, onComm
                         canMove={canMove}
                         swipe={canMove ? 'pin' : by === 'driver' ? 'unpin' : undefined}
                         onSwipe={waypoint.stopId ? () => onPin(waypoint.stopId as string, canMove) : undefined}
+                        onRemove={removable ? () => onRemove?.(waypoint) : undefined}
                         keysSV={keysSV}
                         movableSV={movableSV}
                         infoSV={infoSV}
@@ -264,6 +273,8 @@ interface DragRowProps {
     canMove: boolean;
     swipe?: 'pin' | 'unpin';
     onSwipe?: () => void;
+    /** "Remove" beside the pin: the swipe then opens on buttons to tap. */
+    onRemove?: () => void;
     keysSV: SharedValue<string[]>;
     movableSV: SharedValue<boolean[]>;
     infoSV: SharedValue<Record<string, RankInfo>>;
@@ -282,7 +293,7 @@ interface DragRowProps {
     children: ReactNode;
 }
 
-function DragRow({ rowKey, index, canMove, swipe, onSwipe, keysSV, movableSV, infoSV, heights, offsets, active, drag, target, animate, onLayoutRow, lift, release, commit, refuse, t, children }: DragRowProps) {
+function DragRow({ rowKey, index, canMove, swipe, onSwipe, onRemove, keysSV, movableSV, infoSV, heights, offsets, active, drag, target, animate, onLayoutRow, lift, release, commit, refuse, t, children }: DragRowProps) {
     const theme = useTheme();
     const swipeable = useRef<SwipeableMethods>(null);
 
@@ -364,7 +375,65 @@ function DragRow({ rowKey, index, canMove, swipe, onSwipe, keysSV, movableSV, in
 
     return (
         <Animated.View style={style} onLayout={onLayout} testID={`route-reorder-row-${rowKey}`}>
-            {swipe && onSwipe ? (
+            {onRemove ? (
+                <ReanimatedSwipeable
+                    ref={swipeable}
+                    friction={1.6}
+                    rightThreshold={56}
+                    overshootRight={false}
+                    requireExternalGestureToFail={pan}
+                    renderRightActions={() => (
+                        <XStack marginBottom={10} marginLeft={8} gap={8}>
+                            {swipe && onSwipe ? (
+                                <XStack
+                                    width={112}
+                                    borderRadius={16}
+                                    alignItems="center"
+                                    justifyContent="center"
+                                    gap={6}
+                                    paddingHorizontal={8}
+                                    backgroundColor="$primaryFill"
+                                    onPress={() => {
+                                        swipeable.current?.close();
+                                        onSwipe();
+                                    }}
+                                    pressStyle={{ opacity: 0.7 }}
+                                    accessibilityRole="button"
+                                    testID={`route-${swipe}-${rowKey}`}
+                                >
+                                    <Glyph name={swipe === 'pin' ? 'pin' : 'lock'} size={16} color={theme.primary?.val as string} strokeWidth={2.6} />
+                                    <Body flexShrink={1} fontSize={14} lineHeight={18} fontWeight="800" tone="brand" numberOfLines={2}>
+                                        {swipe === 'pin' ? t('routeReorder.doNext') : t('routeReorder.unpin')}
+                                    </Body>
+                                </XStack>
+                            ) : null}
+                            <XStack
+                                width={104}
+                                borderRadius={16}
+                                alignItems="center"
+                                justifyContent="center"
+                                gap={6}
+                                paddingHorizontal={8}
+                                backgroundColor="$dangerFill"
+                                onPress={() => {
+                                    swipeable.current?.close();
+                                    onRemove();
+                                }}
+                                pressStyle={{ opacity: 0.7 }}
+                                accessibilityRole="button"
+                                testID={`route-remove-${rowKey}`}
+                            >
+                                <Glyph name="close" size={16} color={theme.dangerText?.val as string} strokeWidth={2.6} />
+                                <Body flexShrink={1} fontSize={14} lineHeight={18} fontWeight="800" tone="danger" numberOfLines={2}>
+                                    {t('routeStops.remove.action')}
+                                </Body>
+                            </XStack>
+                        </XStack>
+                    )}
+                >
+                    {row}
+                </ReanimatedSwipeable>
+            ) : swipe && onSwipe ? (
                 <ReanimatedSwipeable
                     ref={swipeable}
                     friction={1.6}

@@ -3724,6 +3724,88 @@
         "worse": "This order is longer than the current one.",
         "failed": "The route could not be re-ordered. The current order is unchanged."
     },
+    "routeStops": {
+        "entry": "Add a waypoint",
+        "entryHint": "Add a waypoint of your own to today's route: fuel, a break, the depot or another place",
+        "kind": {
+            "fuel": "Fuel",
+            "break": "Break",
+            "depot": "Depot",
+            "custom": "Other"
+        },
+        "savedOnPhone": "Saved on phone. Sent when you have signal.",
+        "savedOnPhoneShort": "Saved on phone",
+        "sentForApproval": "Sent to dispatch for approval",
+        "markDone": "Mark done",
+        "add": {
+            "title": "Add a waypoint",
+            "body": "It goes where it adds the least time. Customers' orders don't change.",
+            "kindLabel": "What kind of waypoint",
+            "where": "Where",
+            "searchPlaceholder": "Search a place or address",
+            "here": "Here",
+            "noPosition": "No position yet",
+            "searchNeedsSignal": "Search needs signal. Use Here for now.",
+            "searchFailed": "Couldn't search. Try again, or use Here.",
+            "noResults": "Nothing found. Try another name or address.",
+            "labelPlaceholder": "Label (optional)",
+            "howLong": "How long",
+            "minutes": {
+                "one": "%{count} min",
+                "other": "%{count} min"
+            },
+            "offlineNote": "No signal: it's saved on your phone and sent when you have signal.",
+            "choosePlace": "Choose where",
+            "fitsAfter": "Add — fits best after %{name}",
+            "fitsFirst": "Add — fits best next",
+            "add": "Add",
+            "addedAfter": "Added after %{name}",
+            "added": "Added to your route",
+            "notAllowed": "Your organisation doesn't let drivers add waypoints.",
+            "noLocation": "That place has no location on the map. Choose another.",
+            "notToday": "You can only change today's route.",
+            "failed": "Couldn't add it. Try again."
+        },
+        "remove": {
+            "action": "Remove",
+            "title": "Remove %{name} from your route?",
+            "body": "You added it, so you can take it off. Your other waypoints stay in order.",
+            "confirm": "Remove",
+            "removed": "Removed from your route",
+            "refused": "This can't be removed now. Your route was read again.",
+            "failed": "Couldn't remove it. Try again."
+        },
+        "fuel": {
+            "logFillUp": "Log a fill-up"
+        },
+        "break": {
+            "start": "Start break",
+            "onBreak": "On break — open"
+        },
+        "detail": {
+            "yours": "You added this waypoint to your route. Only you and dispatch see it.",
+            "doneQueued": "Marked done on phone. Sent when you have signal.",
+            "doneSent": "Marked done"
+        },
+        "request": {
+            "action": "Ask to add a waypoint",
+            "title": "Ask to add a waypoint",
+            "body": "Dispatch decides. The order doesn't change until they approve it.",
+            "where": "Where",
+            "notePlaceholder": "Why? (for dispatch)",
+            "send": "Send to dispatch",
+            "sentTitle": "Sent to dispatch",
+            "sentBody": "You'll see the waypoint on the order if dispatch approves it.",
+            "queuedBody": "It goes to dispatch when you have signal.",
+            "refused": "Dispatch isn't taking waypoint requests for this order.",
+            "failed": "Couldn't send it. Try again."
+        },
+        "sync": {
+            "add": "Waypoint added",
+            "remove": "Waypoint removed",
+            "request": "Waypoint request"
+        }
+    },
     "routeReorder": {
         "hint": "Hold a waypoint to move it. Swipe left for Do this one next.",
         "doNext": "Do this one next",

@@ -92,6 +92,8 @@ const NEVER_QUEUE = [
      * and the preview they confirmed would no longer be what is applied.
      */
     /manifests\/[^/]+\/optimize\b/,
+    // Where a new stop would fit is a question about the route as it is now; the add itself queues.
+    /manifests\/[^/]+\/stops\?dry_run=1/,
     /*
      * An upload's whole point is the file id it answers with, which the
      * message or record it belongs to needs before it can be sent. Replayed

@@ -30,6 +30,10 @@ const RULES: Rule[] = [
     { method: 'POST', test: /^manifests\/[^/]+\/sequence$/, labelKey: 'routeOptimise.sync', fallback: 'New waypoint order' },
     // "Do this one next" (or unpinning it), sent as POST so it is told apart from an arrival (PATCH).
     { method: 'POST', test: /^manifest-stops\/[^/]+$/, labelKey: 'routeReorder.syncPin', fallback: 'Waypoint pinned' },
+    // A stop of the driver's own added to the route, or taken off it; asking dispatch to add a waypoint to an order.
+    { method: 'POST', test: /^manifests\/[^/]+\/stops$/, labelKey: 'routeStops.sync.add', fallback: 'Stop added' },
+    { method: 'DELETE', test: /^manifest-stops\/[^/]+$/, labelKey: 'routeStops.sync.remove', fallback: 'Stop removed' },
+    { method: 'POST', test: /^orders\/[^/]+\/waypoint-requests$/, labelKey: 'routeStops.sync.request', fallback: 'Waypoint request' },
     { method: 'POST', test: /^orders\/[^/]+\/work-orders$/, labelKey: 'workOrderStep.sync', fallback: 'Work order' },
     // A failed delivery, and its parcel handed in at the depot.
     { method: 'POST', test: /^orders\/[^/]+\/fail$/, labelKey: 'failedDelivery.sync.fail', fallback: "Can't deliver" },

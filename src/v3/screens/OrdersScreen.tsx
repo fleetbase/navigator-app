@@ -122,7 +122,7 @@ export function OrdersScreen({
     const manifest = todays ? (manifestDetail.manifest ?? todays) : undefined;
     const stops = todays ? manifestDetail.stops : NO_STOPS;
     // Optimising is offered for today's route when the organisation lets drivers do it.
-    const { allowDriverOptimise, allowDriverReorder } = useNavigatorSettings();
+    const { allowDriverOptimise, allowDriverReorder, allowDriverAddStops } = useNavigatorSettings();
     const optimise = todays && onOptimise && allowDriverOptimise !== false ? () => onOptimise(todays.id) : undefined;
 
     // Opens on Orders, the first view, unless another screen asked for one.
@@ -309,6 +309,8 @@ export function OrdersScreen({
                     onOptimise={optimise}
                     // Drag to reorder and "Do this one next": today's route, when the organisation allows it.
                     canReorder={Boolean(todays) && allowDriverReorder === true}
+                    // "Add a stop" (fuel, break, depot, other): today's route, when the organisation allows it.
+                    canAddStops={Boolean(todays) && allowDriverAddStops === true}
                     bottomSpace={bottomSpace}
                 />
             ) : mode === 'map' ? (

@@ -311,6 +311,12 @@ export interface JobWaypoint {
     /** Set when the waypoint is a manifest stop, which has a screen of its own. */
     manifestId?: string;
     stopId?: string;
+    /** A stop the driver added with no signal: the queue item it waits in ("Saved on phone"). It has no stop yet. */
+    queuedId?: string;
+    /** Who put the stop on the route (a stop of no order the driver added may be removed). */
+    addedBy?: string;
+    /** How long the stop is planned to take (a break's length, for Start break). */
+    plannedDurationS?: number;
 }
 
 function num(value: unknown): number | undefined {
@@ -384,6 +390,8 @@ export function fromManifest(manifestId: string, stops: ManifestStopRecord[], or
             placeId: text(place?.id),
             manifestId,
             stopId: stop.id,
+            addedBy: text(stop.added_by),
+            plannedDurationS: num(stop.planned_duration_s),
         };
     });
 }

@@ -55,6 +55,9 @@ import { formatClock, formatDuration, formatMeters } from '../format';
 import { useScreenStyle } from '../ui/useScreenStyle';
 import { chevron } from '../i18n/direction';
 import { StopPinAction } from './jobs/RouteReorder';
+import { OwnStopActions } from './jobs/StopKinds';
+import { isOwnStop, stopKindOf } from '../data/useRouteStops';
+import { useNavigation } from '@react-navigation/native';
 
 export interface StopDetailScreenProps {
     manifestId: string;
@@ -108,6 +111,9 @@ export function StopDetailScreen({ manifestId, stopId, onNavigate, onOpenOrder, 
     const status = String(stop?.status ?? 'pending');
     const done = stop ? isStopDone(stop) : false;
     // A stop that delivers an order: "Can't deliver" replaces skipping it.
+    // A stop of no order (fuel, break, depot, other): its own actions (route optimisation phase 3).
+    const kind = stopKindOf(stop);
+    const navigation = useNavigation();
     const cantDeliver = stop?.order?.id && onCantDeliver && stop.type !== 'pickup' && place?.type !== 'pickup' ? () => onCantDeliver(String(stop.order!.id), place?.id ? String(place.id) : undefined) : undefined;
 
     const send = useCallback(
@@ -185,7 +191,16 @@ export function StopDetailScreen({ manifestId, stopId, onNavigate, onOpenOrder, 
     const entities = payloadOf(order).entities ?? [];
     const proofRequired = podRequiredOf(order);
     const total = manifest?.stops?.length ?? stops.length;
-    const title = place?.name ?? place?.address ?? t('route.unnamedStop', { sequence: stop.sequence });
+    const title = place?.name ?? stop.label ?? place?.address ?? (kind ? t(`routePlan.kind.${kind}`) : t('route.unnamedStop', { sequence: stop.sequence }));
+    const ownActions = kind ? (
+        <OwnStopActions
+            manifestId={manifestId}
+            stop={stop}
+            isSaving={isSaving}
+            onMarkDone={() => void send(stop, { status: 'completed' }, { queued: 'routeStops.detail.doneQueued', sent: 'routeStops.detail.doneSent' })}
+            onRemoved={() => (navigation.canGoBack() ? navigation.goBack() : undefined)}
+        />
+    ) : null;
 
     return (
         <YStack flex={1} backgroundColor="$background" testID="stop-detail">
@@ -290,7 +305,7 @@ export function StopDetailScreen({ manifestId, stopId, onNavigate, onOpenOrder, 
                         </YStack>
                     </Surface>
                 ) : (
-                    <Banner tone="neutral" message={t('stopDetail.noOrder')} testID="stop-no-order" />
+                    <Banner tone="neutral" message={kind && isOwnStop(stop) ? t('routeStops.detail.yours', { kind: t(`routePlan.kind.${kind}`) }) : t('stopDetail.noOrder')} testID="stop-no-order" />
                 )}
 
                 {done ? (
@@ -361,9 +376,11 @@ export function StopDetailScreen({ manifestId, stopId, onNavigate, onOpenOrder, 
                 <YStack padding={space[4]} gap={space[2]} borderTopWidth={1} borderColor="$border" backgroundColor="$surface" testID="stop-actions">
                     {status === 'arrived' ? (
                         <>
-                            <Button onPress={() => onComplete?.(manifestId, stop.id)} disabled={!onComplete} testID="stop-complete">
-                                {t('stopDetail.complete')}
-                            </Button>
+                            {ownActions ?? (
+                                <Button onPress={() => onComplete?.(manifestId, stop.id)} disabled={!onComplete} testID="stop-complete">
+                                    {t('stopDetail.complete')}
+                                </Button>
+                            )}
                             {cantDeliver ? (
                                 <Button variant="ghost" onPress={cantDeliver} testID="stop-cant-deliver">
                                     {t('failedDelivery.order.cantDeliver')}
@@ -384,6 +401,7 @@ export function StopDetailScreen({ manifestId, stopId, onNavigate, onOpenOrder, 
                             <Button variant={point && onNavigate ? 'secondary' : 'primary'} onPress={arrive} loading={isSaving} testID="stop-arrive">
                                 {t('stopDetail.arrive')}
                             </Button>
+                            {ownActions}
                             {/* "Do this one next" / "Unpin" / "Locked by dispatch" (route optimisation phase 2). */}
                             <StopPinAction manifest={manifest} stop={stop} t={t} />
                             {cantDeliver ? (

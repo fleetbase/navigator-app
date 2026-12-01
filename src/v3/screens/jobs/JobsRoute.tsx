@@ -14,6 +14,12 @@
  *     asks a routing service for its own;
  *   - one row for several orders at the same place: the manifest has one stop
  *     per order and place, so each is its own row.
+ *
+ * Stops of the driver's own (route optimisation phase 3): "Add a stop" beside
+ * "Optimise route" opens AddStopSheet; a fuel, break, depot or other stop shows its
+ * kind's marker (StopKinds) and, for fuel and a break, a row that opens the fill-up or
+ * the break; one the driver added can be swiped away ("Remove", with a confirm), and one
+ * saved on the phone shows as "Saved on phone" until it is sent.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl } from 'react-native';
@@ -42,6 +48,11 @@ import { CARD_RADIUS, Glyph, GUTTER, ListHeading, Rise, SmallMark } from './part
 import type { JobWaypoint, RouteCounts } from './model';
 import { pendingIds, usePinStop } from '../../data/useRouteReorder';
 import { RouteReorderList, RowHandle, type ReorderRowExtras } from './RouteReorder';
+import { SheetModal } from '../../ui/SheetModal';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { isOwnStop, useQueuedStops, useRemoveStop, type QueuedStop } from '../../data/useRouteStops';
+import { AddStopSheet } from './AddStopSheet';
+import { KindBadge, KindIcon, RemoveStopConfirm, openFuelScan, useStartBreakHere } from './StopKinds';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -103,9 +114,12 @@ function WaypointCard({
     const current = waypoint.state === 'current';
     const time = done ? waypoint.arrivedAt : waypoint.eta;
     const leg = done ? '' : legOf(waypoint, units, current);
-    const tag = [waypointTag(waypoint, t, last), extras?.lockNote].filter(Boolean).join(' · ');
+    const tag = waypoint.queuedId
+        ? [roleLabel(waypoint, t), t('routeStops.savedOnPhoneShort')].join(' · ')
+        : [waypointTag(waypoint, t, last), extras?.lockNote].filter(Boolean).join(' · ');
     const lifted = Boolean(extras?.lifted);
-    const title = waypoint.name ?? waypoint.address ?? t('jobs.unnamed', { sequence: waypoint.sequence });
+    // A stop of no order with no name of its own is called what it is ("Fuel").
+    const title = waypoint.name ?? waypoint.address ?? (waypoint.kind ? t(`routePlan.kind.${waypoint.kind}`) : t('jobs.unnamed', { sequence: waypoint.sequence }));
     const orderColor = waypoint.orderId ? colorForId(waypoint.orderId) : undefined;
 
     return (
@@ -113,7 +127,11 @@ function WaypointCard({
             <YStack width={32} alignItems="center">
                 {/* The same marker as on the map and in the console: P, D, R or the waypoint's number, in its order's colour. Its frame is wider than the rail, so it is centred over it. */}
                 <YStack width={32} height={32} alignItems="center" justifyContent="center">
-                    <StopBadge kind={waypoint.isReturn ? 'return' : waypoint.role} number={waypoint.waypointNumber ?? waypoint.sequence} color={orderColor} state={waypoint.state === 'later' ? 'pending' : waypoint.state} />
+                    {waypoint.kind ? (
+                        <KindBadge kind={waypoint.kind} state={waypoint.state === 'later' ? 'pending' : waypoint.state} saved={Boolean(waypoint.queuedId)} />
+                    ) : (
+                        <StopBadge kind={waypoint.isReturn ? 'return' : waypoint.role} number={waypoint.waypointNumber ?? waypoint.sequence} color={orderColor} state={waypoint.state === 'later' ? 'pending' : waypoint.state} />
+                    )}
                 </YStack>
                 {last ? null : waypoint.state === 'done' ? <YStack flexGrow={1} width={3} marginVertical={4} borderRadius={1.5} backgroundColor="$success" /> : <DottedRail />}
             </YStack>
@@ -194,6 +212,8 @@ function WaypointCard({
                     </XStack>
                 ) : null}
 
+                {(waypoint.kind === 'fuel' || waypoint.kind === 'break') && !done && !waypoint.queuedId ? <StopKindAction kind={waypoint.kind} plannedS={waypoint.plannedDurationS} t={t} /> : null}
+
                 {current && onOpen ? (
                     <XStack
                         height={52}
@@ -217,6 +237,63 @@ function WaypointCard({
             </YStack>
         </XStack>
     );
+}
+
+/**
+ * On a fuel or break stop's card: "Log a fill-up" (the receipt camera) or "Start break"
+ * (the On break screen), in the order row's look: 36 high, raised, a chevron.
+ */
+function StopKindAction({ kind, plannedS, t }: { kind: 'fuel' | 'break'; plannedS?: number; t: T }) {
+    const theme = useTheme();
+    const breakHere = useStartBreakHere();
+    if (kind === 'break' && !breakHere.available) return null;
+    const label = kind === 'fuel' ? t('routeStops.fuel.logFillUp') : breakHere.running ? t('routeStops.break.onBreak') : t('routeStops.break.start');
+    return (
+        <XStack
+            minHeight={36}
+            paddingHorizontal={10}
+            paddingVertical={4}
+            gap={8}
+            alignItems="center"
+            borderRadius={10}
+            backgroundColor="$surfaceRaised"
+            onPress={kind === 'fuel' ? openFuelScan : () => void breakHere.start(plannedS)}
+            hitSlop={{ top: 5, bottom: 6 }}
+            pressStyle={{ opacity: 0.7 }}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            testID={`route-stop-action-${kind}`}
+        >
+            <KindIcon name={kind} size={16} color={theme.textSecondary?.val as string} />
+            <Body flex={1} fontSize={14} lineHeight={18} fontWeight="700" numberOfLines={1}>
+                {label}
+            </Body>
+            <Glyph name="chevron" size={14} color={theme.textSecondary?.val as string} strokeWidth={2.6} />
+        </XStack>
+    );
+}
+
+/** A stop saved on the phone, drawn where the phone guessed it fits (else last), until it is sent. */
+function withQueued(waypoints: JobWaypoint[], queued: QueuedStop[], manifestId?: string): JobWaypoint[] {
+    if (!queued.length) return waypoints;
+    const out = [...waypoints];
+    for (const q of queued) {
+        const row: JobWaypoint = {
+            key: `queued:${q.queueId}`,
+            sequence: out.length + 1,
+            state: 'later',
+            kind: q.kind,
+            name: q.label ?? q.name,
+            address: q.address,
+            point: q.point,
+            manifestId,
+            queuedId: q.queueId,
+        };
+        const at = q.afterStopId ? out.findIndex((w) => w.stopId === q.afterStopId) : -1;
+        if (at >= 0) out.splice(at + 1, 0, row);
+        else out.push(row);
+    }
+    return out;
 }
 
 /** What the markers mean, under the list. */
@@ -262,6 +339,8 @@ export interface JobsRouteProps {
      * today's route, and the organisation allows it (allowDriverReorder).
      */
     canReorder?: boolean;
+    /** Whether the driver may add stops of their own (allowDriverAddStops) to this route: today's. */
+    canAddStops?: boolean;
     /** Room for the floating tab bar. */
     bottomSpace: number;
 }
@@ -282,6 +361,7 @@ export function JobsRoute({
     onOpenOrder,
     onOptimise,
     canReorder,
+    canAddStops,
     bottomSpace,
 }: JobsRouteProps) {
     const { t } = useTranslation();
@@ -399,6 +479,38 @@ export function JobsRoute({
     // Worth offering only with three or more waypoints still to do.
     const canOptimise = Boolean(manifest && onOptimise) && counts.left >= 3 && manifest?.status !== 'cancelled';
 
+    // Stops of the driver's own: added from the sheet, saved on the phone without signal, taken off by swipe.
+    const insets = useSafeAreaInsets();
+    const addable = Boolean(canAddStops && manifest && revision !== undefined && manifest.status !== 'cancelled');
+    const [adding, setAdding] = useState(false);
+    const queued = useQueuedStops(manifest?.id);
+    const rows = useMemo(() => withQueued(waypoints, queued.stops, manifest?.id), [manifest?.id, queued.stops, waypoints]);
+    const { remove, isRemoving } = useRemoveStop(manifest?.id);
+    const [removing, setRemoving] = useState<JobWaypoint | null>(null);
+    const [removeError, setRemoveError] = useState<string | null>(null);
+    const canRemove = useCallback(
+        (w: JobWaypoint) => Boolean(w.queuedId) || ((w.state === 'later' || w.state === 'current') && !w.arrived && Boolean(w.stopId) && isOwnStop(stopById.get(w.stopId as string))),
+        [stopById]
+    );
+    const confirmRemove = useCallback(async () => {
+        const target = removing;
+        if (!target) return;
+        setRemoveError(null);
+        if (target.queuedId) {
+            queued.discard(target.queuedId);
+            setRemoving(null);
+            setToast(t('routeStops.remove.removed'));
+            return;
+        }
+        const stop = target.stopId ? stopById.get(target.stopId) : undefined;
+        if (!stop) return;
+        const outcome = await remove(stop);
+        if (outcome === 'removed' || outcome === 'queued') {
+            setRemoving(null);
+            setToast(outcome === 'queued' ? t('routeStops.savedOnPhone') : t('routeStops.remove.removed'));
+        } else setRemoveError(outcome === 'refused' ? t('routeStops.remove.refused') : t('routeStops.remove.failed'));
+    }, [queued, remove, removing, stopById, t]);
+
     const banners = [
         dispatchChanged ? (
             <Banner key="dispatch-changed" tone="warning" message={t('routeOptimise.dispatchChanged')} action={{ label: t('common.ok'), onPress: dismissDispatchChanged }} testID="route-dispatch-changed" />
@@ -420,7 +532,7 @@ export function JobsRoute({
         counts.total > 0 && counts.left === 0 ? <Banner key="all-done" tone="success" message={t('jobs.route.allDone')} testID="route-all-done" /> : null,
     ].filter(Boolean);
 
-    if (isLoading && !waypoints.length) {
+    if (isLoading && !rows.length) {
         return (
             <YStack flex={1} paddingHorizontal={GUTTER} paddingTop={18} gap={12} testID="route-loading">
                 <Skeleton height={26} borderRadius={8} />
@@ -434,9 +546,9 @@ export function JobsRoute({
         <Rise key={waypoint.key} index={index}>
             <WaypointCard
                 waypoint={waypoint}
-                last={index === waypoints.length - 1}
+                last={index === rows.length - 1}
                 units={units}
-                onOpen={onOpenWaypoint ? () => onOpenWaypoint(waypoint) : undefined}
+                onOpen={onOpenWaypoint && !waypoint.queuedId ? () => onOpenWaypoint(waypoint) : undefined}
                 onOpenOrder={onOpenOrder && waypoint.orderId ? () => onOpenOrder(waypoint.orderId as string) : undefined}
                 extras={extras}
                 t={t}
@@ -454,11 +566,11 @@ export function JobsRoute({
             showsVerticalScrollIndicator={false}
             testID="route-list-view"
         >
-            {error && !waypoints.length ? (
+            {error && !rows.length ? (
                 <YStack paddingTop={16}>
                     <FailureState error={error} isOnline={isOnline} onRetry={onRetry} t={t} testID="route-error" />
                 </YStack>
-            ) : !waypoints.length ? (
+            ) : !rows.length ? (
                 <YStack paddingTop={16}>
                     <EmptyState title={t('jobs.route.emptyTitle')} body={t('jobs.route.emptyBody')} testID="route-empty-today" />
                 </YStack>
@@ -466,6 +578,8 @@ export function JobsRoute({
                 <YStack>
                     <YStack paddingTop={18} paddingBottom={12} gap={10} testID="jobs-route-summary">
                         <ListHeading title={t('jobs.route.title')} aside={[t('jobs.route.doneOf', { done: counts.done, total: counts.total }), totalM ? formatMeters(totalM, units) : null].filter(Boolean).join(' · ')} />
+                        {canOptimise || addable ? (
+                        <XStack gap={8} flexWrap="wrap">
                         {canOptimise ? (
                             <XStack
                                 alignSelf="flex-start"
@@ -489,6 +603,32 @@ export function JobsRoute({
                                 </Body>
                             </XStack>
                         ) : null}
+                        {addable ? (
+                            // The same pill as Optimise route, beside it.
+                            <XStack
+                                alignSelf="flex-start"
+                                height={40}
+                                paddingHorizontal={14}
+                                borderRadius={20}
+                                alignItems="center"
+                                gap={8}
+                                backgroundColor="$primaryFill"
+                                borderWidth={1}
+                                borderColor="$primaryBorder"
+                                onPress={() => setAdding(true)}
+                                pressStyle={{ opacity: 0.7 }}
+                                accessibilityRole="button"
+                                accessibilityLabel={t('routeStops.entryHint')}
+                                testID="jobs-route-add-stop"
+                            >
+                                <Glyph name="pin" size={17} color={theme.primary?.val as string} strokeWidth={2.6} />
+                                <Body fontSize={15} lineHeight={20} fontWeight="800" tone="brand" numberOfLines={1}>
+                                    {t('routeStops.entry')}
+                                </Body>
+                            </XStack>
+                        ) : null}
+                        </XStack>
+                        ) : null}
                     </YStack>
 
                     {banners.length ? (
@@ -504,20 +644,25 @@ export function JobsRoute({
                     ) : null}
 
                     <YStack accessibilityLabel={t('jobs.route.listLabel', { count: counts.total })}>
-                        {reorderable ? (
+                        {reorderable || (manifest && (addable || rows.some((w) => w.addedBy === 'driver' || w.queuedId))) ? (
                             <RouteReorderList
-                                waypoints={waypoints}
+                                waypoints={rows}
                                 stops={stops}
-                                enabled
+                                enabled={reorderable}
                                 renderCard={renderCard}
                                 onCommit={commitOrder}
                                 onRefused={(first, ahead) => setToast(refusedMessage(first, ahead))}
                                 onPin={(stopId, pinned) => void pin(stopId, pinned)}
                                 onDragging={setDragging}
+                                canRemove={canRemove}
+                                onRemove={(w) => {
+                                    setRemoveError(null);
+                                    setRemoving(w);
+                                }}
                                 t={t}
                             />
                         ) : (
-                            waypoints.map((waypoint, index) => renderCard(waypoint, index))
+                            rows.map((waypoint, index) => renderCard(waypoint, index))
                         )}
                     </YStack>
 
@@ -531,6 +676,34 @@ export function JobsRoute({
                 </YStack>
             )}
         </ScrollView>
+        {manifest && addable ? (
+            <AddStopSheet
+                visible={adding}
+                onClose={() => setAdding(false)}
+                manifest={manifest}
+                stops={stops}
+                isOnline={isOnline}
+                units={units}
+                onDone={({ message }) => {
+                    setAdding(false);
+                    setToast(message);
+                }}
+            />
+        ) : null}
+        <SheetModal visible={Boolean(removing)} onClose={() => setRemoving(null)} dismissLabel={t('common.dismiss')} testID="route-remove-sheet">
+            <YStack paddingHorizontal={GUTTER} paddingBottom={Math.max(insets.bottom, 16) + 8}>
+                {removing ? (
+                    <RemoveStopConfirm
+                        stop={{ kind: removing.kind, label: removing.name, place: null, order: null }}
+                        t={t}
+                        busy={isRemoving}
+                        error={removeError}
+                        onConfirm={() => void confirmRemove()}
+                        onCancel={() => setRemoving(null)}
+                    />
+                ) : null}
+            </YStack>
+        </SheetModal>
         {toast ? (
             // Over the list, above the tab bar, for a few seconds: what happened to a move or a pin.
             <XStack

@@ -40,6 +40,10 @@ export interface NavigatorSettings {
     allowDriverReorder?: boolean;
     /** Whether a new order the driver chooses for their route waits for dispatch to approve it. */
     routeChangesNeedApproval?: boolean;
+    /** Whether the driver may add a stop of their own to today's route (fuel, break, depot, other) and take it off. */
+    allowDriverAddStops?: boolean;
+    /** Whether an order offers "Ask to add a waypoint" (a request dispatch approves). Off unless the organisation turned it on. */
+    allowDriverAddOrderWaypoints?: boolean;
 }
 
 export interface FailedDeliverySettings {
@@ -98,6 +102,9 @@ export function useNavigatorSettings(organizationId?: string): NavigatorSettings
                     // Only when the server says so: an older one cannot pin, and checks no order the driver chose.
                     allowDriverReorder: (body as Record<string, unknown>)?.allow_driver_reorder === true,
                     routeChangesNeedApproval: (body as Record<string, unknown>)?.driver_route_changes_need_approval === true,
+                    // Only when the server says so: an older one has no route for adding stops.
+                    allowDriverAddStops: (body as Record<string, unknown>)?.allow_driver_add_stops === true,
+                    allowDriverAddOrderWaypoints: (body as Record<string, unknown>)?.allow_driver_add_order_waypoints === true,
                 };
                 cached = { key, settings: next, at: Date.now() };
                 if (live) setSettings(next);
