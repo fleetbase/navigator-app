@@ -26,6 +26,8 @@
  *   driver_shift_alert    { type, id: driver, kind: break_due | limit_reached | shift_starting, minutes?, limit?, shift? }
  *   order_dispatch_failed { type, id: order_xxx }
  *   work_order_updated    { type, id: work_order_xxx, order: order_xxx, activity, status } — a work order raised at an order's step
+ *   route_changed         { type, id: manifest_xxx, manifest, revision, reason, moved_count, by } — dispatch changed the driver's route
+ *   route_proposal_approved / route_proposal_declined { type, id: manifest_xxx, manifest, decision, reason?, proposal, change }
  *
  * FCM delivers data values as strings, so `changes` may arrive JSON-encoded.
  */
@@ -73,6 +75,12 @@ export interface ParsedPush {
     shiftId?: string;
     /** `cash_handover_confirmed`: the cash hand-over's public id. */
     handoverId?: string;
+    /** `route_changed`, `route_proposal_*`: the route (manifest) it is about. */
+    manifestId?: string;
+    /** `route_proposal_declined`: dispatch's reason. */
+    reason?: string;
+    /** `route_changed`: how many waypoints moved. */
+    movedCount?: number;
 }
 
 function str(value: unknown): string | undefined {
@@ -112,6 +120,9 @@ export function parsePush(notification?: PushNotificationLike | null): ParsedPus
         sentBy: type === 'driver_message' ? str(data.sent_by) : undefined,
         shiftId: type === 'driver_shift_changed' ? id : undefined,
         handoverId: type === 'cash_handover_confirmed' ? id : undefined,
+        manifestId: type && type.startsWith('route_') ? (str(data.manifest) ?? id) : undefined,
+        reason: type === 'route_proposal_declined' ? str(data.reason) : undefined,
+        movedCount: type === 'route_changed' && data.moved_count !== undefined && !isNaN(Number(data.moved_count)) ? Number(data.moved_count) : undefined,
         orderId: waypointOrder ?? workOrderOrder ?? (!isChat && !isIssue && id && id.startsWith('order_') ? id : undefined),
         channelId: isChat ? (str(data.channel) ?? str(payload.channel)) : undefined,
         summary: str(payload.body) ?? str(notification?.body) ?? str(data.summary),
@@ -160,6 +171,12 @@ function kindOf(push: ParsedPush): RealtimeEventKind | undefined {
             return 'driver.shift_changed';
         case 'driver_shift_alert':
             return 'driver.shift_alert';
+        // Dispatch changed the driver's route; dispatch answered a change the driver proposed.
+        case 'route_changed':
+            return 'manifest.changed';
+        case 'route_proposal_approved':
+        case 'route_proposal_declined':
+            return 'driver.route_proposal';
         // A stop of one of the driver's orders was completed; the order is asked for again.
         case 'waypoint_completed':
             return push.orderId ? 'order.updated' : undefined;
@@ -180,7 +197,20 @@ export function pushToEvent(push: ParsedPush): RealtimeEvent | undefined {
         summary: push.summary,
         changes: push.changes,
         issueId: push.issueId,
-        raw: { event: push.type, data: { id: push.orderId ?? push.issueId, channel: push.channelId, title: push.title, body: push.summary, sent_by: push.sentBy } },
+        manifestId: push.manifestId,
+        raw: {
+            event: push.type,
+            data: {
+                id: push.orderId ?? push.issueId ?? push.manifestId,
+                channel: push.channelId,
+                title: push.title,
+                body: push.summary,
+                sent_by: push.sentBy,
+                // A route push is only sent for a change the driver should hear about.
+                ...(push.type === 'route_changed' ? { manifest_id: push.manifestId, notice: true, by: 'dispatch', moved_count: push.movedCount } : {}),
+                ...(push.type?.startsWith('route_proposal_') ? { manifest: push.manifestId, decision: push.type === 'route_proposal_declined' ? 'declined' : 'approved', reason: push.reason } : {}),
+            },
+        },
     };
 }
 
@@ -198,7 +228,9 @@ export type PushDestination =
     /** The home tab: an hours warning, a shift starting. */
     | { kind: 'home' }
     /** My shifts, on the shift dispatch changed. */
-    | { kind: 'shifts'; shiftId?: string };
+    | { kind: 'shifts'; shiftId?: string }
+    /** Jobs › Route: dispatch changed the route, or answered a change the driver proposed. */
+    | { kind: 'route'; manifestId?: string };
 
 export function destinationOf(push: ParsedPush): PushDestination | undefined {
     if (push.type === 'chat_message_received') return push.channelId ? { kind: 'conversation', channelId: push.channelId } : undefined;
@@ -211,6 +243,8 @@ export function destinationOf(push: ParsedPush): PushDestination | undefined {
     // A shift dispatch changed opens My shifts on it; an hours warning or a shift starting, Home.
     if (push.type === 'driver_shift_changed') return { kind: 'shifts', shiftId: push.shiftId };
     if (push.type === 'driver_shift_alert') return { kind: 'home' };
+    // A route change, or dispatch's answer to one the driver proposed: Jobs › Route.
+    if (push.type === 'route_changed' || push.type === 'route_proposal_approved' || push.type === 'route_proposal_declined') return { kind: 'route', manifestId: push.manifestId };
     // A completed stop opens its order; when the order cannot be told, the list.
     if (push.type === 'waypoint_completed') return push.orderId ? { kind: 'order', orderId: push.orderId } : { kind: 'orders' };
     // The order is no longer theirs to open; the list says why.

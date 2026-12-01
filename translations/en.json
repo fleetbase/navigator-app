@@ -3622,6 +3622,172 @@
         "undo": "Undo",
         "autoArrived": "Arrival recorded automatically"
     },
+    "waypointScreen": {
+        "back": "Back to the route",
+        "share": "Share the address",
+        "fullMap": "Open the full map",
+        "role": {
+            "pickup": "Pickup",
+            "dropoff": "Drop-off",
+            "waypoint": "Waypoint",
+            "return": "Return"
+        },
+        "eyebrow": {
+            "pending": "%{role} · Waypoint %{sequence} of %{total}",
+            "plain": "Waypoint %{sequence} of %{total}",
+            "here": "Here since %{time} · %{sequence} of %{total}",
+            "delivered": "Delivered %{time} · %{minutes} min here",
+            "collected": "Collected %{time} · %{minutes} min here",
+            "done": "Done %{time} · %{minutes} min here",
+            "deliveredAt": "Delivered %{time}",
+            "collectedAt": "Collected %{time}",
+            "doneAt": "Done %{time}",
+            "skipped": "Skipped %{time}",
+            "own": "%{kind} · Added by you · %{sequence} of %{total}",
+            "ownDispatch": "%{kind} · %{sequence} of %{total}",
+            "orders": "%{count} orders · %{sequence} of %{total}"
+        },
+        "metric": {
+            "eta": "ETA",
+            "window": "Window",
+            "fromYou": "From you",
+            "onTime": "on time",
+            "late": "%{minutes} min late",
+            "spare": {
+                "one": "%{count} min to spare",
+                "other": "%{count} min to spare"
+            },
+            "asOf": "as of %{time}",
+            "none": "—"
+        },
+        "own": {
+            "etaAbout": "ETA · about",
+            "etaValue": "%{time} · %{duration}",
+            "breakFor": "Break · %{minutes} min"
+        },
+        "order": {
+            "items": {
+                "zero": "No items",
+                "one": "%{count} item",
+                "other": "%{count} items"
+            },
+            "needed": "%{methods} needed",
+            "spoken": "Order %{number}, %{line}",
+            "aside": "%{role} · %{items}"
+        },
+        "method": {
+            "scan": "scan",
+            "cash": "cash",
+            "photo": "photo",
+            "signature": "signature"
+        },
+        "contact": {
+            "message": "Message %{name}",
+            "call": "Call %{name}"
+        },
+        "note": {
+            "gateCode": "Gate code",
+            "building": "Building %{building}."
+        },
+        "chip": {
+            "collect": "Collect %{amount} cash",
+            "serviceTime": "~%{minutes} min here"
+        },
+        "items": {
+            "collect": "To collect · %{count}",
+            "deliver": "To deliver · %{count}",
+            "return": "To bring back · %{count}",
+            "hint": "Tap for details",
+            "loading": "Loading the items",
+            "none": "The order lists no items for this waypoint."
+        },
+        "action": {
+            "navigate": "Navigate",
+            "here": "I'm here",
+            "doNext": "Do this one next",
+            "unpin": "Unpin",
+            "skip": "Skip",
+            "withdraw": "Withdraw",
+            "start": "Start · order %{index} of %{total}",
+            "complete": "Complete waypoint",
+            "scan": {
+                "one": "Scan %{count} item",
+                "other": "Scan %{count} items"
+            },
+            "photo": "Take a photo",
+            "signature": "Get a signature",
+            "next": "Next: %{step}",
+            "openOrder": "Open the order"
+        },
+        "steps": "%{done} of %{total}",
+        "done": {
+            "scanned": {
+                "one": "%{count} item scanned",
+                "other": "%{count} items scanned"
+            },
+            "cash": "%{amount} cash collected",
+            "photo": "Photo",
+            "signature": "Signature",
+            "skipped": "Skipped · %{reason}",
+            "skippedPlain": "Skipped",
+            "completed": "Completed"
+        },
+        "geofence": {
+            "title": "You're %{distance} from waypoint %{sequence}",
+            "body": "Arriving now records where you are, so dispatch sees the distance.",
+            "radius": "Arrival radius",
+            "coordinates": "You · waypoint",
+            "arriveAnyway": "Arrive anyway",
+            "keepDriving": "Keep driving",
+            "noFixTitle": "We can't tell where you are",
+            "noFixBody": "Arrive anyway records “position unknown”, so dispatch knows."
+        },
+        "skip": {
+            "title": "Why skip waypoint %{sequence}?",
+            "placeholder": "Closed, nobody to hand over",
+            "confirm": "Skip waypoint %{sequence}"
+        },
+        "remove": {
+            "title": "Remove %{kind} waypoint?",
+            "body": "Your route closes up.",
+            "confirm": "Remove"
+        },
+        "locked": {
+            "title": "Locked by dispatch",
+            "body": "Waypoint %{sequence} stays %{ordinal}. Optimise and dragging leave it in place."
+        },
+        "pinned": {
+            "title": "Next · pinned by you",
+            "body": "Moved from %{from} to next. Optimise won't move it.",
+            "bodyPlain": "Optimise won't move it."
+        },
+        "waiting": {
+            "title": "Waiting for dispatch",
+            "body": "You asked to do this one next at %{time}. It stays %{ordinal} until they agree.",
+            "bodyNoTime": "You asked to do this one next. It stays %{ordinal} until they agree.",
+            "withdrawn": "Withdrawn. Your route stays as it was.",
+            "withdrawFailed": "Couldn't withdraw it. Try again."
+        },
+        "offline": {
+            "arrivalTitle": "Arrival saved on phone",
+            "arrivalBody": "%{time}, %{distance} from the door. Dispatch sees it when you have signal.",
+            "arrivalBodyPlain": "%{time}. Dispatch sees it when you have signal.",
+            "sendsWithSignal": "Sends when you have signal"
+        },
+        "workOrder": {
+            "step": "Step %{number} · raise a work order",
+            "stepPlain": "Raise a work order",
+            "open": "Open",
+            "after": "After",
+            "raised": "Work order"
+        },
+        "ordinal": {
+            "one": "%{n}st",
+            "two": "%{n}nd",
+            "few": "%{n}rd",
+            "other": "%{n}th"
+        }
+    },
     "stopDetail": {
         "stopOf": "Waypoint %{sequence} of %{total}",
         "expandMap": "Open map",
@@ -5101,6 +5267,34 @@
             "break": "Break",
             "depot": "Depot",
             "custom": "Waypoint"
+        }
+    },
+    "routeLive": {
+        "changed": "Dispatch changed your route",
+        "changedMoved": {
+            "one": "Dispatch reordered your route · %{count} waypoint moved",
+            "other": "Dispatch reordered your route · %{count} waypoints moved"
+        },
+        "approved": "Dispatch approved your route change",
+        "declined": "Dispatch declined your route change",
+        "declinedWithReason": "Dispatch declined your route change: “%{reason}”",
+        "view": "View",
+        "pending": {
+            "title": "Waiting for dispatch to approve",
+            "sequence": "your new order",
+            "sequenceMoved": {
+                "one": "your new order · %{count} waypoint moved",
+                "other": "your new order · %{count} waypoints moved"
+            },
+            "pin": "doing %{name} next",
+            "stop": "%{kind} waypoint",
+            "stopAt": "%{kind} waypoint at %{name}",
+            "orderWaypoint": "a waypoint on order %{order}"
+        },
+        "notif": {
+            "changed": "Your route changed",
+            "approved": "Route change approved",
+            "declined": "Route change declined"
         }
     }
 }

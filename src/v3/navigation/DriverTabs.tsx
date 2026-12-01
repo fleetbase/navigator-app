@@ -42,6 +42,7 @@ import {
 import { flushPendingNavigation, openConversation, openDocuments, openHome, openOrder, openOrdersList } from './navigationRef';
 import { noteDispatchMessage } from '../realtime/driverSignals';
 import { openMyShifts } from './shiftNav';
+import { openRoute } from './routeNav';
 import { DispatchMessageHost } from '../screens/DispatchMessageSheet';
 import { noteIssueUpdate, useIssueNewReplies } from '../data/issueFollow';
 import { IssueUpdateHost } from '../screens/IssueUpdateSheet';
@@ -96,7 +97,8 @@ const InboxHome = screenSlot('inbox.list');
 const AccountHome = screenSlot('account.home');
 
 const NavigationHandoffH = withHeader('nav.navigationHandoff', screenSlot('navigation.handoff'));
-const StopDetailH = withHeader('nav.stopDetail', screenSlot('route.stopDetail'));
+// The Waypoint screen draws its own back button over its map (round 3, s205), so it takes no title bar.
+const StopDetailH = screenSlot('route.stopDetail');
 const StopExecutionH = withHeader('nav.stopExecution', screenSlot('route.stopExecution'));
 const OptimisePreviewH = withHeader('nav.optimisePreview', screenSlot('route.optimise'));
 // The order draws its own back button over its map, so it takes no title bar.
@@ -446,6 +448,7 @@ function PushRouter() {
             else if (destination?.kind === 'cashReceipt') openCashReceipt(destination.handoverId);
             else if (destination?.kind === 'home') openHome();
             else if (destination?.kind === 'shifts') openMyShifts(destination.shiftId);
+            else if (destination?.kind === 'route') openRoute();
         });
     }, [subscribe]);
     return null;

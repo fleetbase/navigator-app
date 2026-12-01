@@ -33,6 +33,9 @@ type T = (key: string, options?: Record<string, unknown>) => string;
 const MAP_BUTTON_PATHS = {
     back: 'M15 5l-7 7 7 7',
     chat: 'M4 5h16v11H9l-5 4V5z',
+    // The Waypoint screen's (s205): share the address, open the full map.
+    share: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6',
+    expand: 'M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6',
 } as const;
 
 export type MapButtonIcon = keyof typeof MAP_BUTTON_PATHS;
@@ -64,7 +67,7 @@ export function MapButton({ icon, label, onPress, badge, busy, testID }: { icon:
             accessibilityState={{ busy: !!busy }}
             testID={testID}
         >
-            <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={theme.textPrimary?.val as string} strokeWidth={icon === 'back' ? 2.4 : 2.2} strokeLinecap="round" strokeLinejoin="round">
+            <Svg width={icon === 'share' || icon === 'expand' ? 18 : 20} height={icon === 'share' || icon === 'expand' ? 18 : 20} viewBox="0 0 24 24" fill="none" stroke={theme.textPrimary?.val as string} strokeWidth={icon === 'chat' ? 2.2 : 2.4} strokeLinecap="round" strokeLinejoin="round">
                 <Path d={MAP_BUTTON_PATHS[icon]} />
             </Svg>
             <CountBadge count={badge} offset={-3} />

@@ -53,6 +53,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isOwnStop, useQueuedStops, useRemoveStop, type QueuedStop } from '../../data/useRouteStops';
 import { AddStopSheet } from './AddStopSheet';
 import { KindBadge, KindIcon, RemoveStopConfirm, openFuelScan, useStartBreakHere } from './StopKinds';
+import { PendingProposalBanners, RouteChangeBanner, pendingProposalsOf } from './RouteNotices';
+import { useRouteNotice, useRouteRevisionSignal } from '../../realtime/routeChanges';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -409,6 +411,12 @@ export function JobsRoute({
     const { setPinned } = usePinStop(manifest?.id);
     const [pinConflict, setPinConflict] = useState(false);
     const [dragging, setDragging] = useState(false);
+    // Moves when someone other than the driver changed the route; a drag in progress is let go.
+    const dispatchRevision = useRouteRevisionSignal();
+    const routeNotice = useRouteNotice(manifest?.id);
+    useEffect(() => {
+        setDragging(false);
+    }, [dispatchRevision]);
     const [toast, setToast] = useState<string | null>(null);
     useEffect(() => {
         if (!toast) return;
@@ -512,6 +520,9 @@ export function JobsRoute({
     }, [queued, remove, removing, stopById, t]);
 
     const banners = [
+        // Dispatch changed the route, or answered a change the driver proposed (route optimisation phase 4).
+        routeNotice ? <RouteChangeBanner key="route-change" manifestId={manifest?.id} testID="route-change-notice" /> : null,
+        pendingProposalsOf(manifest).length ? <PendingProposalBanners key="route-pending" manifest={manifest} testID="route-pending" /> : null,
         dispatchChanged ? (
             <Banner key="dispatch-changed" tone="warning" message={t('routeOptimise.dispatchChanged')} action={{ label: t('common.ok'), onPress: dismissDispatchChanged }} testID="route-dispatch-changed" />
         ) : null,
@@ -646,6 +657,8 @@ export function JobsRoute({
                     <YStack accessibilityLabel={t('jobs.route.listLabel', { count: counts.total })}>
                         {reorderable || (manifest && (addable || rows.some((w) => w.addedBy === 'driver' || w.queuedId))) ? (
                             <RouteReorderList
+                                // Dispatch changed the route under a drag: the draft goes, the new order shows.
+                                key={`reorder-${dispatchRevision}`}
                                 waypoints={rows}
                                 stops={stops}
                                 enabled={reorderable}

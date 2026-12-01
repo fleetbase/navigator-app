@@ -3,7 +3,11 @@ import RouteScreen from '../../screens/RouteScreen';
 import StopDetailScreen from '../../screens/StopDetailScreen';
 import StopExecutionScreen from '../../screens/StopExecutionScreen';
 import OptimisePreviewScreen from '../../screens/OptimisePreviewScreen';
+import { useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { useDriverId, useFocusCount, type Nav } from '../session';
+import { useShell } from '../DriverShell';
+import { useNavigationHandoffSheet } from '../../navigate/useNavigationHandoffSheet';
 
 type StopParams = { route: { params?: { manifestId?: string; stopId?: string } }; navigation: Nav };
 
@@ -26,16 +30,38 @@ export function RouteHome({ navigation }: { navigation: Nav }) {
 }
 
 export function StopDetail({ route, navigation }: StopParams) {
+    /*
+     * The waypoint's map runs to the very top of the screen, under the status bar, as the
+     * order's does (round 3, s205): the shell gives up its status-bar padding while it is in front.
+     */
+    const { setBleedTop } = useShell();
+    useFocusEffect(
+        useCallback(() => {
+            setBleedTop(true);
+            return () => setBleedTop(false);
+        }, [setBleedTop])
+    );
+    // Navigate opens the choice of app as a sheet over the waypoint, as on the order screen.
+    const handoff = useNavigationHandoffSheet();
     return (
-        <StopDetailScreen
-            manifestId={String(route.params?.manifestId ?? '')}
-            stopId={String(route.params?.stopId ?? '')}
-            onNavigate={(destination) => navigation.navigate('NavigationHandoff', { destination })}
-            onOpenOrder={openOrderFrom(navigation)}
-            onComplete={(manifestId, stopId) => navigation.navigate('StopExecution', { manifestId, stopId })}
-            // Can't deliver lives in the Jobs stack (routes/failedDelivery), whichever stack the stop is in.
-            onCantDeliver={(orderId, waypoint) => navigation.navigate('Orders', { screen: 'FailedDelivery', params: { orderId, waypoint }, initial: false })}
-        />
+        <>
+            <StopDetailScreen
+                manifestId={String(route.params?.manifestId ?? '')}
+                stopId={String(route.params?.stopId ?? '')}
+                onBack={() => navigation.goBack()}
+                onNavigate={(destination) => handoff.open(destination)}
+                onOpenOrder={openOrderFrom(navigation)}
+                onComplete={(manifestId, stopId) => navigation.navigate('StopExecution', { manifestId, stopId })}
+                // Can't deliver lives in the Jobs stack (routes/failedDelivery), whichever stack the stop is in.
+                onCantDeliver={(orderId, waypoint) => navigation.navigate('Orders', { screen: 'FailedDelivery', params: { orderId, waypoint }, initial: false })}
+                // The whole route: Jobs → Map.
+                onOpenFullMap={() => navigation.navigate('Orders', { screen: 'OrdersHome', params: { mode: 'map' } })}
+                // A work-order step (s209 K): the step's form, or the work order it raised (Jobs stack).
+                onRaiseWorkOrder={({ orderId, activityCode }) => navigation.navigate('Orders', { screen: 'WorkOrderStep', params: { orderId, activityCode, mode: 'step' }, initial: false })}
+                onOpenWorkOrder={({ orderId, activityCode }) => navigation.navigate('Orders', { screen: 'WorkOrder', params: { orderId, activityCode }, initial: false })}
+            />
+            {handoff.sheet}
+        </>
     );
 }
 

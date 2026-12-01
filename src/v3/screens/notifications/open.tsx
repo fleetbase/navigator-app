@@ -11,6 +11,7 @@ import { Body } from '../../ui/Text';
 import { SheetModal } from '../../ui/SheetModal';
 import { navigationRef, navigateWhenReady, openDocuments, openOrder } from '../../navigation/navigationRef';
 import { openIssue } from '../IssueUpdateSheet';
+import { openRoute } from '../../navigation/routeNav';
 import { noteDispatchMessage } from '../../realtime/driverSignals';
 import { markNotificationsRead, markSubjectRead, type NotificationItem } from '../../data/notifications';
 import { NotifIcon, wordsOf } from './parts';
@@ -52,6 +53,10 @@ export function openNotification(item: NotificationItem): boolean {
             return true;
         case 'money':
             navigateWhenReady(() => navigationRef.navigate('Account', { screen: 'Earnings', initial: false }), 'Account');
+            return true;
+        case 'route':
+            // A route change, or dispatch's answer to one the driver proposed: Jobs › Route.
+            openRoute();
             return true;
         case 'message':
             return openMessage(item);

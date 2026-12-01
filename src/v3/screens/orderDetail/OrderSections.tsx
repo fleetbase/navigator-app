@@ -8,6 +8,7 @@
  * do, the trip) are in OrderSheetParts.
  */
 import { useState } from 'react';
+import { Image } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { XStack, YStack, useTheme } from 'tamagui';
 import { Body, Caption, Micro, Secondary } from '../../ui/Text';
@@ -113,12 +114,15 @@ export function ItemRow({
     onPress,
     testID,
     scan,
+    showPhoto,
 }: {
     entity: Record<string, unknown>;
     entities: unknown[];
     t: T;
     /** The item's latest scan, when it has one (see data/useItemScans). */
     scan?: { at: string; queued?: boolean };
+    /** The item's photo in its tile, when it has one (the Waypoint screen's items, s205). */
+    showPhoto?: boolean;
     onPress?: () => void;
     testID?: string;
 }) {
@@ -131,6 +135,7 @@ export function ItemRow({
     const code = entityTrackingNumberOf(entity);
     const name = String(entity.name ?? entityNameOf(entity) ?? '');
     const weight = entityWeightLabel(entity);
+    const photo = showPhoto && typeof entity.photo_url === 'string' && /^(https?:|data:)/.test(entity.photo_url) ? entity.photo_url : undefined;
 
     return (
         <XStack
@@ -145,7 +150,11 @@ export function ItemRow({
             opacity={unavailable ? 0.6 : 1}
         >
             <YStack width={40} height={40} borderRadius={12} flexShrink={0} alignItems="center" justifyContent="center" backgroundColor="$surfaceRaised" borderWidth={1} borderColor="$border">
-                <Glyph name="box" size={20} strokeWidth={2} color={theme.textSecondary?.val as string} />
+                {photo ? (
+                    <Image source={{ uri: photo }} style={{ width: 38, height: 38, borderRadius: 11 }} resizeMode="cover" accessibilityIgnoresInvertColors testID={testID ? `${testID}-photo` : undefined} />
+                ) : (
+                    <Glyph name="box" size={20} strokeWidth={2} color={theme.textSecondary?.val as string} />
+                )}
                 {/* Scanned: a tick on the item's box, and the word under its code. */}
                 {scan ? (
                     <YStack position="absolute" right={-5} bottom={-5} width={20} height={20} borderRadius={10} alignItems="center" justifyContent="center" backgroundColor={scan.queued ? '$warning' : '$success'} borderWidth={2} borderColor="$surface" testID={testID ? `${testID}-scanned-mark` : undefined}>

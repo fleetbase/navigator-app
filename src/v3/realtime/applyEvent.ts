@@ -21,6 +21,7 @@ import { noteIssueUpdate } from '../data/issueFollow';
 import { bumpDocumentsRefresh, noteDispatchMessage } from './driverSignals';
 import { bumpShifts } from '../data/shifts';
 import { bumpNotificationsRefresh } from './notificationSignals';
+import { bumpRouteRevision, noteRouteChange } from './routeChanges';
 
 export function applyRealtimeEvent(event: RealtimeEvent): void {
     // Anything but chat may have left a row in the driver's notifications: the bell and the list ask again.
@@ -60,6 +61,41 @@ export function applyRealtimeEvent(event: RealtimeEvent): void {
     // A shift moved, or an hours warning: the shift strip, My shifts and My hours ask again.
     if (event.kind === 'driver.shift_changed' || event.kind === 'driver.shift_alert') {
         bumpShifts();
+        return;
+    }
+
+    /*
+     * The driver's route changed (its revision moved): it is asked for again. When someone
+     * else changed its shape (`notice`) a banner says so on Jobs › Route and Home, and an
+     * open optimise preview or drag drops its draft for the new order.
+     */
+    if (event.kind === 'manifest.changed') {
+        const data = (event.raw.data ?? {}) as { revision?: unknown; by?: unknown; moved_count?: unknown; notice?: unknown };
+        const by = typeof data.by === 'string' ? data.by : undefined;
+        if (by !== 'driver') bumpRouteRevision();
+        if (data.notice === true) {
+            noteRouteChange({
+                kind: 'changed',
+                manifestId: event.manifestId,
+                revision: typeof data.revision === 'number' ? data.revision : undefined,
+                summary: event.summary,
+                movedCount: typeof data.moved_count === 'number' ? data.moved_count : undefined,
+            });
+        }
+        bumpLiveRefresh();
+        return;
+    }
+
+    // Dispatch approved or declined a change the driver proposed: a banner, and the route is asked for again.
+    if (event.kind === 'driver.route_proposal') {
+        const data = (event.raw.data ?? {}) as { decision?: unknown; reason?: unknown };
+        noteRouteChange({
+            kind: data.decision === 'declined' ? 'declined' : 'approved',
+            manifestId: event.manifestId,
+            summary: event.summary,
+            reason: typeof data.reason === 'string' ? data.reason : undefined,
+        });
+        bumpLiveRefresh();
         return;
     }
 

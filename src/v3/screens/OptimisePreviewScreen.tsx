@@ -213,6 +213,7 @@ export function OptimisePreviewScreen({ manifestId, onDone }: OptimisePreviewScr
     const asked = useRef(false);
     const ask = useCallback(async () => {
         setPlanFailed(false);
+        setNotice((was) => (was === 'conflict' ? null : was));
         const outcome = await plan(position);
         if (outcome.kind === 'applied') onDone?.();
         else if (outcome.kind === 'failed') setPlanFailed(true);
@@ -225,6 +226,13 @@ export function OptimisePreviewScreen({ manifestId, onDone }: OptimisePreviewScr
     useEffect(() => {
         if (!isOnline) asked.current = false;
     }, [isOnline]);
+
+    /*
+     * Dispatch changed the route while the proposal was open (`manifest.changed` refetched it
+     * at a newer revision): the proposal no longer applies. The current order shows, with
+     * "Dispatch changed your route" and Optimise again.
+     */
+    const stale = Boolean(proposal && typeof proposal.revision === 'number' && typeof revision === 'number' && revision > proposal.revision && notice !== 'pending');
 
     /* With no signal: the phone's own straight-line walk, to look at only. */
     const local = useMemo(() => (proposal ? null : previewOptimise(manifest, position ?? undefined)), [manifest, position, proposal]);
@@ -381,7 +389,7 @@ export function OptimisePreviewScreen({ manifestId, onDone }: OptimisePreviewScr
                     <Stat value={String(moved)} label={t('optimise.moved')} tone="primary" flex={0.8} testID="optimise-moved" />
                 </XStack>
 
-                {notice === 'conflict' ? (
+                {notice === 'conflict' || stale ? (
                     <Banner tone="warning" message={t('routeOptimise.dispatchChanged')} action={{ label: t('routeOptimise.planAgain'), onPress: () => void ask() }} testID="optimise-conflict" />
                 ) : null}
                 {notice === 'pending' ? <Banner tone="brand" message={t('routeOptimise.sentForApproval')} action={{ label: t('common.done'), onPress: () => onDone?.() }} testID="optimise-pending" /> : null}
@@ -411,7 +419,7 @@ export function OptimisePreviewScreen({ manifestId, onDone }: OptimisePreviewScr
                     <Button flex={1} variant="secondary" onPress={onDone} disabled={isSaving} testID="optimise-discard">
                         {t('routeOptimise.keepMine')}
                     </Button>
-                    <Button flex={1.7} onPress={() => void use()} loading={isSaving} disabled={!proposal || !isOnline || isPlanning || notice === 'pending'} testID="optimise-apply">
+                    <Button flex={1.7} onPress={() => void use()} loading={isSaving} disabled={!proposal || !isOnline || isPlanning || notice === 'pending' || notice === 'conflict' || stale} testID="optimise-apply">
                         {t('routeOptimise.useThisRoute')}
                     </Button>
                 </XStack>

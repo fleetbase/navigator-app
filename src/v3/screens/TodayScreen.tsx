@@ -33,6 +33,8 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OrderNotices } from './jobs/OrderNotices';
+import { RouteChangeBanner } from './jobs/RouteNotices';
+import { openRoute } from '../navigation/routeNav';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Linking, useWindowDimensions } from 'react-native';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
@@ -1177,6 +1179,8 @@ export function TodayScreen({
                     testID={`home-sheet-${state}`}
                 >
                     {noticeBanners}
+                    {/* Dispatch changed today's route, or answered a change the driver proposed: View opens Jobs › Route. */}
+                    <RouteChangeBanner manifestId={todayManifestId} onOpen={openRoute} testID="home-route-change" />
                     {dutyErrorBanner}
 
                     {state === 'loading' ? (

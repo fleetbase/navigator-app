@@ -47,7 +47,11 @@ export type RealtimeEventKind =
     /** A shift of the driver's was added, moved or cancelled (DriverShiftChanged). */
     | 'driver.shift_changed'
     /** A break is due, a drivers' hours limit is reached, or a shift is starting (DriverShiftAlert). */
-    | 'driver.shift_alert';
+    | 'driver.shift_alert'
+    /** The driver's route (manifest) changed: its revision moved (FleetOps ManifestChanged). */
+    | 'manifest.changed'
+    /** Dispatch approved or declined a change the driver proposed to their route (RouteProposalDecided). */
+    | 'driver.route_proposal';
 
 /** Raw shape SocketCluster delivers: `{ event, data }` in FleetOps' emitters. */
 export interface RawSocketEvent {
@@ -70,6 +74,8 @@ export interface RealtimeEvent {
     geofence?: string;
     /** `issue.updated`: the issue's public id. */
     issueId?: string;
+    /** `manifest.changed`, `driver.route_proposal`: the route's public id. */
+    manifestId?: string;
     raw: RawSocketEvent;
 }
 
@@ -155,6 +161,15 @@ const KINDS: Record<string, RealtimeEventKind> = {
     'driver.shift_alert': 'driver.shift_alert',
     DriverShiftAlert: 'driver.shift_alert',
     /*
+     * Routes (FleetOps ManifestChanged, RouteProposalDecided):
+     * `{ event, data: { manifest_id, revision, reason, by, moved_count, summary, notice } }` and
+     * `{ event, title, body, data: { manifest, decision, reason, proposal } }`.
+     */
+    'manifest.changed': 'manifest.changed',
+    ManifestChanged: 'manifest.changed',
+    'driver.route_proposal': 'driver.route_proposal',
+    RouteProposalDecided: 'driver.route_proposal',
+    /*
      * The order notifications broadcast under their own names
      * (`toArray()['event']`), with `data: { id: order, type, … }` and the
      * notification's `title` and `body` beside it. Each means the same as the
@@ -235,6 +250,7 @@ export function parseRealtimeEvent(raw: unknown): RealtimeEvent | undefined {
         summary: readString(data, 'summary') ?? readString(event, 'body') ?? (kind === 'driver.message' ? readString(data, 'body', 'message') : undefined),
         channelId: kind === 'chat.message' ? (readString(data, 'chat_channel', 'channel', 'chat_channel_uuid') ?? readString(message, 'channel')) : undefined,
         issueId: kind === 'issue.updated' ? readString(data, 'issue', 'id') : undefined,
+        manifestId: kind === 'manifest.changed' || kind === 'driver.route_proposal' ? readString(data, 'manifest_id', 'manifest') : undefined,
         raw: event,
     };
 }

@@ -106,6 +106,13 @@ export function wordsOf(item: NotificationItem, t: T): RowWords {
             const route = changes.some((c) => ['waypoints', 'route', 'pickup', 'dropoff', 'sequence'].includes(c));
             return { icon: 'route', tone: 'brand', title: route ? t('notifications.row.routeChanged') : t('notifications.row.orderChanged'), mono: route ? undefined : tracking, line: item.body };
         }
+        // The driver's route (route optimisation phase 4): dispatch changed it, or answered a change they proposed.
+        case 'route_changed':
+            return { icon: 'route', tone: 'brand', title: t('routeLive.notif.changed'), line: item.body };
+        case 'route_proposal_approved':
+            return { icon: 'route', tone: 'success', title: t('routeLive.notif.approved'), line: item.body };
+        case 'route_proposal_declined':
+            return { icon: 'route', tone: 'warning', title: t('routeLive.notif.declined'), line: item.body };
         case 'order_unassigned':
             return { icon: 'orderGone', tone: 'neutral', title: t('notifications.row.unassigned'), mono: tracking, line: item.openable ? undefined : (str(m.dropoff) ?? t('notifications.row.notYours')) };
         case 'order_canceled':
