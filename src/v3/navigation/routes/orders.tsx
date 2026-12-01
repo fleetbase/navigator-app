@@ -101,6 +101,10 @@ export function OrderDetail({ route, navigation }: { route: { params?: { orderId
             onBack={() => navigation.goBack()}
             // The issue form opens already about this order: its id, and its tracking number to show.
             onReportIssue={({ label }) => navigation.navigate('Account', { screen: 'IssueCreate', params: { order: orderId, orderLabel: label }, initial: false })}
+            // Cash on delivery: the calculator (s35), which records the cash and works out the change.
+            onCollectCash={(id) => navigation.navigate('CashCollect', { orderId: id })}
+            // Can't deliver: the failed delivery sheet over the map (routes/failedDelivery).
+            onCantDeliver={({ orderId: id, waypoint }) => navigation.navigate('FailedDelivery', { orderId: id, waypoint })}
             // An item opens in the item pager over the order now (screens/item/ItemPagerModal), so there is no item screen to navigate to from here.
             // The order id travels, not just the point: the hand-off reads the
             // order's *current* destination, so an edit made after this tap
@@ -111,6 +115,10 @@ export function OrderDetail({ route, navigation }: { route: { params?: { orderId
             onConfirmingChange={(confirming) => (navigation as { setOptions?: (options: object) => void }).setOptions?.({ gestureEnabled: !confirming })}
             onCaptureProof={openProof}
             onStartInspection={openInspection}
+            // A step that raises a work order (s202–s204): its form, the failed check's question, and the work order with its track.
+            onRaiseWorkOrder={({ orderId: id, activityCode }) => navigation.navigate('WorkOrderStep', { orderId: id, activityCode, mode: 'step' })}
+            onAskWorkOrder={({ orderId: id, activityCode }) => navigation.navigate('WorkOrderChoice', { orderId: id, activityCode })}
+            onOpenWorkOrder={({ orderId: id, activityCode }) => navigation.navigate('WorkOrder', { orderId: id, activityCode })}
             onChangeDestination={() => navigation.navigate('Destination', { orderId })}
             // The order's activity history opens in a sheet over the order now, so there is no timeline to navigate to from here.
             // The order's chat with dispatch (asked for from the server, which starts it when needed) and the customer's thread open here.

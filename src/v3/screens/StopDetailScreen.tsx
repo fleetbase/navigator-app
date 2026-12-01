@@ -62,6 +62,12 @@ export interface StopDetailScreenProps {
     onOpenOrder?: (orderId: string) => void;
     /** Opens the review-before-complete screen (R2 C4). */
     onComplete?: (manifestId: string, stopId: string) => void;
+    /**
+     * Opens "Can't deliver" (failed delivery A + D) for the stop's order. A stop
+     * that delivers an order offers it in place of skipping: the server then
+     * moves the stop, returns the parcel, or completes it with a neighbour.
+     */
+    onCantDeliver?: (orderId: string, waypoint?: string) => void;
 }
 
 type Notice = { tone: 'neutral' | 'success' | 'danger'; key: string } | null;
@@ -78,7 +84,7 @@ function MetricCell({ label, value, hint, testID }: { label: string; value: stri
     );
 }
 
-export function StopDetailScreen({ manifestId, stopId, onNavigate, onOpenOrder, onComplete }: StopDetailScreenProps) {
+export function StopDetailScreen({ manifestId, stopId, onNavigate, onOpenOrder, onComplete, onCantDeliver }: StopDetailScreenProps) {
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const { units } = useSettings();
@@ -100,6 +106,8 @@ export function StopDetailScreen({ manifestId, stopId, onNavigate, onOpenOrder, 
     const place = stop?.place;
     const status = String(stop?.status ?? 'pending');
     const done = stop ? isStopDone(stop) : false;
+    // A stop that delivers an order: "Can't deliver" replaces skipping it.
+    const cantDeliver = stop?.order?.id && onCantDeliver && stop.type !== 'pickup' && place?.type !== 'pickup' ? () => onCantDeliver(String(stop.order!.id), place?.id ? String(place.id) : undefined) : undefined;
 
     const send = useCallback(
         async (target: ManifestStopRecord, input: Parameters<typeof update>[1], keys: { queued: string; sent: string }) => {
@@ -355,9 +363,15 @@ export function StopDetailScreen({ manifestId, stopId, onNavigate, onOpenOrder, 
                             <Button onPress={() => onComplete?.(manifestId, stop.id)} disabled={!onComplete} testID="stop-complete">
                                 {t('stopDetail.complete')}
                             </Button>
-                            <Button variant="ghost" onPress={() => setSkipping(true)} testID="stop-skip">
-                                {t('stopDetail.skip')}
-                            </Button>
+                            {cantDeliver ? (
+                                <Button variant="ghost" onPress={cantDeliver} testID="stop-cant-deliver">
+                                    {t('failedDelivery.order.cantDeliver')}
+                                </Button>
+                            ) : (
+                                <Button variant="ghost" onPress={() => setSkipping(true)} testID="stop-skip">
+                                    {t('stopDetail.skip')}
+                                </Button>
+                            )}
                         </>
                     ) : (
                         <>
@@ -369,9 +383,15 @@ export function StopDetailScreen({ manifestId, stopId, onNavigate, onOpenOrder, 
                             <Button variant={point && onNavigate ? 'secondary' : 'primary'} onPress={arrive} loading={isSaving} testID="stop-arrive">
                                 {t('stopDetail.arrive')}
                             </Button>
-                            <Button variant="ghost" onPress={() => setSkipping(true)} testID="stop-skip">
-                                {t('stopDetail.skip')}
-                            </Button>
+                            {cantDeliver ? (
+                                <Button variant="ghost" onPress={cantDeliver} testID="stop-cant-deliver">
+                                    {t('failedDelivery.order.cantDeliver')}
+                                </Button>
+                            ) : (
+                                <Button variant="ghost" onPress={() => setSkipping(true)} testID="stop-skip">
+                                    {t('stopDetail.skip')}
+                                </Button>
+                            )}
                         </>
                     )}
                 </YStack>

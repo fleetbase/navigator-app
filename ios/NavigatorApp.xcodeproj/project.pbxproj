@@ -13,6 +13,19 @@
 		1E6C59F9255E442CAADFA7D6 /* JetBrainsMono-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2FB5C793B37341CAB7D58B67 /* JetBrainsMono-SemiBold.ttf */; };
 		2F80E8D9D1544EC186E3DE78 /* GeistMono-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 71760A80820C4669B036EBE4 /* GeistMono-SemiBold.ttf */; };
 		4AD2FBFE7E2847C494919094 /* Archivo-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BF76576E84EB48CBBA2B8D9E /* Archivo-Regular.ttf */; };
+		4C1A00000000000000000011 /* NavigatorWaypointAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1A00000000000000000001 /* NavigatorWaypointAttributes.swift */; };
+		4C1A00000000000000000012 /* WaypointArrivedIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1A00000000000000000002 /* WaypointArrivedIntent.swift */; };
+		4C1A00000000000000000013 /* NavigatorLiveActivityModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1A00000000000000000005 /* NavigatorLiveActivityModule.swift */; };
+		4C1A00000000000000000014 /* NavigatorLiveActivityModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 4C1A00000000000000000006 /* NavigatorLiveActivityModule.m */; };
+		4C1A00000000000000000015 /* NavigatorWaypointAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1A00000000000000000001 /* NavigatorWaypointAttributes.swift */; };
+		4C1A00000000000000000016 /* WaypointArrivedIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1A00000000000000000002 /* WaypointArrivedIntent.swift */; };
+		4C1A00000000000000000017 /* NavigatorLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1A00000000000000000003 /* NavigatorLiveActivity.swift */; };
+		4C1A00000000000000000018 /* NavigatorLiveActivityExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4C1A00000000000000000007 /* NavigatorLiveActivityExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		4C1A00000000000000000019 /* Geist-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E72AF9ABA6BF4AE7821CF472 /* Geist-Regular.ttf */; };
+		4C1A0000000000000000001A /* Geist-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 53E12E2FCF224EFDA75AF7CC /* Geist-Medium.ttf */; };
+		4C1A0000000000000000001B /* Geist-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2EE09C0F1E71485E89A68CE2 /* Geist-Bold.ttf */; };
+		4C1A0000000000000000001C /* Geist-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = CC20FA4D5B4C4836830F0354 /* Geist-ExtraBold.ttf */; };
+		4C1A0000000000000000001D /* GeistMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E16BA90273144747BA78C30A /* GeistMono-Regular.ttf */; };
 		5166147240E04F0FAFD8CB65 /* Geist-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2EE09C0F1E71485E89A68CE2 /* Geist-Bold.ttf */; };
 		56746AD692D34FE0B579BC02 /* Geist-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = CC20FA4D5B4C4836830F0354 /* Geist-ExtraBold.ttf */; };
 		637F33C8F03D4DD1B5D6925C /* Archivo-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9A9C0520CD8B40649B6F6E77 /* Archivo-Medium.ttf */; };
@@ -32,6 +45,30 @@
 		FB15EE06433579CB8F2910C6 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		4C1A00000000000000000037 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4C1A00000000000000000031;
+			remoteInfo = NavigatorLiveActivityExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		4C1A00000000000000000035 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				4C1A00000000000000000018 /* NavigatorLiveActivityExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		13B07F961A680F5B00A75B9A /* NavigatorApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NavigatorApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = NavigatorApp/Images.xcassets; sourceTree = "<group>"; };
@@ -41,6 +78,13 @@
 		2EE09C0F1E71485E89A68CE2 /* Geist-Bold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Geist-Bold.ttf"; path = "../assets/fonts/Geist-Bold.ttf"; sourceTree = "<group>"; };
 		2FB5C793B37341CAB7D58B67 /* JetBrainsMono-SemiBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "JetBrainsMono-SemiBold.ttf"; path = "../assets/fonts/JetBrainsMono-SemiBold.ttf"; sourceTree = "<group>"; };
 		4582082878954F8C8280EDB3 /* libPods-NavigatorApp.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-NavigatorApp.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		4C1A00000000000000000001 /* NavigatorWaypointAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NavigatorWaypointAttributes.swift; path = NavigatorLiveActivity/Shared/NavigatorWaypointAttributes.swift; sourceTree = "<group>"; };
+		4C1A00000000000000000002 /* WaypointArrivedIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WaypointArrivedIntent.swift; path = NavigatorLiveActivity/Shared/WaypointArrivedIntent.swift; sourceTree = "<group>"; };
+		4C1A00000000000000000003 /* NavigatorLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NavigatorLiveActivity.swift; path = NavigatorLiveActivity/NavigatorLiveActivity.swift; sourceTree = "<group>"; };
+		4C1A00000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = NavigatorLiveActivity/Info.plist; sourceTree = "<group>"; };
+		4C1A00000000000000000005 /* NavigatorLiveActivityModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NavigatorLiveActivityModule.swift; path = NavigatorApp/LiveActivity/NavigatorLiveActivityModule.swift; sourceTree = "<group>"; };
+		4C1A00000000000000000006 /* NavigatorLiveActivityModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = NavigatorLiveActivityModule.m; path = NavigatorApp/LiveActivity/NavigatorLiveActivityModule.m; sourceTree = "<group>"; };
+		4C1A00000000000000000007 /* NavigatorLiveActivityExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NavigatorLiveActivityExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		53E12E2FCF224EFDA75AF7CC /* Geist-Medium.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Geist-Medium.ttf"; path = "../assets/fonts/Geist-Medium.ttf"; sourceTree = "<group>"; };
 		54C4F3E3B872416A9E38D321 /* GeistMono-Medium.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "GeistMono-Medium.ttf"; path = "../assets/fonts/GeistMono-Medium.ttf"; sourceTree = "<group>"; };
 		5B25A9087FC846F3A953181B /* JetBrainsMono-Medium.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "JetBrainsMono-Medium.ttf"; path = "../assets/fonts/JetBrainsMono-Medium.ttf"; sourceTree = "<group>"; };
@@ -73,6 +117,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4C1A00000000000000000033 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -83,6 +134,7 @@
 				E4CDF7802CE20AF900D34FBB /* BootSplash.storyboard */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
+				4C1A00000000000000000023 /* LiveActivity */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
@@ -99,6 +151,34 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		4C1A00000000000000000021 /* NavigatorLiveActivity */ = {
+			isa = PBXGroup;
+			children = (
+				4C1A00000000000000000003 /* NavigatorLiveActivity.swift */,
+				4C1A00000000000000000004 /* Info.plist */,
+				4C1A00000000000000000022 /* Shared */,
+			);
+			name = NavigatorLiveActivity;
+			sourceTree = "<group>";
+		};
+		4C1A00000000000000000022 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				4C1A00000000000000000001 /* NavigatorWaypointAttributes.swift */,
+				4C1A00000000000000000002 /* WaypointArrivedIntent.swift */,
+			);
+			name = Shared;
+			sourceTree = "<group>";
+		};
+		4C1A00000000000000000023 /* LiveActivity */ = {
+			isa = PBXGroup;
+			children = (
+				4C1A00000000000000000005 /* NavigatorLiveActivityModule.swift */,
+				4C1A00000000000000000006 /* NavigatorLiveActivityModule.m */,
+			);
+			name = LiveActivity;
+			sourceTree = "<group>";
+		};
 		832341AE1AAA6A7D00B99B32 /* Libraries */ = {
 			isa = PBXGroup;
 			children = (
@@ -111,6 +191,7 @@
 			children = (
 				E4AFEC652CF6BA4C000EDE15 /* Config.xcconfig */,
 				13B07FAE1A68108700A75B9A /* NavigatorApp */,
+				4C1A00000000000000000021 /* NavigatorLiveActivity */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
@@ -126,6 +207,7 @@
 			isa = PBXGroup;
 			children = (
 				13B07F961A680F5B00A75B9A /* NavigatorApp.app */,
+				4C1A00000000000000000007 /* NavigatorLiveActivityExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -173,18 +255,38 @@
 				13B07F871A680F5B00A75B9A /* Sources */,
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				13B07F8E1A680F5B00A75B9A /* Resources */,
+				4C1A00000000000000000035 /* Embed Foundation Extensions */,
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				1323646AD0BC058AED3D162E /* [CP] Embed Pods Frameworks */,
 				0CCD7CD8E83DAB0F076E758D /* [CP] Copy Pods Resources */,
+				5E7A00000000000000000001 /* Upload Debug Symbols to Sentry */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				4C1A00000000000000000036 /* PBXTargetDependency */,
 			);
 			name = NavigatorApp;
 			productName = NavigatorApp;
 			productReference = 13B07F961A680F5B00A75B9A /* NavigatorApp.app */;
 			productType = "com.apple.product-type.application";
+		};
+		4C1A00000000000000000031 /* NavigatorLiveActivityExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4C1A00000000000000000041 /* Build configuration list for PBXNativeTarget "NavigatorLiveActivityExtension" */;
+			buildPhases = (
+				4C1A00000000000000000032 /* Sources */,
+				4C1A00000000000000000033 /* Frameworks */,
+				4C1A00000000000000000034 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = NavigatorLiveActivityExtension;
+			productName = NavigatorLiveActivityExtension;
+			productReference = 4C1A00000000000000000007 /* NavigatorLiveActivityExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -196,6 +298,9 @@
 				TargetAttributes = {
 					13B07F861A680F5B00A75B9A = {
 						LastSwiftMigration = 1120;
+					};
+					4C1A00000000000000000031 = {
+						CreatedOnToolsVersion = 15.0;
 					};
 				};
 			};
@@ -213,6 +318,7 @@
 			projectRoot = "";
 			targets = (
 				13B07F861A680F5B00A75B9A /* NavigatorApp */,
+				4C1A00000000000000000031 /* NavigatorLiveActivityExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -246,6 +352,18 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4C1A00000000000000000034 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4C1A00000000000000000019 /* Geist-Regular.ttf in Resources */,
+				4C1A0000000000000000001A /* Geist-Medium.ttf in Resources */,
+				4C1A0000000000000000001B /* Geist-Bold.ttf in Resources */,
+				4C1A0000000000000000001C /* Geist-ExtraBold.ttf in Resources */,
+				4C1A0000000000000000001D /* GeistMono-Regular.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
@@ -263,7 +381,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\n\nWITH_ENVIRONMENT=\"$REACT_NATIVE_PATH/scripts/xcode/with-environment.sh\"\nREACT_NATIVE_XCODE=\"$REACT_NATIVE_PATH/scripts/react-native-xcode.sh\"\n\n/bin/sh -c \"$WITH_ENVIRONMENT $REACT_NATIVE_XCODE\"\n";
+			shellScript = "set -e\n\nWITH_ENVIRONMENT=\"$REACT_NATIVE_PATH/scripts/xcode/with-environment.sh\"\nREACT_NATIVE_XCODE=\"$REACT_NATIVE_PATH/scripts/react-native-xcode.sh\"\nSENTRY_XCODE=\"$REACT_NATIVE_PATH/../@sentry/react-native/scripts/sentry-xcode.sh\"\n\n# Sentry source maps are uploaded only when SENTRY_AUTH_TOKEN is in the build environment.\nif [ -z \"$SENTRY_AUTH_TOKEN\" ]; then export SENTRY_DISABLE_AUTO_UPLOAD=true; fi\nexport SENTRY_COPY_OPTIONS_FILE=false\n\n# Loads NODE_BINARY from .xcode.env as the stock phase does, then bundles through Sentry's wrapper.\n. \"$WITH_ENVIRONMENT\"\n/bin/bash \"$SENTRY_XCODE\" \"$REACT_NATIVE_XCODE\"\n";
 		};
 		0CCD7CD8E83DAB0F076E758D /* [CP] Copy Pods Resources */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -321,6 +439,21 @@
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
 			showEnvVarsInLog = 0;
 		};
+		5E7A00000000000000000001 /* Upload Debug Symbols to Sentry */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${TARGET_NAME}",
+			);
+			name = "Upload Debug Symbols to Sentry";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# dSYMs are uploaded to Sentry only when SENTRY_AUTH_TOKEN is in the build environment.\nif [ -z \"$SENTRY_AUTH_TOKEN\" ]; then\n  echo \"SENTRY_AUTH_TOKEN not set; skipping debug symbol upload\"\n  exit 0\nfi\n/bin/sh \"$REACT_NATIVE_PATH/../@sentry/react-native/scripts/sentry-xcode-debug-files.sh\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -329,10 +462,32 @@
 			buildActionMask = 2147483647;
 			files = (
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
+				4C1A00000000000000000011 /* NavigatorWaypointAttributes.swift in Sources */,
+				4C1A00000000000000000012 /* WaypointArrivedIntent.swift in Sources */,
+				4C1A00000000000000000013 /* NavigatorLiveActivityModule.swift in Sources */,
+				4C1A00000000000000000014 /* NavigatorLiveActivityModule.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C1A00000000000000000032 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4C1A00000000000000000017 /* NavigatorLiveActivity.swift in Sources */,
+				4C1A00000000000000000015 /* NavigatorWaypointAttributes.swift in Sources */,
+				4C1A00000000000000000016 /* WaypointArrivedIntent.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4C1A00000000000000000036 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4C1A00000000000000000031 /* NavigatorLiveActivityExtension */;
+			targetProxy = 4C1A00000000000000000037 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
@@ -358,6 +513,10 @@
 					"$(inherited)",
 					"-ObjC",
 					"-lc++",
+					"-weak_framework",
+					ActivityKit,
+					"-weak_framework",
+					AppIntents,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_IDENTIFIER)";
 				PRODUCT_NAME = NavigatorApp;
@@ -390,12 +549,67 @@
 					"$(inherited)",
 					"-ObjC",
 					"-lc++",
+					"-weak_framework",
+					ActivityKit,
+					"-weak_framework",
+					AppIntents,
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_IDENTIFIER)";
 				PRODUCT_NAME = NavigatorApp;
 				SWIFT_OBJC_BRIDGING_HEADER = "$(PROJECT_DIR)/NavigatorApp-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 				VERSIONING_SYSTEM = "apple-generic";
+			};
+			name = Release;
+		};
+		4C1A00000000000000000042 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 11;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NavigatorLiveActivity/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 3.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_IDENTIFIER).LiveActivity";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		4C1A00000000000000000043 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 11;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NavigatorLiveActivity/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 3.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_IDENTIFIER).LiveActivity";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -575,6 +789,15 @@
 			buildConfigurations = (
 				13B07F941A680F5B00A75B9A /* Debug */,
 				13B07F951A680F5B00A75B9A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4C1A00000000000000000041 /* Build configuration list for PBXNativeTarget "NavigatorLiveActivityExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4C1A00000000000000000042 /* Debug */,
+				4C1A00000000000000000043 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -41,6 +41,9 @@
         <data android:scheme="${appLinkScheme}" />
     </intent-filter>
     </activity>
+    <!-- Buttons on Navigator's notifications (arrival, message reply, offer), answered without opening the app. -->
+    <receiver android:name=".push.PushActionReceiver" android:exported="false" />
+    <service android:name=".push.PushActionTaskService" android:exported="false" />
     <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notification" />
     <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/colorAccent" />
     <meta-data android:name="com.transistorsoft.locationmanager.license" android:value="@string/TRANSISTORSOFT_LICENSE_KEY_ANDROID" />

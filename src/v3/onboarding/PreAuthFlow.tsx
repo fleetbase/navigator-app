@@ -15,8 +15,12 @@ import { WelcomeScreen } from './WelcomeScreen';
 import { ResetPasswordScreen } from './ResetPasswordScreen';
 import { LinkFlow, LinkScanScreen } from './LinkFlow';
 import { JoinFlow } from './JoinFlow';
+import { SignedOutScreen } from '../session/SignedOutScreen';
+import { clearSignOut, discardKeptWork, useSignOutNotice } from '../session/signedOut';
+import { OpenedLinkCard } from '../links/OpenedLinkCard';
+import { usePendingLink } from '../links/appLinks';
 
-type Step = 'welcome' | 'phone' | 'email' | 'reset' | 'link' | 'join' | 'join-scan';
+type Step = 'welcome' | 'phone' | 'email' | 'reset' | 'link' | 'join' | 'join-scan' | 'signedOut';
 
 export interface PreAuthFlowProps {
     organizationName: string;
@@ -37,7 +41,10 @@ export interface PreAuthFlowProps {
 
 export function PreAuthFlow({ organizationName, host, linkedHost, authMethods, defaultAuthMethod = 'phone', onSignIn, onOtpVerified, onLinkInstance, onUnlinkInstance, openedLink, onOpenedLinkHandled }: PreAuthFlowProps) {
     const { t } = useTranslation();
-    const [step, setStep] = useState<Step>('welcome');
+    // Signed out by the server (s191): say why first. A link opened signed out (s192): straight to sign-in, under its card.
+    const signOut = useSignOutNotice();
+    const pendingLink = usePendingLink();
+    const [step, setStep] = useState<Step>(() => (signOut ? 'signedOut' : 'welcome'));
     const [notice, setNotice] = useState<string | undefined>();
     // A join code waiting for its sign-up: typed codes live in the flow, this one came with a link.
     const [joinCode, setJoinCode] = useState<string | undefined>();
@@ -45,6 +52,12 @@ export function PreAuthFlow({ organizationName, host, linkedHost, authMethods, d
     const [scannedLink, setScannedLink] = useState<InstanceLink | null>(null);
     const offersPhone = !!authMethods?.includes('phone');
     const first: Step = defaultAuthMethod === 'phone' && offersPhone ? 'phone' : 'email';
+    useEffect(() => {
+        if (pendingLink && step === 'welcome') setStep(first);
+    }, [pendingLink, step, first]);
+    const linkCard = pendingLink ? <OpenedLinkCard link={pendingLink} /> : undefined;
+    // The same driver signing back in: their number is filled in.
+    const signedOutPhone = signOut?.identity && /^\+?[\d\s()-]{6,}$/.test(signOut.identity) ? signOut.identity : undefined;
 
     // The Console's link opens straight onto its confirmation, wherever the driver was.
     useEffect(() => {
@@ -56,6 +69,20 @@ export function PreAuthFlow({ organizationName, host, linkedHost, authMethods, d
         setScannedLink(null);
         setStep(next);
     };
+
+    if (step === 'signedOut' && signOut) {
+        return (
+            <SignedOutScreen
+                notice={signOut}
+                onSignIn={() => setStep(first)}
+                onDifferentAccount={() => {
+                    discardKeptWork(signOut.driverId);
+                    clearSignOut();
+                    setStep('welcome');
+                }}
+            />
+        );
+    }
 
     if (step === 'join-scan') {
         return (
@@ -119,7 +146,17 @@ export function PreAuthFlow({ organizationName, host, linkedHost, authMethods, d
     }
 
     if (step === 'phone') {
-        return <OtpSignInScreen organizationName={organizationName} onBack={() => setStep('welcome')} onUsePassword={() => setStep('email')} onVerified={(driver) => onOtpVerified?.(driver)} />;
+        return (
+            <OtpSignInScreen
+                organizationName={organizationName}
+                above={linkCard}
+                title={linkCard ? t('openedLink.signInToContinue') : undefined}
+                initialPhone={signedOutPhone}
+                onBack={() => setStep(signOut ? 'signedOut' : 'welcome')}
+                onUsePassword={() => setStep('email')}
+                onVerified={(driver) => onOtpVerified?.(driver)}
+            />
+        );
     }
 
     if (step === 'reset') {
@@ -142,7 +179,8 @@ export function PreAuthFlow({ organizationName, host, linkedHost, authMethods, d
                 organizationName={organizationName}
                 host={linkedHost}
                 notice={notice}
-                onBack={() => setStep(offersPhone ? 'phone' : 'welcome')}
+                above={linkCard}
+                onBack={() => setStep(offersPhone ? 'phone' : signOut ? 'signedOut' : 'welcome')}
                 onForgotPassword={() => {
                     setNotice(undefined);
                     setStep('reset');

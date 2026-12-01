@@ -19,6 +19,13 @@ import { LocationProvider, useLocation } from './src/contexts/LocationContext';
 import { NotificationProvider, useNotification } from './src/contexts/NotificationContext';
 import { navigatorConfig } from './src/utils/navigator-config';
 import { openSettings, requestPermission } from './src/v3/permissions/permissions';
+import { initCrashReporting, setCrashContext } from './src/v3/crash/sentry';
+import { CrashBoundary } from './src/v3/crash/CrashBoundary';
+import { RootCrashFallback } from './src/v3/crash/RootCrashFallback';
+import { AppRestartRoot } from './src/v3/crash/AppRestart';
+
+// Crash reporting starts as early as the v3 tree loads — and only when the build has a SENTRY_DSN.
+initCrashReporting();
 
 /**
  * OrderManagerProvider is intentionally absent from the v3 branch: it reads
@@ -57,6 +64,10 @@ function DriverBridge(): React.JSX.Element {
         startTracking?.();
     }, [permissionStatus, hasLocationPermission, refreshPermissionStatus, startTracking]);
     const tracking = useMemo(() => ({ enabled: trackingEnabled, onEnable: enableTracking }), [trackingEnabled, enableTracking]);
+
+    // Crash reports carry the organisation's id (never a name); cleared on sign-out.
+    const crashOrganizationId = isAuthenticated ? ((driver as { getAttribute?: (k: string) => unknown })?.getAttribute?.('company') as string | undefined) : undefined;
+    React.useEffect(() => setCrashContext({ organizationId: crashOrganizationId ?? null }), [crashOrganizationId]);
 
     const organizationName = useMemo(() => {
         const current = Array.isArray(organizations) ? organizations[0] : undefined;
@@ -191,6 +202,8 @@ function DriverBridge(): React.JSX.Element {
             platformToken={resolveConnectionConfig('FLEETBASE_SIGN_IN_CREDENTIAL')}
             userToken={authToken ?? undefined}
             onUnauthorized={logout}
+            // Whose session ended, for the signed-out screen: the number (or email) they sign in with.
+            driverIdentity={((driver as { getAttribute?: (k: string) => unknown })?.getAttribute?.('phone') as string | undefined) || ((driver as { getAttribute?: (k: string) => unknown })?.getAttribute?.('email') as string | undefined)}
             onSignOut={logout}
             // Moving to another server takes that server's own link (address,
             // access key and live-update settings together), never a bare host.
@@ -220,7 +233,7 @@ function DriverBridge(): React.JSX.Element {
             tracking={tracking}
             isOnline={!!isOnline}
             onToggleOnline={(next) => toggleOnline(next)}
-            breakSupported={false}
+            // Breaks are offered when the organisation lets drivers take them (its Navigator settings).
             // The Inbox badge is v3's own now (chat-channels unread counts,
             // kept live by the chat channels' events) rather than v2's
             // ChatContext, which counted from a different source.
@@ -237,18 +250,24 @@ function DriverBridge(): React.JSX.Element {
  * `askOnLaunch={false}`: the notification prompt belongs to v3's onboarding.
  */
 function AppV3(): React.JSX.Element {
+    // The outer catch: a crash in the v2 providers or above Tamagui gets a plain
+    // React Native screen whose one button remounts the whole tree.
     return (
-        <ConfigProvider>
-            <NotificationProvider askOnLaunch={false}>
-                <LanguageProvider>
-                    <AuthProvider>
-                        <LocationProvider>
-                            <DriverBridge />
-                        </LocationProvider>
-                    </AuthProvider>
-                </LanguageProvider>
-            </NotificationProvider>
-        </ConfigProvider>
+        <AppRestartRoot>
+            <CrashBoundary name="root" fallback={RootCrashFallback}>
+                <ConfigProvider>
+                    <NotificationProvider askOnLaunch={false}>
+                        <LanguageProvider>
+                            <AuthProvider>
+                                <LocationProvider>
+                                    <DriverBridge />
+                                </LocationProvider>
+                            </AuthProvider>
+                        </LanguageProvider>
+                    </NotificationProvider>
+                </ConfigProvider>
+            </CrashBoundary>
+        </AppRestartRoot>
     );
 }
 

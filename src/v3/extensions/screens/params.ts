@@ -33,6 +33,9 @@ export type ScreenParamMap = {
     'order.timeline': { orderId?: string };
     'order.proof': { orderId?: string; activityCode?: string; activityLabel?: string; podMethod?: string | null; expected?: string[] };
     'order.destination': { orderId?: string };
+    'order.workOrderStep': { orderId?: string; activityCode?: string; mode?: 'step' | 'carry_on' | 'stop' | 'fixed' };
+    'order.workOrderChoice': { orderId?: string; activityCode?: string };
+    'order.workOrder': { orderId?: string; activityCode?: string };
     'offers.list': None;
     'inbox.list': None;
     'inbox.conversation': { channel?: ChatChannelRecord; channelId?: string };
@@ -45,6 +48,11 @@ export type ScreenParamMap = {
     'account.syncQueue': None;
     'account.documents': None;
     'account.earnings': None;
+    'money.handIn': None;
+    'money.handIns': None;
+    'money.receipt': { handoverId?: string };
+    'money.payouts': None;
+    'money.collect': { orderId?: string };
     'fuel.log': { vehicleId?: string } | undefined;
     'fuel.report': { report?: FuelReportRecord; previous?: FuelReportRecord };
     /** `scan`: the receipt camera's photo and reading, kept under an id (screens/fuel/session); `editing`: Edit on a fill-up. */
@@ -66,6 +74,10 @@ export type ScreenParamMap = {
     'inspection.review': InspectionRouteParams;
     'inspection.result': { submission?: InspectionSubmissionRecord; vehicleName?: string; unsafe?: boolean; order?: InspectionOrderContext; unsafeItems?: string[]; photos?: number };
     'inspection.detail': { submissionId?: string; submission?: InspectionSubmissionRecord };
+    /** `shiftId`: a shift to open on (a tapped shift-changed push). */
+    'shifts.mine': { shiftId?: string } | undefined;
+    'shifts.hours': None;
+    'shifts.break': None;
 };
 
 type Exact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;

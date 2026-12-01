@@ -26,6 +26,10 @@ interface Rule {
 
 const RULES: Rule[] = [
     { method: 'POST', test: /^orders\/[^/]+\/update-activity$/, labelKey: 'sync.work.advanceOrder', fallback: 'Order progress' },
+    { method: 'POST', test: /^orders\/[^/]+\/work-orders$/, labelKey: 'workOrderStep.sync', fallback: 'Work order' },
+    // A failed delivery, and its parcel handed in at the depot.
+    { method: 'POST', test: /^orders\/[^/]+\/fail$/, labelKey: 'failedDelivery.sync.fail', fallback: "Can't deliver" },
+    { method: 'POST', test: /^orders\/[^/]+\/returned$/, labelKey: 'failedDelivery.sync.returned', fallback: 'Handed in at the depot' },
     { method: 'POST', test: /^orders\/[^/]+\/capture-(qr|scan)$/, labelKey: 'sync.work.scan', fallback: 'Scan' },
     { method: 'PUT', test: /^entities\//, labelKey: 'sync.work.editItem', fallback: 'Item details' },
     { method: 'POST', test: /^fuel-reports$/, labelKey: 'sync.work.fuelReport', fallback: 'Fuel report' },
@@ -39,7 +43,21 @@ const RULES: Rule[] = [
     { method: 'POST', test: /^chat-channels\/[^/]+\/send-message$/, labelKey: 'sync.work.message', fallback: 'Message' },
     { method: 'POST', test: /^chat-channels\/[^/]+\/add-participant$/, labelKey: 'sync.work.addParticipant', fallback: 'Added someone to a conversation' },
     { method: 'POST', test: /^chat-channels$/, labelKey: 'sync.work.newConversation', fallback: 'New conversation' },
+    // Notifications read, undone or cleared offline: sent with signal.
+    { method: 'POST', test: /^drivers\/[^/]+\/notifications\/(read|unread)$/, labelKey: 'notifications.sync.read', fallback: 'Notifications read' },
+    { test: /^drivers\/[^/]+\/notifications(\/|$)/, labelKey: 'notifications.sync.clear', fallback: 'Cleared notification' },
+    // Breaks and what the driver asks dispatch about their shifts (design AJ).
+    { method: 'POST', test: /^drivers\/[^/]+\/break\/start$/, labelKey: 'shifts.sync.breakStart', fallback: 'Break started' },
+    { method: 'POST', test: /^drivers\/[^/]+\/break\/end$/, labelKey: 'shifts.sync.breakEnd', fallback: 'Break ended' },
+    { method: 'POST', test: /^drivers\/[^/]+\/availability$/, labelKey: 'shifts.sync.availability', fallback: 'Hours you can work' },
+    { method: 'DELETE', test: /^drivers\/[^/]+\/availability\/request$/, labelKey: 'shifts.sync.withdraw', fallback: 'Request taken back' },
+    { method: 'POST', test: /^drivers\/[^/]+\/time-away$/, labelKey: 'shifts.sync.timeAway', fallback: 'Time away' },
+    { method: 'DELETE', test: /^drivers\/[^/]+\/time-away\//, labelKey: 'shifts.sync.withdraw', fallback: 'Request taken back' },
+    { method: 'POST', test: /^drivers\/[^/]+\/shifts\/[^/]+\/seen$/, labelKey: 'shifts.sync.seen', fallback: 'Shift change seen' },
     { method: 'PUT', test: /^drivers\//, labelKey: 'sync.work.profile', fallback: 'Your details' },
+    // Cash on delivery: taken at the door, and handed in at the depot.
+    { method: 'POST', test: /^orders\/[^/]+\/cash-collected$/, labelKey: 'money.sync.cashCollected', fallback: 'Cash collected' },
+    { method: 'POST', test: /^cash-handovers(\/[^/]+\/confirm)?$/, labelKey: 'money.sync.handIn', fallback: 'Cash hand-in' },
 ];
 
 export function describeMutation(method: string, path: string): MutationDescription {

@@ -29,6 +29,7 @@ import {
     type TrackerRecord,
 } from '../../data';
 import { dayKey } from '../../data/orderStore';
+import { latestAttempt, returningToDepot, triesLater } from '../../data/deliveryAttempts';
 
 export type WaypointKind = 'pickup' | 'dropoff' | 'waypoint';
 
@@ -53,6 +54,10 @@ export interface HomeWaypoint {
     windowEnd?: string | null;
     /** Position in the day, from 1. */
     number: number;
+    /** A failed delivery brought it round again: the attempt this is (2 for the second try). */
+    attempt?: number;
+    /** The parcel goes back to the depot here. */
+    returning?: boolean;
 }
 
 export interface CashTotal {
@@ -130,6 +135,8 @@ function manifestWaypoints(manifest: ManifestRecord): HomeWaypoint[] {
         windowEnd: str(stop.time_window_end) ?? null,
         plannedAt: stop.estimated_arrival ?? null,
         number: index + 1,
+        // Moved to the end by a failed delivery (the server notes the attempt on the stop).
+        attempt: !isStopDone(stop) && Number((stop as { meta?: Rec }).meta?.attempt_number) > 0 ? Number((stop as { meta?: Rec }).meta?.attempt_number) + 1 : undefined,
     }));
 }
 
@@ -147,6 +154,25 @@ function orderWaypoints(order: OrderRecord): HomeWaypoint[] {
     push(payload.pickup, 'pickup');
     for (const waypoint of (payload.waypoints as unknown[] | undefined) ?? []) push(waypoint, 'waypoint');
     push(payload.dropoff, 'dropoff');
+
+    /*
+     * A failed delivery (data/deliveryAttempts): a waypoint to try again goes
+     * after the order's others, and a parcel going back to the depot is headed
+     * to its return place instead of the drop-off.
+     */
+    const failed = latestAttempt(order);
+    const later = triesLater(order) ? failed?.waypoint : undefined;
+    if (later) {
+        const index = places.findIndex(({ place, kind }) => kind === 'waypoint' && place.id === later);
+        if (index >= 0) places.push(...places.splice(index, 1));
+    }
+    const depot = returningToDepot(order);
+    if (depot && payload.return && typeof payload.return === 'object' && (payload.return as Rec).id) {
+        const dropoff = places.findIndex(({ kind }) => kind === 'dropoff');
+        const entry = { place: payload.return as Rec, kind: 'dropoff' as WaypointKind };
+        if (dropoff >= 0) places.splice(dropoff, 1, entry);
+        else places.push(entry);
+    }
 
     const finished = isOrderFinished(order);
     const current = str(payload.current_waypoint);
@@ -166,11 +192,16 @@ function orderWaypoints(order: OrderRecord): HomeWaypoint[] {
         trackingNumber,
         windowEnd: str(place.time_window_end) ?? null,
         number: 0,
+        attempt: failed && triesLater(order) && (place.id === failed.waypoint || (!failed.waypoint && kind === 'dropoff')) ? failed.number + 1 : undefined,
+        returning: depot && place === payload.return ? true : undefined,
     }));
 }
 
 /** Work in hand first, then by when it is scheduled, then by when it was created. */
 function byWorkOrder(a: OrderRecord, b: OrderRecord): number {
+    // A failed delivery to try again later comes after everything else.
+    const later = (o: OrderRecord) => (triesLater(o) ? 1 : 0);
+    if (later(a) !== later(b)) return later(a) - later(b);
     const started = (o: OrderRecord) => (o.started_at || (o as Rec).started === true ? 0 : 1);
     const when = (o: OrderRecord) => String(o.scheduled_at ?? '￿');
     return started(a) - started(b) || when(a).localeCompare(when(b)) || String(a.created_at ?? '').localeCompare(String(b.created_at ?? ''));

@@ -28,11 +28,14 @@ import { describeMutation } from './describeMutation';
 export class ApiError extends Error {
     readonly status?: number;
     readonly isTransport: boolean;
-    constructor(message: string, status?: number, isTransport = false) {
+    /** The server's reason code, when it sends one (`password_changed` on a 401, …). */
+    readonly code?: string;
+    constructor(message: string, status?: number, isTransport = false, code?: string) {
         super(message);
         this.name = 'ApiError';
         this.status = status;
         this.isTransport = isTransport;
+        this.code = code;
     }
 }
 
@@ -113,8 +116,8 @@ export interface NavigatorAdapterConfig {
     /** Driver Sanctum token, once a session exists. */
     userToken?: string;
     queue?: MutationQueue;
-    /** Called on a 401 so the host can re-auth or sign out. */
-    onUnauthorized?: () => void;
+    /** Called on a 401 (or a 403 saying the driver was removed) so the host can sign out, with the server's reason when it gives one. */
+    onUnauthorized?: (reason?: string) => void;
     /** Human label for a queued mutation, for the sync-queue screen. */
     describe?: (method: string, path: string) => string;
 }
@@ -133,7 +136,7 @@ export class NavigatorAdapter extends BrowserAdapter {
     private platformToken?: string;
     private userToken?: string;
     private queue: MutationQueue;
-    private onUnauthorized?: () => void;
+    private onUnauthorized?: (reason?: string) => void;
     private describe: (method: string, path: string) => string;
 
     constructor(config: NavigatorAdapterConfig) {
@@ -203,8 +206,9 @@ export class NavigatorAdapter extends BrowserAdapter {
         }).then(
             (json) => json,
             (err: ApiError) => {
-                if (err.status === 401) {
-                    this.onUnauthorized?.();
+                // The session is over: a 401, or a 403 that says the driver is no longer in the organisation.
+                if (err.status === 401 || (err.status === 403 && err.code === 'removed_from_organization')) {
+                    this.onUnauthorized?.(err.code);
                     throw err;
                 }
 
@@ -288,7 +292,8 @@ export class NavigatorAdapter extends BrowserAdapter {
 
         if (!response.ok) {
             const message = extractError(json) ?? response.statusText ?? `Request failed with ${response.status}`;
-            throw new ApiError(message, response.status, false);
+            const code = typeof (json as { code?: unknown })?.code === 'string' ? (json as { code: string }).code : undefined;
+            throw new ApiError(message, response.status, false, code);
         }
 
         return json;

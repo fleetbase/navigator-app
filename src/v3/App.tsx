@@ -23,7 +23,8 @@ import { PreAuthFlow } from './onboarding/PreAuthFlow';
 import { OnboardingFlow } from './onboarding/OnboardingFlow';
 import type { InstanceLink } from './connection/instanceLink';
 import { DriverShell } from './navigation';
-import { DutyProvider, SyncProvider, LocationProvider, type TrackingStatus } from './shell';
+import { SyncProvider, LocationProvider, type TrackingStatus } from './shell';
+import { BreakDuty } from './shell/BreakDuty';
 import type { TabBadges } from './navigation/TabBar';
 import type { Features } from './navigation/DriverTabs';
 import { FleetbaseProvider, mutationQueue, useQueue, useReachable, type MutationQueue } from './api';
@@ -34,6 +35,12 @@ import { linking } from './navigation/linking';
 import { useActiveOrderCount } from './data';
 import { preloadInitialScreens } from './extensions/app-screen-registry';
 import { IncomingOfferHost } from './offers/IncomingOffer';
+import { LiveHost } from './live/LiveHost';
+import { CrashBoundary } from './crash/CrashBoundary';
+import { CrashScreen } from './crash/CrashScreen';
+import { UpdateHost } from './update/UpdateHost';
+import { SessionHost } from './session/SessionHost';
+import { asReason, recordSignOut, whereOf } from './session/signedOut';
 
 
 /**
@@ -111,7 +118,7 @@ export interface V3AppProps {
     /** Driver's online flag, from the driver resource. */
     isOnline?: boolean;
     onToggleOnline?: (online: boolean) => Promise<unknown>;
-    /** True once the Phase 4a shift endpoints exist. */
+    /** Whether a break can be taken; left unset, the organisation's Navigator settings decide. */
     breakSupported?: boolean;
     /**
      * Optional override. Left unset, connectivity is judged from whether our
@@ -144,7 +151,10 @@ export interface V3AppProps {
     platformToken?: string;
     /** Driver Sanctum token. Changing it re-authorises without rebuilding. */
     userToken?: string;
-    onUnauthorized?: () => void;
+    /** The session ended on the server; `reason` is its code (`password_changed`, …) when it gave one. */
+    onUnauthorized?: (reason?: string) => void;
+    /** The phone number (or email) the driver signs in with, for the signed-out screen (s191). */
+    driverIdentity?: string;
     /** Explicit sign-out from Account, distinct from a 401 forcing one. */
     onSignOut?: () => void;
     /** The organisation the driver is currently working in. */
@@ -251,7 +261,7 @@ export function V3App({
     subtitle,
     isOnline = false,
     onToggleOnline,
-    breakSupported = false,
+    breakSupported,
     isConnected,
     host = 'https://api.fleetbase.io',
     platformToken,
@@ -280,8 +290,33 @@ export function V3App({
     onboardingComplete = true,
     onOnboardingComplete,
     onOtpVerified,
+    driverIdentity,
     children,
 }: V3AppProps): React.JSX.Element {
+    /*
+     * The server ended the session (s191): remember why and where the driver was
+     * before the host signs out, so the next screen can say so and signing back
+     * in returns there. The queue is left as it is — it is the driver's work.
+     */
+    const handleUnauthorized = React.useCallback(
+        (reason?: string) => {
+            if (isAuthenticated) {
+                const route = navigationRef.isReady() ? navigationRef.getCurrentRoute() : undefined;
+                const orderId = (route?.params as { orderId?: unknown } | undefined)?.orderId;
+                recordSignOut({
+                    reason: asReason(reason),
+                    at: new Date().toISOString(),
+                    driverId,
+                    identity: driverIdentity,
+                    organizationName,
+                    orderId: typeof orderId === 'string' ? orderId : undefined,
+                    where: typeof orderId === 'string' ? whereOf(orderId) : undefined,
+                });
+            }
+            onUnauthorized?.(reason);
+        },
+        [isAuthenticated, driverId, driverIdentity, organizationName, onUnauthorized]
+    );
     // A link opened while a driver is signed in still has to be confirmed: it
     // replaces the session, so it takes over the screen until answered.
     const linkWaiting = !!openedLink && !!onLinkInstance;
@@ -294,6 +329,8 @@ export function V3App({
                 <Theme name={active}>
                     <GestureHandlerRootView style={{ flex: 1 }}>
                         <SafeAreaProvider>
+                            {/* A crash anywhere below shows CrashScreen in the app's own look; "Try again" remounts from here (back to the first screen). */}
+                            <CrashBoundary name="screen" fallback={CrashScreen}>
                             <BottomSheetModalProvider>
                                 <FleetbaseProvider
                                     host={host}
@@ -301,7 +338,7 @@ export function V3App({
                                     userToken={userToken}
                                     driverId={driverId}
                                     organizationId={organizationId}
-                                    onUnauthorized={onUnauthorized}
+                                    onUnauthorized={handleUnauthorized}
                                     queue={queue}
                                     isConnected={isConnected}
                                 >
@@ -318,7 +355,7 @@ export function V3App({
                                     <PushContext.Provider value={subscribeToPush}>
                                     <QueueBoundSync isConnected={isConnected} queue={queue}>
                                         <PushRegistration driverId={isAuthenticated ? driverId : undefined} deviceToken={deviceToken} />
-                                        <DutyProvider isOnline={isOnline} onToggleOnline={onToggleOnline} breakSupported={breakSupported}>
+                                        <BreakDuty isOnline={isOnline} onToggleOnline={onToggleOnline} breakSupported={breakSupported}>
                                             <LocationProvider location={location} tracking={tracking}>
                                             <NavigationContainer ref={navigationRef} onReady={flushPendingNavigation} documentTitle={{ enabled: false }} linking={linking}>
                                                 {isAuthenticated && !linkWaiting ? (
@@ -364,13 +401,20 @@ export function V3App({
                                             <PortalHost name="BottomSheetPanelPortal" />
                                             {/* A job offered to this driver rises over whatever screen is in front. Last, so it is above the tabs, the toasts and the portals. */}
                                             {isAuthenticated && !linkWaiting && onboardingComplete ? <IncomingOfferHost driverId={driverId} organizationName={organizationName} /> : null}
+                                            {/* The Live Activity and the answers given from notifications (design AN). */}
+                                            {isAuthenticated && !linkWaiting && onboardingComplete ? <LiveHost driverId={driverId} host={host} organizationName={organizationName} /> : null}
+                                            {/* Links into the app and signing back in (design AM). */}
+                                            <SessionHost isAuthenticated={isAuthenticated && !linkWaiting && onboardingComplete} driverId={driverId} />
+                                            {/* Update required (design AK): over everything once it is needed. */}
+                                            <UpdateHost host={host} organizationId={isAuthenticated ? organizationId : undefined} organizationName={organizationName} onSignOut={isAuthenticated ? onSignOut : undefined} />
                                             </LocationProvider>
-                                        </DutyProvider>
+                                        </BreakDuty>
                                     </QueueBoundSync>
                                     </PushContext.Provider>
                                     </SocketProvider>
                                 </FleetbaseProvider>
                             </BottomSheetModalProvider>
+                            </CrashBoundary>
                         </SafeAreaProvider>
                     </GestureHandlerRootView>
                 </Theme>

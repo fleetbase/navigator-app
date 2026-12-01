@@ -19,8 +19,18 @@ import { recordOrderChange } from './orderChanges';
 import { noteOfferClosed, noteOfferPing } from './offerSignals';
 import { noteIssueUpdate } from '../data/issueFollow';
 import { bumpDocumentsRefresh, noteDispatchMessage } from './driverSignals';
+import { bumpShifts } from '../data/shifts';
+import { bumpNotificationsRefresh } from './notificationSignals';
 
 export function applyRealtimeEvent(event: RealtimeEvent): void {
+    // Anything but chat may have left a row in the driver's notifications: the bell and the list ask again.
+    if (event.kind === 'driver.notification') {
+        const data = (event.raw.data ?? {}) as { unread?: unknown };
+        bumpNotificationsRefresh(typeof data.unread === 'number' ? data.unread : undefined);
+        return;
+    }
+    if (event.kind !== 'chat.message' && !event.kind.startsWith('geofence.')) bumpNotificationsRefresh();
+
     if (event.kind === 'chat.message') {
         bumpChatRefresh();
         return;
@@ -44,6 +54,12 @@ export function applyRealtimeEvent(event: RealtimeEvent): void {
     // A document was reviewed: the documents list and the Me summary ask again.
     if (event.kind === 'driver.document_reviewed') {
         bumpDocumentsRefresh();
+        return;
+    }
+
+    // A shift moved, or an hours warning: the shift strip, My shifts and My hours ask again.
+    if (event.kind === 'driver.shift_changed' || event.kind === 'driver.shift_alert') {
+        bumpShifts();
         return;
     }
 

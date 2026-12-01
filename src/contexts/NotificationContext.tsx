@@ -3,6 +3,7 @@ import { PermissionsAndroid, Platform } from 'react-native';
 import { Notifications } from 'react-native-notifications';
 import { checkNotifications } from 'react-native-permissions';
 import useStorage from '../hooks/use-storage';
+import { isNavigatorAction } from '../v3/live/actionIds';
 
 /** A tapped push older than this is not acted on when a listener finally arrives. */
 const HELD_OPEN_MS = 10 * 60 * 1000;
@@ -43,6 +44,11 @@ export const NotificationProvider = ({ children, askOnLaunch = true }) => {
      */
     const heldOpened = useRef(null);
     const seenOpened = useRef(new Set());
+    /*
+     * A button answered on a notification (Arrived? Yes, a reply, Accept) before
+     * anyone was listening. Kept with its completion, which iOS waits on.
+     */
+    const heldActions = useRef([]);
 
     const deliver = (notification, action) => {
         if (action === 'opened') {
@@ -59,9 +65,35 @@ export const NotificationProvider = ({ children, askOnLaunch = true }) => {
         notificationListeners.current.forEach((listener) => listener(notification, action));
     };
 
+    /*
+     * A button on the notification, not a tap on it: v3 acts on the answer in the
+     * background (live/pushActions) and nothing is opened. iOS is told the answer
+     * is dealt with once the listeners have finished, or after 25 seconds.
+     */
+    const deliverAction = (notification, response, completion) => {
+        const listeners = notificationListeners.current;
+        if (listeners.length === 0) {
+            heldActions.current.push({ notification, response, completion, at: Date.now() });
+            return;
+        }
+        const results = listeners.map((listener) => {
+            try {
+                return listener(notification, 'action', response);
+            } catch {
+                return undefined;
+            }
+        });
+        const timeout = new Promise((resolve) => setTimeout(resolve, 25000));
+        Promise.race([Promise.allSettled(results), timeout]).finally(() => completion?.());
+    };
+
     // Function to add a listener
     const addNotificationListener = (callback) => {
         notificationListeners.current.push(callback);
+        if (heldActions.current.length) {
+            const actions = heldActions.current.splice(0);
+            setTimeout(() => actions.forEach(({ notification, response, completion, at }) => (Date.now() - at < HELD_OPEN_MS ? deliverAction(notification, response, completion) : completion?.())), 0);
+        }
         const held = heldOpened.current;
         if (held) {
             heldOpened.current = null;
@@ -119,6 +151,10 @@ export const NotificationProvider = ({ children, askOnLaunch = true }) => {
 
         // Notification opened handler
         const notificationOpenedListener = Notifications.events().registerNotificationOpened((notification, completion, action) => {
+            if (isNavigatorAction(action?.identifier)) {
+                deliverAction(notification, { identifier: action.identifier, text: action.text }, completion);
+                return;
+            }
             console.log('Notification opened:', notification);
             setLastNotification(notification);
 

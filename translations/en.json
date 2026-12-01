@@ -1,4 +1,985 @@
 {
+    "appUpdate": {
+        "ready": "A new version is ready",
+        "update": "Update",
+        "updateNow": "Update now",
+        "hideToday": "Hide for today",
+        "later": "Later",
+        "tomorrow": "Tomorrow",
+        "done": "Done",
+        "neededTomorrow": "Update needed tomorrow",
+        "stopsFrom": "From %{date} the app stops until updated",
+        "neededFromBefore": "Needed from ",
+        "neededFromAfter": ". Until then it's up to you.",
+        "whatsNew": "What's new",
+        "whatsNewLink": "What's new",
+        "updatedTo": "Updated to %{version}",
+        "needsSignal": "Needs signal",
+        "openLink": "Open the link",
+        "inAppStore": "Update in the App Store",
+        "inPlayStore": "Update in Google Play",
+        "callDispatch": "Call dispatch · %{phone}",
+        "signOut": "Sign out",
+        "yourCompany": "your company",
+        "forced": {
+            "label": "Update required",
+            "title": "Update %{app} to keep working",
+            "body": "%{organization} needs a newer version on every phone. It takes about a minute.",
+            "onPhone": "On this phone",
+            "needed": "Needed",
+            "orLater": "%{version} or later",
+            "safe": "Your work is safe. Anything waiting to send stays on this phone and sends after the update.",
+            "safeWaiting": {
+                "one": "Your work is safe. 1 thing waiting to send stays on this phone and sends after the update.",
+                "other": "Your work is safe. %{count} things waiting to send stay on this phone and send after the update."
+            }
+        },
+        "noStore": {
+            "title": "Get the update from %{organization}",
+            "body": "This phone's app wasn't installed from a store. Your company's link opens the new version."
+        },
+        "deferred": {
+            "title": "Update after this waypoint",
+            "body": "Finish this waypoint, then update before the next one. Everything you've done is saved."
+        }
+    },
+    "phoneCheck": {
+        "card": {
+            "title": {
+                "one": "1 thing stops live tracking",
+                "other": "%{count} things stop live tracking"
+            },
+            "position": "%{index} of %{count}",
+            "fold": "Fold the card",
+            "open": "Open the card"
+        },
+        "tapOpenSettings": "Tap Open Settings",
+        "openSettings": "Open Settings",
+        "next": "Next",
+        "later": "Later",
+        "fixNext": "Fix the next one",
+        "fix": "Fix",
+        "how": "How",
+        "messageDispatch": "Message dispatch",
+        "makerSteps": "Your phone's maker may also put apps to sleep: never let it sleep this app",
+        "lockedRow": "Locked by your company's profile. Ask your IT team, or tell dispatch.",
+        "fixedLeft": {
+            "one": "Thanks. 1 thing left: %{next}.",
+            "other": "Thanks. %{count} things left, next: %{next}."
+        },
+        "allSet": {
+            "title": "All set",
+            "body": "Nothing on this phone stops live tracking."
+        },
+        "checking": {
+            "title": "Checking your phone…",
+            "body": "Under a second."
+        },
+        "locked": {
+            "title": "Your company manages this setting",
+            "body": "%{setting} is locked by your phone's profile. Ask your IT team, or tell dispatch."
+        },
+        "ready": {
+            "title": "Your phone is ready",
+            "body": "Nothing stops or slows live tracking."
+        },
+        "howText": {
+            "ios": "Plug in, or turn Low Power Mode off in Control Centre. It clears itself when the phone turns it off at 80 %.",
+            "android": "Turn Battery Saver off from the quick settings. It clears itself when the phone turns it off."
+        },
+        "list": {
+            "redBody": "Dispatch and customers lose you when the phone is locked.",
+            "redBodyMore": {
+                "one": "Dispatch and customers lose you when the phone is locked. 1 more slows it down.",
+                "other": "Dispatch and customers lose you when the phone is locked. %{count} more slow it down."
+            },
+            "slowTitle": {
+                "one": "1 thing slows live tracking",
+                "other": "%{count} things slow live tracking"
+            },
+            "amberBody": "Tracking still works, just less well.",
+            "needsFixing": "Needs fixing",
+            "allGood": "All good",
+            "checked": "Checked %{time} · checks again each time you come back to the app"
+        },
+        "problem": {
+            "locationAlways": {
+                "title": {
+                    "ios": "Location is set to While Using",
+                    "android": "Location is set to \"Only while using the app\""
+                },
+                "body": {
+                    "ios": "When the phone locks, dispatch stops seeing you. Set it to Always so tracking carries on.",
+                    "android": "When the phone locks, dispatch stops seeing you. Allow it all the time so tracking carries on."
+                }
+            },
+            "precise": {
+                "title": {
+                    "ios": "Your location is approximate",
+                    "android": "Your location is approximate"
+                },
+                "body": {
+                    "ios": "Arrivals can't mark themselves and customers see a wide circle.",
+                    "android": "Arrivals can't mark themselves and customers see a wide circle."
+                }
+            },
+            "battery": {
+                "title": {
+                    "ios": "The phone pauses the app to save battery",
+                    "android": "The phone pauses the app to save battery"
+                },
+                "body": {
+                    "ios": "Tracking stops after a few minutes in your pocket.",
+                    "android": "Tracking stops after a few minutes in your pocket."
+                }
+            },
+            "backgroundRefresh": {
+                "title": {
+                    "ios": "Background App Refresh is off",
+                    "android": "Background App Refresh is off"
+                },
+                "body": {
+                    "ios": "Waiting work may not send until you open the app. If it's grey, it's off for the whole phone: General › Background App Refresh.",
+                    "android": "Waiting work may not send until you open the app."
+                }
+            },
+            "notifications": {
+                "title": {
+                    "ios": "You won't hear offers or messages",
+                    "android": "You won't hear offers or messages"
+                },
+                "body": {
+                    "ios": "Unless the app is open on screen.",
+                    "android": "Unless the app is open on screen."
+                }
+            },
+            "lowPower": {
+                "title": {
+                    "ios": "Low Power Mode is on",
+                    "android": "Battery Saver is on"
+                },
+                "body": {
+                    "ios": "Your position updates less often. Plug in, or turn it off in Control Centre.",
+                    "android": "Your position updates less often. Turn it off from the quick settings."
+                }
+            }
+        },
+        "steps": {
+            "locationAlways": {
+                "ios": "Location | Choose **Always**",
+                "android": "Permissions › Location | Choose **Allow all the time**"
+            },
+            "precise": {
+                "ios": "Location | Turn on **Precise Location**",
+                "android": "Permissions › Location | Turn on **Use precise location**"
+            },
+            "battery": {
+                "ios": "Battery | Choose **Unrestricted**",
+                "android": "Battery | Choose **Unrestricted**"
+            },
+            "backgroundRefresh": {
+                "ios": "Turn on **Background App Refresh**",
+                "android": "Turn on **Background App Refresh**"
+            },
+            "notifications": {
+                "ios": "Notifications | Turn on **Allow Notifications** and **Sounds**",
+                "android": "Notifications | Turn on **All notifications**, and the Offers channel"
+            },
+            "lowPower": {
+                "ios": "Control Centre | Turn off **Low Power Mode**",
+                "android": "Quick settings | Turn off **Battery Saver**"
+            }
+        },
+        "short": {
+            "locationAlways": {
+                "ios": "Location Always",
+                "android": "Location all the time"
+            },
+            "precise": {
+                "ios": "Precise Location",
+                "android": "Precise location"
+            },
+            "battery": {
+                "ios": "Battery",
+                "android": "Battery Unrestricted"
+            },
+            "backgroundRefresh": {
+                "ios": "Background App Refresh",
+                "android": "Background App Refresh"
+            },
+            "notifications": {
+                "ios": "Notifications",
+                "android": "Notifications"
+            },
+            "lowPower": {
+                "ios": "Low Power Mode",
+                "android": "Battery Saver"
+            }
+        },
+        "fixed": {
+            "locationAlways": {
+                "ios": "Location: Always",
+                "android": "Location: Allow all the time"
+            },
+            "precise": {
+                "ios": "Precise Location: on",
+                "android": "Precise location: on"
+            },
+            "battery": {
+                "ios": "Battery: Unrestricted",
+                "android": "Battery: Unrestricted"
+            },
+            "backgroundRefresh": {
+                "ios": "Background App Refresh: on",
+                "android": "Background App Refresh: on"
+            },
+            "notifications": {
+                "ios": "Notifications: on",
+                "android": "Notifications: on"
+            },
+            "lowPower": {
+                "ios": "Low Power Mode: off",
+                "android": "Battery Saver: off"
+            }
+        },
+        "still": {
+            "locationAlways": {
+                "ios": "Still set to While Using",
+                "android": "Still set to \"Only while using the app\""
+            },
+            "precise": {
+                "ios": "Precise Location is still off",
+                "android": "Precise location is still off"
+            },
+            "battery": {
+                "ios": "Battery is still optimised",
+                "android": "Battery is still optimised"
+            },
+            "backgroundRefresh": {
+                "ios": "Background App Refresh is still off",
+                "android": "Background App Refresh is still off"
+            },
+            "notifications": {
+                "ios": "Notifications are still off",
+                "android": "Notifications are still off"
+            },
+            "lowPower": {
+                "ios": "Low Power Mode is still on",
+                "android": "Battery Saver is still on"
+            }
+        },
+        "good": {
+            "locationAlways": {
+                "ios": "Location: Always",
+                "android": "Location: Allow all the time"
+            },
+            "precise": {
+                "ios": "Precise Location",
+                "android": "Use precise location"
+            },
+            "battery": {
+                "ios": "Battery: Unrestricted",
+                "android": "Battery: Unrestricted"
+            },
+            "backgroundRefresh": {
+                "ios": "Background App Refresh",
+                "android": "Background App Refresh"
+            },
+            "notifications": {
+                "ios": "Notifications, with sound",
+                "android": "Notifications"
+            },
+            "lowPower": {
+                "ios": "Low Power Mode off",
+                "android": "Battery Saver off"
+            }
+        }
+    },
+    "signedOut": {
+        "label": "Signed out · %{time}",
+        "yourOrganisation": "your organisation",
+        "thisAccount": "this account",
+        "reason": {
+            "password_changed": {
+                "title": "Your password was changed",
+                "body": "Someone changed the password for %{who}, so this phone was signed out. If it wasn't you or your manager, tell dispatch."
+            },
+            "signed_in_elsewhere": {
+                "title": "You were signed in on another phone",
+                "body": "%{who} signed in on another phone, so this one was signed out."
+            },
+            "removed_from_organization": {
+                "title": "You were removed from %{organization}",
+                "body": "%{who} is no longer a driver for %{organization}. If that's a mistake, ask dispatch."
+            },
+            "account_deleted": {
+                "title": "This account was deleted",
+                "body": "The account for %{who} no longer exists, so this phone was signed out."
+            },
+            "account_deactivated": {
+                "title": "Your sign-in was turned off",
+                "body": "%{organization} turned off app sign-in for %{who}. Ask dispatch to turn it back on."
+            },
+            "session_expired": {
+                "title": "Your session ran out",
+                "body": "Sign in again to carry on. Nothing on this phone was lost."
+            },
+            "none": {
+                "title": "You've been signed out",
+                "body": "The server ended this phone's session for %{who}. Sign in again to carry on."
+            }
+        },
+        "kept": {
+            "one": "1 thing kept on this phone",
+            "other": "%{count} things kept on this phone"
+        },
+        "nothingKept": "Nothing waiting on this phone",
+        "keptSend": "send after you sign in",
+        "keptCantSend": "can't be sent, ask dispatch",
+        "youWereAt": "You were on %{where}",
+        "locationPaused": "Location sharing paused",
+        "youreOffline": "you're offline",
+        "signInAgain": "Sign in again",
+        "chooseOrganisation": "Choose an organisation",
+        "sameNumber": "Same account, so you go straight back to %{where}.",
+        "differentAccount": "Use a different account",
+        "differentConfirm": {
+            "one": "1 thing from this account will be removed from this phone.",
+            "other": "%{count} things from this account will be removed from this phone."
+        },
+        "keep": "Keep",
+        "remove": "Remove and continue"
+    },
+    "openedLink": {
+        "youOpened": "You opened",
+        "signInToContinue": "Sign in to continue",
+        "expiresIn": "expires in %{time}",
+        "offerClosed": "This offer has closed. Sign in to see the open offers.",
+        "kind": {
+            "order": "Order",
+            "chat": "Chat with dispatch",
+            "offer": "Offer"
+        },
+        "signInToSee": {
+            "order": "Sign in to see it. Nothing about the order shows until you do.",
+            "chat": "Sign in to read it. Nothing from the chat shows until you do.",
+            "offer": "Sign in to answer it before it closes."
+        }
+    },
+    "shareTracking": {
+        "title": "Share live tracking",
+        "theCustomer": "The customer",
+        "close": "Close",
+        "cancel": "Cancel",
+        "sendAgain": "Send again",
+        "copyLink": "Copy link",
+        "copied": "Link copied",
+        "copyFailed": "Couldn't copy the link",
+        "sendText": "Text %{name}",
+        "sendEmail": "Email %{name}",
+        "sentSms": "Sent to %{name} by text",
+        "sentEmail": "Sent to %{name} by email",
+        "sendFailed": "It didn't send. Try again, or use one of the shortcuts.",
+        "text": "Text",
+        "whatsapp": "WhatsApp",
+        "email": "Email",
+        "more": "More",
+        "emailSubject": "Your delivery is on the way",
+        "textFills": "Text fills in %{name}'s number from the order: %{phone}",
+        "loading": "Getting the tracking link…",
+        "line": {
+            "watching": "%{name} is watching",
+            "seesYou": "Sees you %{away} away · arriving %{time}",
+            "arriving": "Sees you arriving %{time}",
+            "lookingNow": "Looking at the tracking page now",
+            "opened": "%{name} opened the tracking page",
+            "lastLooked": "Last looked %{time}",
+            "notOpened": "%{name} hasn't opened it",
+            "sentAt": "Sent %{time}",
+            "sent": "Tracking link sent",
+            "sentNotYet": "%{time} · not opened yet",
+            "share": "Share live tracking",
+            "shareSub": "Send %{name} a link to follow you live"
+        },
+        "history": {
+            "opened": "Opened the tracking page",
+            "auto": "Sent when the order started",
+            "byItself": "by itself",
+            "sms": "Text sent: \"%{message}\"",
+            "email": "Email sent: \"%{message}\"",
+            "whatsapp": "Sent on WhatsApp",
+            "text": "Texted from your phone",
+            "share": "Shared from your phone"
+        }
+    },
+    "crash": {
+        "title": "Something went wrong on this screen",
+        "body": "Nothing you did is lost. Work saved on this phone is kept and will be sent as soon as there is signal.",
+        "tryAgain": "Try again",
+        "restart": "Restart the app"
+    },
+    "money": {
+        "order": "Order",
+        "sync": {
+            "cashCollected": "Cash collected",
+            "handIn": "Cash hand-in"
+        },
+        "me": {
+            "cashToHandIn": "Cash to hand in",
+            "handIns": "Cash hand-ins",
+            "thisWeek": "%{amount} this week"
+        },
+        "handIn": {
+            "title": "Cash to hand in",
+            "holding": "You're holding",
+            "fromOrdersToday": {
+                "one": "From %{count} order today",
+                "other": "From %{count} orders today"
+            },
+            "fromOrders": {
+                "one": "From %{count} order",
+                "other": "From %{count} orders"
+            },
+            "ordersLabel": "Orders paid in cash",
+            "who": "Who are you handing it to?",
+            "atDesk": "At the cash desk now",
+            "change": "Change",
+            "choose": "Choose",
+            "nobodyChosen": "Choose who takes it",
+            "pickTitle": "Who are you handing it to?",
+            "pickBody": "People at the cash desk today are first.",
+            "nobodyToPick": "Nobody at your organisation can take cash in the app yet. Ask your office.",
+            "confirmWith": "They confirm it with",
+            "theirCode": "Their code",
+            "theirSignature": "Their signature",
+            "codeLabel": "%{name}'s four-digit code",
+            "codeHelp": "%{name} sees their code in the console's cash screen. Counted a different amount? They enter it there.",
+            "theDepot": "The depot",
+            "wrongCode": "That's not %{name}'s code. Check the code on their cash screen and type it again.",
+            "signHere": "Sign here",
+            "signLabel": "Signature of %{name}",
+            "inConsole": "%{name} will confirm it in the console",
+            "inConsoleNoName": "They'll confirm it in the console",
+            "submit": "Hand in %{amount}",
+            "failedTitle": "Not handed in",
+            "failed": "The hand-over didn't go through. Try again.",
+            "nothingTitle": "No cash to hand in",
+            "nothingBody": "Every order paid in cash has been handed in.",
+            "seeReceipts": "See your cash hand-ins"
+        },
+        "receipt": {
+            "title": "Cash hand-in",
+            "doneTitle": "%{amount} handed in",
+            "doneBody": "%{name} took it. This receipt stays under Me › Cash hand-ins.",
+            "waitingTitle": "%{amount} handed over",
+            "waitingBody": "Waiting for the depot to confirm it in the console.",
+            "differenceBody": "Counted %{amount} against what the app says. The difference is on the record.",
+            "disputedTitle": "The depot has a question",
+            "disputedBody": "Dispatch will be in touch about this hand-in.",
+            "when": "When",
+            "takenBy": "Taken by",
+            "how": "Confirmed with",
+            "amount": "Amount",
+            "orders": "Orders",
+            "handedAt": "Handed over at %{time}",
+            "method": {
+                "code": "Their code",
+                "signature": "Their signature",
+                "console": "The console"
+            }
+        },
+        "handIns": {
+            "title": "Cash hand-ins",
+            "empty": "No cash handed in yet.",
+            "savedTitle": "%{amount} saved on phone",
+            "orders": {
+                "one": "%{count} order",
+                "other": "%{count} orders"
+            },
+            "status": {
+                "waiting": "Waiting",
+                "confirmed": "Confirmed",
+                "short": "Short",
+                "over": "Over",
+                "disputed": "Questioned"
+            }
+        },
+        "states": {
+            "countedTitle": "%{name} counted %{amount}",
+            "countedLess": "That's %{amount} less than the app says you collected. Count again together, or send it as it is with a note.",
+            "countedMore": "That's %{amount} more than the app says you collected. Count again together, or send it as it is with a note.",
+            "appSays": "App says",
+            "counted": "Counted",
+            "difference": "Difference",
+            "countAgain": "Count again",
+            "sendWithNote": "Send with a note",
+            "noteTitle": "Send with a note",
+            "noteBody": "Say what happened. The difference goes on the record; the app never decides who owes what.",
+            "notePlaceholder": "The customer at Redhill paid $10 short",
+            "sendIt": "Send %{amount} with the note",
+            "waitingTitle": "Waiting for %{name} to confirm",
+            "waitingTitleNoName": "Waiting for the depot to confirm",
+            "waitingBody": "You chose \"confirm in the console\". %{amount} stays on your list, marked Handed over, until they do.",
+            "useCode": "Use %{name}'s code instead",
+            "useCodeNoName": "Use their code instead",
+            "savedTitle": "Saved on phone",
+            "savedBody": "A code or a signature works without signal; the hand-over is sent when you have signal. A code is checked then, so a wrong one comes back as a \"needs you\" item.",
+            "offlineNote": "No signal: the hand-over is saved on the phone and sent when you have signal.",
+            "asOf": "Earnings as of %{time}",
+            "payoutFailedTitle": "Payout of %{amount} didn't go through",
+            "payoutFailedBody": "Your bank details are missing or out of date. Update them with %{organization}'s office or on the web; they can't be changed in this app.",
+            "yourOrganization": "your organisation",
+            "messageDispatch": "Message dispatch"
+        },
+        "earnings": {
+            "title": "Earnings",
+            "periodLabel": "Period",
+            "period": {
+                "today": "Today",
+                "week": "This week",
+                "last_week": "Last week",
+                "month": "Month"
+            },
+            "jobs": {
+                "one": "%{count} job",
+                "other": "%{count} jobs"
+            },
+            "jobsOnline": {
+                "one": "%{count} job · %{time} online",
+                "other": "%{count} jobs · %{time} online"
+            },
+            "jobPay": "job pay",
+            "tips": "tips",
+            "cashHeld": "cash held",
+            "paidOutOn": "Paid out %{date}",
+            "payoutOn": "Payout %{date}",
+            "dayHeading": {
+                "one": "%{day} · %{count} job",
+                "other": "%{day} · %{count} jobs"
+            },
+            "cashTag": "Cash %{amount}",
+            "card": "Card",
+            "offer": "Offer",
+            "couldntDeliver": "Couldn't deliver",
+            "tip": "+%{amount} tip",
+            "onHold": "On hold",
+            "notShown": "Not shown",
+            "hiddenBody": "Your organisation doesn't show pay in the app. Cash to hand in is always shown, because it's the company's money.",
+            "noJobs": "No finished jobs in this period."
+        },
+        "payouts": {
+            "title": "Payouts",
+            "upcoming": "Upcoming",
+            "paid": "Paid",
+            "failed": "Failed",
+            "span": {
+                "one": "%{span} · %{count} job",
+                "other": "%{span} · %{count} jobs"
+            },
+            "spanSoFar": {
+                "one": "%{span} · %{count} job so far",
+                "other": "%{span} · %{count} jobs so far"
+            },
+            "bankNote": "Bank details are kept by %{organization}'s office, not in this app."
+        },
+        "collect": {
+            "title": "Collect cash",
+            "back": "Back to the order",
+            "owes": "%{name} owes",
+            "owesNoName": "To collect",
+            "countFirst": "Cash only · count it before you hand over the items",
+            "howMuch": "How much did they give you?",
+            "exact": "Exact",
+            "theyGave": "They gave",
+            "giveBack": "Give back",
+            "stillOwed": "Still owed",
+            "delete": "Delete",
+            "notEnough": "Not enough yet",
+            "iHave": "I have the %{amount}",
+            "cantPay": "They can't pay",
+            "collectedTitle": "%{amount} collected",
+            "collectedBody": "Recorded against this order.",
+            "youGaveBack": "You gave back",
+            "recorded": "Recorded",
+            "recordedAt": "%{time} · at the waypoint",
+            "carrying": "Cash you're carrying",
+            "ordersCount": {
+                "one": "%{count} order",
+                "other": "%{count} orders"
+            },
+            "handItIn": "Hand it in at the depot when you finish. The depot confirms it in the app.",
+            "carryOn": "Carry on with the waypoint"
+        }
+    },
+    "failedDelivery": {
+        "sync": {
+            "fail": "Can't deliver",
+            "returned": "Handed in at the depot"
+        },
+        "camera": {
+            "eyebrow": "Can't deliver · waypoint %{number}",
+            "safeEyebrow": "Safe place",
+            "instruction": "Show the door and where you are.",
+            "safeInstruction": "Show the parcel where you left it.",
+            "close": "Close the camera"
+        },
+        "eyebrow": "Can't deliver · waypoint %{number}",
+        "eyebrowPlain": "Can't deliver",
+        "items": {
+            "one": "%{count} item",
+            "other": "%{count} items"
+        },
+        "failed": "Not sent",
+        "part": {
+            "why": "Why?",
+            "tried": "Show you tried",
+            "outcome": "What happens to the parcel?"
+        },
+        "reason": {
+            "not_home": "Customer not there",
+            "refused": "Refused",
+            "damaged": "Damaged",
+            "wrong_address": "Wrong address",
+            "no_access": "Can't get in",
+            "unsafe": "Unsafe",
+            "other": "Other"
+        },
+        "outcome": {
+            "try_later": "Try again later today",
+            "neighbour": "Left with a neighbour",
+            "safe_place": "Left in a safe place",
+            "depot": "Take it back to the depot",
+            "reschedule": "Reschedule",
+            "tryLaterDetail": "Waypoint %{number} moves to the end of your route, after %{last}",
+            "tryLaterDetailPlain": "It moves to the end of your route",
+            "neighbourDetail": "Name and house number",
+            "safePlaceDetail": "A photo of where",
+            "depotDetail": "Adds a return waypoint: %{depot}",
+            "depotDetailPlain": "Adds a return waypoint",
+            "rescheduleDetail": "Another day; dispatch confirms"
+        },
+        "action": {
+            "try_later": "Move to end of route",
+            "neighbour": "Leave with a neighbour",
+            "safe_place": "Leave in a safe place",
+            "depot": "Take it back to the depot",
+            "reschedule": "Ask for another day",
+            "dispatch": "Send to dispatch",
+            "choose": "Choose what happens"
+        },
+        "callFirst": {
+            "button": "Call first",
+            "title": "Call %{name} before you leave",
+            "titlePlain": "Call the customer before you leave",
+            "body": "Your organisation asks for one call attempt. The call goes through the app."
+        },
+        "tried": {
+            "calls": "Calls from the app: %{calls}.",
+            "sentWith": "Sent with it: %{time}.",
+            "sentWithNear": "Sent with it: %{time}, %{metres} m from the door.",
+            "called": {
+                "one": "Called · %{count}×",
+                "other": "Called · %{count}×"
+            },
+            "call": "Call",
+            "photos": {
+                "one": "%{count} photo",
+                "other": "%{count} photos"
+            },
+            "photo": "Photo",
+            "noted": "Note added",
+            "note": "Add note",
+            "noteLabel": "Note",
+            "notePlaceholder": "Rang the bell twice. No answer.",
+            "workOrder": "Work order %{id} raised."
+        },
+        "here": {
+            "title": "%{count} orders at this waypoint",
+            "cant": "Can't deliver",
+            "anyway": "Deliver anyway",
+            "note": "All are ticked with one reason and outcome; untick any that can still go."
+        },
+        "dispatch": {
+            "title": "Dispatch decides",
+            "body": "Your organisation has dispatch decide what happens to the parcel. If there's no answer in %{minutes} min, it moves to the end of your route.",
+            "sentTitle": "Sent to dispatch",
+            "sentBody": "If there's no answer in %{minutes} min, it moves to the end of your route."
+        },
+        "offline": {
+            "waits": "No signal: the depot and another day wait for signal, then go by themselves."
+        },
+        "neighbour": {
+            "eyebrow": "Can't deliver · neighbour",
+            "name": "Name",
+            "house": "House",
+            "street": "Street",
+            "sameStreet": "%{street} · same as the order",
+            "signature": "Signature",
+            "signatureOf": "Signature · %{name}",
+            "note": "The customer is told who has it and at which house.",
+            "done": "Done · left at No. %{house}",
+            "needed": "Name, house and signature"
+        },
+        "safe": {
+            "eyebrow": "Can't deliver · safe place",
+            "customerSaid": "The customer's own words on the order",
+            "photo": "Photo of where it is",
+            "where": "Where",
+            "wherePlaceholder": "Behind the side gate",
+            "note": "The photo is the proof. The customer is told where it is.",
+            "done": "Done · left in a safe place",
+            "photoFirst": "Take a photo first"
+        },
+        "saved": {
+            "title": "Saved on phone",
+            "body": "Waypoint %{number} moved to the end of your route here. Dispatch and the customer hear when you have signal.",
+            "bodyWaits": "Kept on the phone. The depot and another day wait for signal, then go by themselves.",
+            "bodyLeft": "Kept on the phone. Dispatch and the customer hear when you have signal."
+        },
+        "done": {
+            "neighbour": "Left with %{name} at No. %{house}",
+            "neighbourBody": "The waypoint is done. The customer hears who has it.",
+            "safePlace": "Left in a safe place",
+            "rescheduleTitle": "Asked dispatch for another day",
+            "rescheduleBody": "It waits at the end of your route until dispatch confirms the day.",
+            "routeUpdated": "Route updated",
+            "movedTo": "Waypoint %{from} is now %{to}.",
+            "moved": "The waypoint moved to the end of your route.",
+            "depotAdded": {
+                "one": "%{depot} added last with %{count} parcel.",
+                "other": "%{depot} added last with %{count} parcels."
+            },
+            "next": "next",
+            "tryAgain": "try again",
+            "return": "return",
+            "attempt": "Attempt %{count}",
+            "ok": "OK"
+        },
+        "thread": {
+            "back": "Back to the waypoint",
+            "title": "Waiting for dispatch",
+            "titleDecided": "Dispatch answered",
+            "waypoint": "Waypoint %{number}",
+            "calls": {
+                "one": "%{count} call",
+                "other": "%{count} calls"
+            },
+            "photos": {
+                "one": "%{count} photo",
+                "other": "%{count} photos"
+            },
+            "sent": "%{time} · sent to dispatch",
+            "dispatch": "Dispatch",
+            "reply": "Can't do that, reply",
+            "do": {
+                "try_later": "Try again later today",
+                "neighbour": "Leave it with the neighbour",
+                "safe_place": "Leave it in the safe place",
+                "depot": "Bring it back to the depot",
+                "reschedule": "Another day"
+            },
+            "decided": {
+                "try_later": "try again later",
+                "neighbour": "leave it with a neighbour",
+                "safe_place": "leave it in a safe place",
+                "depot": "back to depot",
+                "reschedule": "another day"
+            },
+            "fallbackTitle": "No answer from dispatch",
+            "fallbackBody": "Waypoint %{number} moved to the end of your route. Dispatch can still change it.",
+            "changedTitle": "Dispatch changed it: %{what}",
+            "doneTitle": "Done: %{what}",
+            "noAnswer": "No answer in time",
+            "ifNoAnswer": "If there's no answer in",
+            "timeLeft": "%{time} left",
+            "fallback": "…it moves to the end of your route by itself and you drive on. Dispatch can still change it.",
+            "decideMyself": "Decide myself",
+            "driveOn": "Drive on, waiting",
+            "decideTitle": "You decide",
+            "decideBody": "Dispatch sees what you chose."
+        },
+        "order": {
+            "cantDeliver": "Can't deliver",
+            "waitingTitle": "Waiting for dispatch",
+            "waitingBody": "Can't deliver · %{reason}. Dispatch decides what happens to the parcel.",
+            "rescheduleBody": "Can't deliver · %{reason}. Waiting for dispatch to choose another day.",
+            "depotTitle": "Back to the depot",
+            "depotBody": "Hand the parcel in at %{depot}.",
+            "againTitle": "Attempt %{count}",
+            "againBody": "Attempt %{number} failed · %{reason}. This waypoint is at the end of your route.",
+            "handedIn": "Handed in at %{depot}",
+            "openThread": "See what dispatch says"
+        }
+    },
+    "notifications": {
+        "title": "Notifications",
+        "backHome": "Back to Home",
+        "bell": "Notifications",
+        "bellUnread": {
+            "one": "Notifications, %{count} unread",
+            "other": "Notifications, %{count} unread"
+        },
+        "markAll": "Mark all read",
+        "markedRead": {
+            "one": "%{count} marked as read",
+            "other": "%{count} marked as read"
+        },
+        "undo": "Undo",
+        "clear": "Clear",
+        "unread": "Unread",
+        "today": "Today",
+        "todayUnread": {
+            "one": "Today · %{count} unread",
+            "other": "Today · %{count} unread"
+        },
+        "earlier": "Earlier",
+        "failed": "The notifications could not be loaded. Pull down to try again.",
+        "empty": {
+            "title": "Nothing yet",
+            "body": "New orders, route changes, issue updates and reviewed documents show here. Messages stay in Chat."
+        },
+        "offline": {
+            "title": "No signal · updated %{time}",
+            "titleNoTime": "No signal",
+            "body": "New ones arrive when you're back online."
+        },
+        "pushOff": {
+            "title": "Notifications are off",
+            "body": "You'll miss offers and route changes while the app is closed. They still show here when you open it.",
+            "action": "Turn on in Settings",
+            "dismiss": "Hide for 7 days"
+        },
+        "gone": {
+            "title": "No longer assigned to you",
+            "body": "Dispatch moved it to another driver. If you still have its items, ask in Chat.",
+            "canceledTitle": "This order was canceled",
+            "canceledBody": "There's nothing more to do on it. If you still have its items, ask in Chat.",
+            "messageDispatch": "Message dispatch"
+        },
+        "row": {
+            "assigned": "New order assigned",
+            "waypoints": {
+                "one": "%{count} waypoint",
+                "other": "%{count} waypoints"
+            },
+            "pickupAt": "pickup %{time}",
+            "routeChanged": "Your route changed",
+            "orderChanged": "Order changed",
+            "unassigned": "Order taken off your route",
+            "notYours": "no longer yours, so it doesn't open",
+            "canceled": "Order canceled",
+            "failed": "Order failed",
+            "completed": "Order completed",
+            "waypointCompleted": "Waypoint completed",
+            "issue": "Issue updated",
+            "issueStatus": "Issue: %{status}",
+            "issueNote": "Issue: note from dispatch",
+            "documentApproved": "Document approved",
+            "documentRejected": "Document sent back",
+            "checkedBy": "checked by %{name}",
+            "cleared": "You're cleared to drive",
+            "allApproved": "All your documents are approved",
+            "shiftChanged": "Shift changed",
+            "shiftNew": "New shift",
+            "shiftCancelled": "Shift cancelled",
+            "shiftMoved": "%{day} now %{window}",
+            "shiftMovedWas": "%{day} now %{window} (was %{was})",
+            "shiftNewLine": "%{day} %{window}",
+            "message": "Message from dispatch",
+            "update": "Update"
+        },
+        "kinds": {
+            "order": "Order",
+            "issue": "Issue",
+            "document": "Documents",
+            "shift": "Shifts",
+            "message": "Dispatch",
+            "money": "Money",
+            "vehicle": "Vehicle",
+            "other": "Update"
+        },
+        "chips": {
+            "order": "Orders",
+            "issue": "Issues",
+            "document": "Documents",
+            "shift": "Shifts",
+            "message": "Dispatch",
+            "money": "Money",
+            "vehicle": "Vehicle",
+            "other": "Other"
+        },
+        "activity": {
+            "row": "Activity",
+            "title": "Activity",
+            "back": "Back to Me",
+            "all": "All",
+            "kindLabel": "Kind",
+            "new": {
+                "one": "%{count} new",
+                "other": "%{count} new"
+            },
+            "assigned": "Assigned to you",
+            "note": "Note added by dispatch",
+            "documentApproved": "%{name} approved",
+            "documentRejected": "%{name} sent back"
+        },
+        "sync": {
+            "read": "Notifications read",
+            "clear": "Cleared notification"
+        }
+    },
+    "liveActivity": {
+        "header": "%{organization} · Online",
+        "next": "Next",
+        "arrivedHere": "You are here",
+        "progress": "%{done} of %{total} waypoints",
+        "finish": "finish about %{time}",
+        "minutes": "%{count} min",
+        "hoursMinutes": "%{hours} h %{minutes} min",
+        "updated": "updated %{time}",
+        "items": {
+            "one": "%{count} item",
+            "other": "%{count} items"
+        },
+        "collect": "collect %{amount} cash",
+        "onTime": "On time",
+        "late": "Late",
+        "arrived": "Arrived",
+        "navigate": "Navigate",
+        "openWaypoint": "Open waypoint"
+    },
+    "pushActions": {
+        "channel": "Waypoints, messages and offers",
+        "arrival": {
+            "title": "Arrived at waypoint %{number}?",
+            "yes": "Yes, I'm here",
+            "notYet": "Not yet",
+            "open": "Open waypoint",
+            "failed": "Arrival at %{place} wasn't sent",
+            "failedBody": "Open Navigator to mark it."
+        },
+        "chat": {
+            "reply": "Reply",
+            "send": "Send",
+            "placeholder": "Message",
+            "onMyWay": "On my way",
+            "thanks": "Thanks",
+            "runningLate": "Running late",
+            "failed": "Your reply wasn't sent",
+            "failedBody": "Open the conversation to try again."
+        },
+        "offer": {
+            "kind": "New offer",
+            "accept": "Accept",
+            "decline": "Decline",
+            "taken": "That offer went to another driver",
+            "takenBody": "Someone else accepted it first.",
+            "expired": "That offer has ended",
+            "expiredBody": "It ran out before your answer arrived.",
+            "failed": "Your answer to the offer wasn't sent",
+            "failedBody": "Open Navigator to answer it."
+        }
+    },
     "common": {
         "fleetbase": "Fleetbase",
         "navigator": "Navigator",
@@ -1830,10 +2811,10 @@
             "driven": "driven",
             "onDuty": "time online",
             "routeTime": "on the route",
-            "cash": "Cash on delivery",
+            "cash": "Cash to hand in",
             "cashBody": {
-                "one": "On %{count} completed order",
-                "other": "On %{count} completed orders"
+                "one": "%{count} order paid in cash",
+                "other": "%{count} orders paid in cash"
             },
             "skipped": "Waypoints skipped",
             "skippedBody": "Dispatch can see which ones",
@@ -3613,6 +4594,358 @@
             "problemInstruction": "Show the problem close up.",
             "fieldInstruction": "Take a clear photo.",
             "close": "Close the camera"
+        }
+    },
+    "workOrderStep": {
+        "title": "Raise a work order",
+        "waypoint": "Waypoint %{number} · %{name}",
+        "waypointOf": "%{number} of %{total}",
+        "backToOrder": "Back to the order",
+        "backToWaypoint": "Back to the waypoint",
+        "today": "Today %{time}",
+        "now": "Now · raise a work order",
+        "nowFixed": "Now · fixed on site",
+        "untitled": "What needs fixing?",
+        "filledIn": "Filled in from the failed check. Change anything that's wrong.",
+        "notFilledIn": "Say what needs fixing and how soon. Add a photo.",
+        "fixedBody": "Say what you did and add an after photo. No work order.",
+        "failedCount": {
+            "one": "%{count} failed",
+            "other": "%{count} failed"
+        },
+        "change": "Change",
+        "neededBy": "Needed by %{date}",
+        "neededByLabel": "Needed by",
+        "whatNeedsDoing": "What needs doing?",
+        "whatNeedsDoingPlaceholder": "What's wrong, and where",
+        "whatDidYouDo": "What did you do?",
+        "whatDidYouDoPlaceholder": "What you fixed, and how",
+        "priority": "How urgent",
+        "urgency": {
+            "urgent": "Urgent",
+            "thisWeek": "This week",
+            "canWait": "Can wait"
+        },
+        "photosLabel": {
+            "one": "%{count} photo",
+            "other": "%{count} photos"
+        },
+        "checkPhoto": "Photo %{index} from the check",
+        "checkPhotoCount": {
+            "one": "%{count} photo",
+            "other": "%{count} photos"
+        },
+        "fromCheck": "From the check",
+        "addMore": "add more",
+        "addPhoto": "Add a photo",
+        "addAfterPhoto": "Add an after photo",
+        "afterPhotos": {
+            "one": "%{count} after photo",
+            "other": "%{count} after photos"
+        },
+        "cameraEyebrow": "Work order",
+        "cameraFixed": "Fixed on site",
+        "cameraInstruction": "Show what needs fixing.",
+        "cameraFixedInstruction": "Show it fixed.",
+        "cameraClose": "Back to the work order",
+        "raise": "Raise work order",
+        "raiseAndCarryOn": "Raise and carry on",
+        "raiseAndStop": "Raise it and stop here",
+        "sendFixed": "Send",
+        "notSent": "Not sent",
+        "skip": {
+            "button": "Nothing needs fixing · skip with a reason",
+            "title": "Why no work order?",
+            "body": "Dispatch sees the reason with the order.",
+            "reason": {
+                "already_reported": "Already reported",
+                "fixed_on_site": "Fixed it on site",
+                "nothing_wrong": "Nothing needs fixing",
+                "other": "Something else"
+            },
+            "fixedNote": "Fixed on site at the waypoint."
+        },
+        "order": {
+            "required": "Raise a work order, or skip it with a reason",
+            "saved": "Work order saved on the phone. It's sent with signal.",
+            "skipped": "No work order: dispatch has the reason.",
+            "fixedOnSite": "Fixed on site: dispatch has what you did.",
+            "raised": "Work order %{code} raised",
+            "waiting": "Waiting for work order %{code} to be fixed",
+            "open": "Open"
+        },
+        "sync": "Work order"
+    },
+    "workOrderChoice": {
+        "eyebrow": {
+            "one": "Check failed · %{count} item",
+            "other": "Check failed · %{count} items"
+        },
+        "title": "What happens to the %{asset}?",
+        "titlePlain": "What happens now?",
+        "photos": {
+            "one": "%{count} photo",
+            "other": "%{count} photos"
+        },
+        "label": "What happens next",
+        "carry_on": {
+            "title": "Raise a work order, carry on",
+            "body": "Every item goes in one work order. The delivery goes ahead.",
+            "bodyOne": "It goes in a work order. The delivery goes ahead."
+        },
+        "stop": {
+            "title": "Raise it and stop here",
+            "body": "The delivery can't go ahead. The waypoint goes to Can't deliver, reason \"unsafe\"."
+        },
+        "fixed_on_site": {
+            "title": "Fixed it on site",
+            "body": "Say what you did and add an after photo. No work order."
+        },
+        "goCarryOn": "Raise and carry on",
+        "goStop": "Raise and stop here",
+        "goFixed": "Say what you did",
+        "note": "Dispatch sees it with the order. Add a note on the next screen."
+    },
+    "workOrder": {
+        "title": "Work order",
+        "onOrder": {
+            "one": "Work order",
+            "other": "Work orders"
+        },
+        "track": "Where the work order is",
+        "raisedByYou": "Raised by you",
+        "assigned": "Assigned",
+        "assignedTo": "Assigned to %{name}",
+        "notAssigned": "Not assigned yet",
+        "inProgress": "In progress",
+        "notStarted": "Not started yet",
+        "fixed": "Fixed",
+        "canceled": "Canceled",
+        "due": "Due %{date}",
+        "fromCheck": "from the %{check}",
+        "stage": {
+            "raised": "Raised",
+            "assigned": "Assigned",
+            "in_progress": "In progress",
+            "fixed": "Fixed",
+            "canceled": "Canceled"
+        },
+        "status": {
+            "in_progress": "",
+            "awaiting_parts": "Waiting for parts",
+            "awaiting_vendor": "Waiting for the repairer",
+            "on_hold": "On hold",
+            "quality_check": "Being checked"
+        },
+        "savedOnPhone": "Saved on phone",
+        "codeComing": "Code comes with signal",
+        "codeComingShort": "With signal",
+        "queuedTitle": "Saved on the phone",
+        "queuedBody": "It's sent with signal, and its code arrives then. The step counts as done meanwhile.",
+        "canFinishTitle": "This waypoint can finish now",
+        "canFinishRaised": "The order only needs the work order raised, not fixed. You'll be told as it moves.",
+        "canFinishFixed": "The work order is fixed.",
+        "waitingTitle": "Waiting for the fix",
+        "waitingBody": "The order needs this fixed before the waypoint can finish.",
+        "waitingBodyDue": "The order needs this fixed before the waypoint can finish. Due %{date}.",
+        "leaveAndComeBack": "Leave and come back",
+        "cantDeliver": "Can't deliver",
+        "canceledTitle": "The work order was canceled",
+        "canceledBody": "Dispatch canceled it. Message them if it still needs fixing.",
+        "raisedAt": "Raised %{when}",
+        "message": "Message",
+        "next": "Next: %{step}",
+        "backToOrder": "Back to the order"
+    },
+    "shifts": {
+        "takeBreak": "Take a break",
+        "startBreak": "Start a break",
+        "onBreak": "On break",
+        "home": {
+            "onShift": "On shift %{hours}",
+            "shiftToday": "Shift today %{hours}",
+            "left": "%{time} left",
+            "startsIn": "starts in %{time}",
+            "breakPlanned": "Break planned %{time}",
+            "untilBreak": "driving until a break",
+            "leftToday": "driving left today",
+            "dueIn": "Break due in %{minutes} min",
+            "dueAfter": "After %{place} you'll have %{minutes} min of driving left. Stop there?",
+            "duePlan": "Plan a %{minutes} min break at your next stop. Stop when it's safe.",
+            "later": "Later",
+            "afterWaypoint": "Break after this waypoint",
+            "limitBreak": "%{hours} driving with no break",
+            "limitDay": "%{hours} driving today",
+            "limitDuty": "%{hours} on duty today",
+            "limitBreakBody": "Stop when it's safe and take %{minutes} min. Dispatch has been told.",
+            "limitDayBody": "That's the most for today. Finish when it's safe. Dispatch has been told.",
+            "ended": "Shift ended %{time}",
+            "over": "+ %{time}",
+            "waypointsLeft": {
+                "one": "%{count} waypoint left",
+                "other": "%{count} waypoints left"
+            },
+            "about": "about %{time}",
+            "offline": "Offline",
+            "startsAt": "Your shift starts at %{time}",
+            "waypoints": {
+                "one": "%{count} waypoint",
+                "other": "%{count} waypoints"
+            },
+            "noShift": "No shift today",
+            "noShiftBody": "Next: %{day}, %{hours}. You can still go online and take offers."
+        },
+        "mine": {
+            "row": "My shifts",
+            "title": "My shifts",
+            "today": "Today",
+            "off": "Off",
+            "onShift": "On shift",
+            "startsAt": "Starts %{time}",
+            "done": "Done · %{time}",
+            "doneNoTime": "Done",
+            "changed": "Changed by dispatch",
+            "started": "Started %{time}",
+            "breakAbout": "Break %{minutes} min, about %{time}",
+            "breakMinutes": "Break %{minutes} min",
+            "work": {
+                "one": "%{waypoints} waypoints in %{count} order",
+                "other": "%{waypoints} waypoints in %{count} orders"
+            },
+            "thisWeek": {
+                "one": "This week: %{count} shift",
+                "other": "This week: %{count} shifts"
+            },
+            "thatWeek": {
+                "one": "%{count} shift",
+                "other": "%{count} shifts"
+            },
+            "planned": "%{time} planned",
+            "worked": "%{time} worked so far",
+            "asOf": "As of %{time}",
+            "whenICanWork": "When I can work",
+            "weekdays": {
+                "1": "Mondays",
+                "2": "Tuesdays",
+                "3": "Wednesdays",
+                "4": "Thursdays",
+                "5": "Fridays",
+                "6": "Saturdays",
+                "7": "Sundays"
+            },
+            "daysOff": "%{days} off",
+            "sameHours": "The same hours as now",
+            "sent": "Sent",
+            "sentToday": "Sent today %{time}",
+            "sentOn": "Sent %{date}",
+            "waitingToSend": "Saved on phone, sent with signal",
+            "approvedBy": "approved by %{name}",
+            "declinedBy": "Declined by %{name}",
+            "declined": "Declined",
+            "pillWaiting": "Waiting for dispatch",
+            "pillApproved": "Approved",
+            "pillDeclined": "Declined",
+            "messageDispatch": "Message dispatch",
+            "away": "Away %{range}",
+            "addAway": "Add time away",
+            "awayTitle": "Time away",
+            "awayBody": "Dispatch approves or declines it. Your shifts don't change until they do.",
+            "editTitle": "When I can work",
+            "editBody": "Each day, the hours you can work, or off. Dispatch approves or declines; your shifts don't change until they plan them.",
+            "canWork": "I can work",
+            "from": "From",
+            "to": "To",
+            "earlier": "Earlier",
+            "later": "Later",
+            "dayBefore": "Day before",
+            "dayAfter": "Day after",
+            "sendToDispatch": "Send to dispatch",
+            "withdrawTitle": "Take this request back?",
+            "withdrawBody": "Dispatch hasn't answered it yet. Taking it back leaves things as they are.",
+            "keep": "Keep it",
+            "withdraw": "Take it back",
+            "changedTitle": "Shift changed by dispatch",
+            "cancelledTitle": "Shift cancelled by dispatch",
+            "depot": "Depot",
+            "changedBy": "Changed by",
+            "gotIt": "Got it"
+        },
+        "hours": {
+            "row": "My hours",
+            "title": "My hours today",
+            "since": "On duty since %{since} · now %{now}",
+            "offDuty": "Off duty",
+            "dueBy": "Break due by %{time}",
+            "dueSplit": "%{minutes} minutes, or %{first} now and %{second} later.",
+            "dueWhole": "%{minutes} minutes, in one go.",
+            "beforeBreak": "Driving before a break",
+            "today": "Driving today",
+            "duty": "On duty today",
+            "week": "Driving this week",
+            "eightDays": "On duty, last 8 days",
+            "leftOf": "left of %{limit}",
+            "sinceBreak": "%{time} since your %{minutes} min break at %{at}",
+            "sinceFullBreak": "%{time} since your break ended at %{at}",
+            "sinceDuty": "%{time} since you came on duty",
+            "extended": {
+                "one": "Once a week this can be %{hours} · used %{used}",
+                "other": "Twice a week this can be %{hours} · used %{used}"
+            },
+            "used": {
+                "0": "not yet",
+                "1": "once",
+                "2": "twice",
+                "3": "more than twice"
+            },
+            "shiftEnds": "Shift ends %{end} · rest from then until %{until} at least",
+            "restAfter": "Rest at least %{hours} after you finish",
+            "fortnight": "Two weeks: %{used} of %{limit}",
+            "restEnough": "Last rest %{time} · enough for today",
+            "restShort": "Last rest %{time} · shorter than %{required}",
+            "legend": {
+                "driving": "Driving",
+                "work": "Other work",
+                "break": "Break"
+            },
+            "guide": "Driving is worked out from your phone's movement while you're online. It helps you plan; it is not a tachograph record.",
+            "backToBreak": "Back to my break",
+            "noRulesTitle": "No hours to count",
+            "noRulesBody": "Your organisation doesn't hold drivers to hours rules in the app.",
+            "unavailableTitle": "Hours not loaded yet",
+            "unavailableBody": "They load when you have signal. Pull down to try again."
+        },
+        "break": {
+            "started": "Started %{time}",
+            "of": "of %{minutes} min",
+            "endsAt": "Ends at %{time}",
+            "ended": "Break done",
+            "splitNote": "The amber mark is %{minutes} min: stop there and it counts as the first part of a split break.",
+            "timerLabel": "On break for %{elapsed} of %{minutes} minutes",
+            "dispatchSees": "Dispatch sees you on break. New offers wait.",
+            "savedOnPhone": "Break saved on phone. Dispatch sees it when you have signal; your hours are counted here either way.",
+            "messages": "Messages still come through.",
+            "newMessages": {
+                "one": "%{count} new",
+                "other": "%{count} new"
+            },
+            "next": "Next: %{place}",
+            "nextDue": "Next: %{place}, due by %{time}",
+            "backEarly": "Back to work early",
+            "backToWork": "Back to work",
+            "goOffline": "Go offline instead",
+            "earlyTitle": "Back to work now?",
+            "earlyBody": "This break won't count: you need %{needed} min.",
+            "earlyBodySplit": "This break won't count: you need %{needed} min, or %{first} min now and %{second} later.",
+            "keepResting": "Keep resting",
+            "backAnyway": "Back to work"
+        },
+        "sync": {
+            "breakStart": "Break started",
+            "breakEnd": "Break ended",
+            "availability": "Hours you can work",
+            "timeAway": "Time away",
+            "withdraw": "Request taken back",
+            "seen": "Shift change seen"
         }
     }
 }

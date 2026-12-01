@@ -41,6 +41,7 @@ import {
 } from '../realtime';
 import { flushPendingNavigation, openConversation, openDocuments, openHome, openOrder, openOrdersList } from './navigationRef';
 import { noteDispatchMessage } from '../realtime/driverSignals';
+import { openMyShifts } from './shiftNav';
 import { DispatchMessageHost } from '../screens/DispatchMessageSheet';
 import { noteIssueUpdate, useIssueNewReplies } from '../data/issueFollow';
 import { IssueUpdateHost } from '../screens/IssueUpdateSheet';
@@ -48,8 +49,11 @@ import { TabBar, type TabBadges } from './TabBar';
 import { tabIcons, type TabIconName } from '../ui/Icon';
 import { withHeader } from './withHeader';
 import { PhotoCameraRoute } from './routes/camera';
+import { FailedDeliveryRoute } from './routes/failedDelivery';
 import { FuelScan } from './routes/fuel';
 import { PermissionsPrimer } from './routes/fixed';
+import { ActivityRoute, NotificationsRoute } from './routes/notifications';
+import { NotificationsWatcher } from '../screens/notifications/NotificationsWatcher';
 import {
     DriverIdContext,
     DriverUserIdContext,
@@ -64,6 +68,7 @@ import { customRoutesFor, orderTabs, routeComponent, type CustomTab, type StackR
 import { customNavigation } from '../extensions/build-navigation';
 import { CORE_TABS, type CoreTab } from '../extensions/tabs';
 import { getBuildBranding } from '../branding/build-branding';
+import { openCashReceipt } from './moneyNav';
 
 // Session values and shared route hooks live in ./session; re-exported so
 // existing imports of them from here keep working.
@@ -121,7 +126,14 @@ const InspectionReviewH = screenSlot('inspection.review');
 const InspectionResultH = screenSlot('inspection.result');
 const InspectionDetailH = withHeader('nav.inspectionDetail', screenSlot('inspection.detail'));
 const DocumentsH = withHeader('nav.documents', screenSlot('account.documents'));
-const EarningsH = withHeader('nav.earnings', screenSlot('account.earnings'));
+// The money screens draw their own header (round 3, MoneyA and MoneyB): a round way back and the title.
+const EarningsH = screenSlot('account.earnings');
+const CashHandInH = screenSlot('money.handIn');
+const CashHandInsH = screenSlot('money.handIns');
+const CashReceiptH = screenSlot('money.receipt');
+const PayoutsH = screenSlot('money.payouts');
+// The cash calculator (s35) draws its own header: the way back, "Collect cash" and the order number.
+const CashCollectH = screenSlot('money.collect');
 const ProfileEditH = withHeader('nav.profileEdit', screenSlot('account.profile'));
 // Not a slot: the permissions primer carries the store-mandated location disclosure.
 const PermissionsPrimerH = withHeader('nav.permissions', PermissionsPrimer);
@@ -135,12 +147,21 @@ const HelpH = withHeader('nav.help', screenSlot('account.help'));
  */
 const ProofCaptureH = screenSlot('order.proof');
 const DestinationH = withHeader('nav.destination', screenSlot('order.destination'));
+// The work order an order's step raises (s202–s204): each draws its own header; the failed-check sheet rises over the screen that opened it.
+const WorkOrderStepH = screenSlot('order.workOrderStep');
+const WorkOrderChoiceH = screenSlot('order.workOrderChoice');
+const WorkOrderH = screenSlot('order.workOrder');
+const sheetOverOptions = { presentation: 'transparentModal', animation: 'none', gestureEnabled: false } as const;
 const ChangeVehicleH = screenSlot('vehicle.change');
 // No title bar: the Offers screen is a map to its top edge, with the way back floating on it.
 const OffersH = screenSlot('offers.list');
 const SyncQueueH = withHeader('nav.syncQueue', screenSlot('account.syncQueue'));
 const EditPayloadItemH = withHeader('nav.editItem', screenSlot('order.editPayloadItem'));
 const FuelReportCreateH = screenSlot('fuel.create');
+// Shifts and hours draw their own header (design AJ); On break fills the screen.
+const MyShiftsH = screenSlot('shifts.mine');
+const HoursH = screenSlot('shifts.hours');
+const OnBreakH = screenSlot('shifts.break');
 
 /** A build's custom routes, per stack (src/v3/extensions/navigation.tsx). */
 const customRoutes = (stack: string): StackRoute[] => customRoutesFor(stack, customNavigation.routes);
@@ -154,6 +175,10 @@ function TodayStack() {
     return (
         <Stack.Navigator screenOptions={screenOptions}>
             <Stack.Screen name="TodayHome" component={TodayHome} />
+            {/* Take a break on Home opens the timer over it (shifts idea D). */}
+            <Stack.Screen name="OnBreak" component={OnBreakH} options={cameraOptions} />
+            {/* The bell's list, pushed over Home (notifications idea A). */}
+            <Stack.Screen name="Notifications" component={NotificationsRoute} />
             {/* Registered here as well as under Orders — `navigate` resolves
                 within the current stack, so a shared route needs both. */}
             <Stack.Screen name="NavigationHandoff" component={NavigationHandoffH} />
@@ -190,6 +215,7 @@ function OrdersStack() {
             <Stack.Screen name="OptimisePreview" component={OptimisePreviewH} />
             <Stack.Screen name="OrderDetail" component={OrderDetailH} />
             <Stack.Screen name="Offers" component={OffersH} />
+            <Stack.Screen name="CashCollect" component={CashCollectH} />
             <Stack.Screen name="EditPayloadItem" component={EditPayloadItemH} options={modalOptions} />
             <Stack.Screen name="NavigationHandoff" component={NavigationHandoffH} />
             <Stack.Screen name="ProofCapture" component={ProofCaptureH} />
@@ -200,6 +226,11 @@ function OrdersStack() {
             <Stack.Screen name="InspectionReview" component={InspectionReviewH} />
             <Stack.Screen name="InspectionResult" component={InspectionResultH} />
             <Stack.Screen name="Destination" component={DestinationH} />
+            {/* Can't deliver: a sheet over the map, from an order or a route stop (failed delivery A + D). */}
+            <Stack.Screen name="FailedDelivery" component={FailedDeliveryRoute} />
+            <Stack.Screen name="WorkOrderStep" component={WorkOrderStepH} />
+            <Stack.Screen name="WorkOrderChoice" component={WorkOrderChoiceH} options={sheetOverOptions} />
+            <Stack.Screen name="WorkOrder" component={WorkOrderH} />
             {ORDERS_ROUTES.map((route) => (
                 <Stack.Screen key={route.name} name={route.name} component={route.component} options={route.options} />
             ))}
@@ -256,12 +287,21 @@ function AccountStack() {
             <Stack.Screen name="PhotoCamera" component={PhotoCameraRoute} options={cameraOptions} />
             <Stack.Screen name="Documents" component={DocumentsH} />
             <Stack.Screen name="Earnings" component={EarningsH} />
+            <Stack.Screen name="CashHandIn" component={CashHandInH} />
+            <Stack.Screen name="CashHandIns" component={CashHandInsH} />
+            <Stack.Screen name="CashReceipt" component={CashReceiptH} />
+            <Stack.Screen name="Payouts" component={PayoutsH} />
             <Stack.Screen name="ProfileEdit" component={ProfileEditH} />
             <Stack.Screen name="Permissions" component={PermissionsPrimerH} />
             <Stack.Screen name="OrgSwitcher" component={OrgSwitcherH} />
             <Stack.Screen name="Settings" component={SettingsScreenH} />
             <Stack.Screen name="Help" component={HelpH} />
             <Stack.Screen name="SyncQueue" component={SyncQueueH} />
+            {/* Me › My shifts and My hours (shifts ideas B and C). */}
+            <Stack.Screen name="MyShifts" component={MyShiftsH} />
+            <Stack.Screen name="Hours" component={HoursH} />
+            {/* Me › Activity: the same notifications filed by order and issue (notifications idea C). */}
+            <Stack.Screen name="Activity" component={ActivityRoute} />
             {ACCOUNT_ROUTES.map((route) => (
                 <Stack.Screen key={route.name} name={route.name} component={route.component} options={route.options} />
             ))}
@@ -391,7 +431,8 @@ function PushRouter() {
         return subscribe((notification, action) => {
             const push = parsePush(notification);
             const event = pushToEvent(push);
-            if (event) applyRealtimeEvent(event);
+            // A button answered on the notification (live/pushActions) is that answer, not news: an accepted offer must not rise again.
+            if (event && action !== 'action') applyRealtimeEvent(event);
             if (action !== 'opened') return;
             const destination = destinationOf(push);
             if (destination?.kind === 'order') openOrder(destination.orderId);
@@ -402,7 +443,9 @@ function PushRouter() {
             // Dispatch's message opens in a sheet over whatever is on screen (there is no notifications list yet).
             else if (destination?.kind === 'message') noteDispatchMessage({ title: destination.title, body: destination.body ?? '', sentBy: destination.sentBy, opened: true });
             else if (destination?.kind === 'documents') openDocuments();
+            else if (destination?.kind === 'cashReceipt') openCashReceipt(destination.handoverId);
             else if (destination?.kind === 'home') openHome();
+            else if (destination?.kind === 'shifts') openMyShifts(destination.shiftId);
         });
     }, [subscribe]);
     return null;
@@ -489,6 +532,8 @@ export function DriverTabs({
             <DriverChannel driverId={driverId} />
             <PushRouter />
             <ChatWatcher enabled={!!driverUserId} />
+            {/* The driver's notifications: the bell's count and Me › Activity, kept current from socket and push. */}
+            <NotificationsWatcher driverId={driverId} />
             <DriverUserIdContext.Provider value={driverUserId}>
                 <SignOutContext.Provider value={signOut}>
                     <OrganizationContext.Provider value={organizationValue}>

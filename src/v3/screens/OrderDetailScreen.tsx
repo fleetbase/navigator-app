@@ -88,7 +88,11 @@ import {
     coordsOfPoint,
 } from '../data';
 import { proofMethodOf } from '../data/useProofCapture';
+import { OrderWorkOrders } from './workOrder/OrderWorkOrders';
+import { answerLetsStepGo, clearStepAnswer, failedCheckFor, stepAnswerFor, takeWorkOrderAutoAdvance, useOrderWorkOrders, useWorkOrderLedgerRevision, workOrderSettingsOf } from '../data/workOrderSteps';
+import { awaitingAttempt, latestAttempt, returningToDepot, triesLater, useFailDelivery } from '../data/deliveryAttempts';
 import { useNavigatorSettings } from '../data/useNavigatorSettings';
+import { useCollectedMark } from '../data/money';
 import { useFleetbase, isQueuedAck } from '../api';
 import { useSettings, useResolvedScheme } from '../settings';
 import { useDeviceLocation } from '../shell';
@@ -133,11 +137,16 @@ export function OrderDetailScreen({
     onNavigate,
     onCaptureProof,
     onStartInspection,
+    onRaiseWorkOrder,
+    onOpenWorkOrder,
+    onAskWorkOrder,
     onChangeDestination,
     onRemoved,
     onOpenChannel,
     onMessageDispatch,
     onReportIssue,
+    onCantDeliver,
+    onCollectCash,
     onConfirmingChange,
     openUrl = (url: string) => Linking.openURL(url),
 }: {
@@ -166,6 +175,12 @@ export function OrderDetailScreen({
     onCaptureProof?: (request: { orderId: string; activityCode: string; activityLabel: string; podMethod?: string | null; expected?: string[] }) => void;
     /** Opens the inspection checklist for an activity whose config needs an inspection filed, with the order and step as its context. */
     onStartInspection?: (request: InspectionOrderContext & { formId: string }) => void;
+    /** Opens the step that raises a work order (s202), filled in from the check before it. */
+    onRaiseWorkOrder?: (request: { orderId: string; activityCode: string }) => void;
+    /** Opens the work order a step raised, with its track (s204). */
+    onOpenWorkOrder?: (request: { orderId: string; activityCode: string }) => void;
+    /** The step's check failed: asks what now (s203). */
+    onAskWorkOrder?: (request: { orderId: string; activityCode: string }) => void;
     /** The order was taken off this driver; the host leaves the screen. */
     onRemoved?: (reason: RemovalReason) => void;
     /** Opens an order-linked chat thread: the order's chat with dispatch, or the customer's. */
@@ -174,6 +189,10 @@ export function OrderDetailScreen({
     onMessageDispatch?: () => void;
     /** Opens the issue form about this order; `label` is its tracking number. */
     onReportIssue?: (order: { id: string; label: string }) => void;
+    /** Opens "Can't deliver" (failed delivery A + D) for the waypoint being headed to; `waypoint` is its place id. */
+    onCantDeliver?: (request: { orderId: string; waypoint?: string }) => void;
+    /** Opens the cash calculator (s35) for this order's cash on delivery. Without it the cash is confirmed in place. */
+    onCollectCash?: (orderId: string) => void;
     /** Told when the foot of the screen starts and stops asking for a slide to confirm, so the host can keep a swipe back from taking the slide. */
     onConfirmingChange?: (confirming: boolean) => void;
     /** Injected in tests; defaults to Linking. */
@@ -217,9 +236,15 @@ export function OrderDetailScreen({
     const [isAdvancing, setIsAdvancing] = useState(false);
     const [queued, setQueued] = useState(false);
     const [advanceError, setAdvanceError] = useState<string | null>(null);
-    const [cashCollected, setCashCollected] = useState(false);
+    const [cashTaken, setCashCollected] = useState(false);
+    // Taken with the cash calculator, on this phone: counts until the order itself says so.
+    const collectedMark = useCollectedMark(orderId);
+    const cashCollected = cashTaken || Boolean(collectedMark);
     // Whether the organisation lets a driver dispatch an order themselves. Off unless it said so.
     const { allowDriverDispatch } = useNavigatorSettings();
+    // A failed delivery's parcel handed in at the depot, from the card about now.
+    const failDelivery = useFailDelivery();
+    const devicePosition = useDeviceLocation();
     /*
      * The step the foot of the screen is asking about. Pressing a step does
      * not move the order: it sets this, the footer becomes "Update this order
@@ -291,6 +316,27 @@ export function OrderDetailScreen({
     const ambiguous = useMemo(() => source !== 'server' && unresolvedLogic(flow, order?.status), [source, flow, order?.status]);
     // The inspection the next step needs, if it needs one: filed, waiting to send, or holding the step.
     const nextInspection = useOrderInspection(order?.id, next?.require_inspection ? next.code : undefined);
+    /*
+     * The work order the next step raises, if it raises one (s202–s204): asked
+     * for from the server while the step is next, so a fix that lands lets the
+     * step go on. The answer on this phone counts until the server has it.
+     */
+    const workOrderRevision = useWorkOrderLedgerRevision();
+    const nextWorkOrder = workOrderSettingsOf(next);
+    // Asked for on orders whose flow raises work orders at all: they stay on the order once raised (s204).
+    const flowRaisesWorkOrders = useMemo(() => flow.some((activity) => Boolean(workOrderSettingsOf(activity))), [flow]);
+    const { steps: workOrderSteps } = useOrderWorkOrders(nextWorkOrder || flowRaisesWorkOrders ? order?.id : undefined, reloadToken);
+    /** What the step's work order needs before the step: `raise` (A), `ask` (B, the check failed), `wait` (raised, the fix not in), or nothing. */
+    const workOrderNeed = (activity?: Advanceable): 'raise' | 'ask' | 'wait' | undefined => {
+        const settings = workOrderSettingsOf(activity);
+        if (!settings || !activity || !order) return undefined;
+        const answer = stepAnswerFor(order.id, activity.code);
+        if (answer) return answerLetsStepGo(answer) ? undefined : 'wait';
+        if (!settings.onFailedCheck) return 'raise';
+        const check = failedCheckFor(order.id);
+        const inspection = inspectionFor(order.id, activity.code);
+        return check && check.activityCode === activity.code && inspection && check.at >= inspection.at - 60000 ? 'ask' : undefined;
+    };
 
     const payload = payloadOf(order);
     const entities = useMemo(() => payload.entities ?? [], [payload.entities]);
@@ -301,6 +347,8 @@ export function OrderDetailScreen({
      * because the driver is at a door and the next tap is completing the order.
      */
     const confirmCash = () => {
+        // The calculator records it (and works out the change); the order sees it through `useCollectedMark`.
+        if (onCollectCash && orderId) return onCollectCash(orderId);
         setCashCollected(true);
         if (order?.id) void adapter.post(`orders/${order.id}/cash-collected`, cod ? { amount: cod.amount } : {}).catch(() => undefined);
     };
@@ -354,6 +402,19 @@ export function OrderDetailScreen({
                 if (inspection.unsafe || !inspection.submissionId) return;
             }
             /*
+             * Then the work order the step raises: the step's form (A), the
+             * question a failed check asks (B), or, raised and waiting for
+             * its fix under the "fixed" rule, the work order itself (C).
+             */
+            const workOrder = workOrderNeed(activity);
+            if (workOrder && onRaiseWorkOrder) {
+                const request = { orderId: order.id, activityCode: activity.code };
+                if (workOrder === 'raise') onRaiseWorkOrder(request);
+                else if (workOrder === 'ask') (onAskWorkOrder ?? onRaiseWorkOrder)(request);
+                else onOpenWorkOrder?.(request);
+                return;
+            }
+            /*
              * Proof first, always — but only once. A capture is recorded
              * against this order and activity (`proofLedger`), so coming back
              * from the capture screen advances instead of asking again.
@@ -377,6 +438,7 @@ export function OrderDetailScreen({
                 });
                 clearProof(order.id, activity.code);
                 clearInspection(order.id, activity.code);
+                clearStepAnswer(order.id, activity.code);
                 if (isQueuedAck(result)) {
                     // Optimistic: reflect the new status locally so the driver can
                     // carry on. The queue replays it with the original key.
@@ -393,7 +455,7 @@ export function OrderDetailScreen({
             }
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [adapter, onCaptureProof, onStartInspection, startInspection, order, labelFor, entities, source, cod?.toCollect, cashCollected]
+        [adapter, onCaptureProof, onStartInspection, onRaiseWorkOrder, onAskWorkOrder, onOpenWorkOrder, startInspection, order, labelFor, entities, source, cod?.toCollect, cashCollected, workOrderRevision]
     );
 
     /*
@@ -404,15 +466,22 @@ export function OrderDetailScreen({
      * is the driver's tap.
      */
     useEffect(() => {
-        if (!order || !next || needsCash(next)) return;
+        // A step waiting for its work order's fix is not taken by itself until the fix is in.
+        if (!order || !next || needsCash(next) || workOrderNeed(next) === 'wait') return;
+        const afterWorkOrder = !!nextWorkOrder && takeWorkOrderAutoAdvance(order.id, next.code);
         const afterInspection = !!next.require_inspection && takeInspectionAutoAdvance(order.id, next.code);
         const afterProof = !afterInspection && !!next.require_pod && takeAutoAdvance(order.id, next.code);
-        if (afterInspection || afterProof) void advance(next);
+        if (afterInspection || afterProof || afterWorkOrder) void advance(next);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [order?.id, next?.code, reloadToken, nextInspection.record?.submissionId]);
+    }, [order?.id, next?.code, reloadToken, nextInspection.record?.submissionId, workOrderRevision]);
 
     /** Pressing a step asks first: the foot of the screen becomes the question, with its slide to confirm. */
     const askToAdvance = (activity?: Advanceable) => {
+        // A step waiting for its work order's fix opens the work order instead (s204).
+        if (activity && order && workOrderNeed(activity) === 'wait' && onOpenWorkOrder) {
+            onOpenWorkOrder({ orderId: order.id, activityCode: activity.code });
+            return;
+        }
         if (!activity || isAdvancing || needsCash(activity) || inspectionHolds(activity)) return;
         setConfirming(activity);
     };
@@ -531,7 +600,10 @@ export function OrderDetailScreen({
      * GeoJSON is [longitude, latitude]; fromGeoPoint owns that flip.
      */
     // Named as every place is: its name, else its address, with the separators its empty parts leave behind trimmed (data/placeText).
+    // A failed delivery going back to the depot is headed to the order's return place.
+    const depotPlace = returningToDepot(order) ? ((payload as Record<string, unknown>).return as { location?: { coordinates?: number[] } } | undefined) : undefined;
     const headingPoint =
+        (depotPlace ? fromGeoPoint(depotPlace.location, placeLines(depotPlace as Record<string, unknown>).title) : undefined) ??
         fromGeoPoint(heading?.location, placeLines(heading as Record<string, unknown> | undefined).title ?? stopLabel(heading)) ??
         fromGeoPoint((payload.dropoff as { location?: { coordinates?: number[] } } | undefined)?.location, placeLines(payload.dropoff as Record<string, unknown> | undefined).title);
     /*
@@ -849,7 +921,27 @@ export function OrderDetailScreen({
             testID="inspection-filed"
         />
     );
-    const hasFooter = Boolean(advanceButton || confirmFooter || queued || advanceError || proofWanted || inspectionWanted || blockedOnCash);
+    /*
+     * The step's work order, said above the button as the inspection is:
+     * needed, saved on the phone, raised, or waiting for its fix (s202–s204).
+     */
+    const workOrderWanted = Boolean(workOrderSettingsOf(primary)) && !!primary;
+    const workOrderAnswer = workOrderWanted && primary ? stepAnswerFor(order.id, primary.code) : undefined;
+    const workOrderStep = workOrderWanted && primary ? workOrderSteps.find((step) => step.activity === primary.code) : undefined;
+    const workOrderCode = workOrderStep?.work_order?.code ?? workOrderAnswer?.step?.work_order?.code;
+    const openStepWorkOrder = onOpenWorkOrder && primary ? () => onOpenWorkOrder({ orderId: order.id, activityCode: primary.code }) : undefined;
+    const workOrderNote = !workOrderWanted || !primary ? null : !workOrderAnswer ? (
+        workOrderNeed(primary) === 'raise' ? <ProofRequiredHint label={t('workOrderStep.order.required')} testID="work-order-required" /> : null
+    ) : workOrderAnswer.queued ? (
+        <Banner tone="neutral" message={t('workOrderStep.order.saved')} testID="work-order-saved" />
+    ) : workOrderAnswer.outcome === 'skipped' || workOrderAnswer.outcome === 'fixed_on_site' ? (
+        <Banner tone="success" message={workOrderAnswer.outcome === 'skipped' ? t('workOrderStep.order.skipped') : t('workOrderStep.order.fixedOnSite')} testID="work-order-answered" />
+    ) : answerLetsStepGo(workOrderAnswer) ? (
+        <Banner tone="success" message={t('workOrderStep.order.raised', { code: workOrderCode ?? '' })} action={openStepWorkOrder ? { label: t('workOrderStep.order.open'), onPress: openStepWorkOrder } : undefined} testID="work-order-raised" />
+    ) : (
+        <Banner tone="warning" message={t('workOrderStep.order.waiting', { code: workOrderCode ?? '' })} action={openStepWorkOrder ? { label: t('workOrderStep.order.open'), onPress: openStepWorkOrder } : undefined} testID="work-order-waiting" />
+    );
+    const hasFooter = Boolean(advanceButton || confirmFooter || queued || advanceError || proofWanted || inspectionWanted || blockedOnCash || workOrderNote);
     const footerSpace = hasFooter ? footerHeight : Math.max(insets.bottom, space[3]);
 
     // What the order's flow has to say when there is no plain next step.
@@ -924,6 +1016,39 @@ export function OrderDetailScreen({
             : inspectionState === 'none' && inspectionWanted
               ? { title: t('orderDetail.inspection.neededTitle'), body: primary?.inspection_form_name ? t('orderDetail.inspection.neededBodyNamed', { form: primary.inspection_form_name, step: inspectionStep }) : t('orderDetail.inspection.neededBody', { step: inspectionStep }) }
               : undefined;
+
+    /*
+     * A failed delivery (data/deliveryAttempts). The way into "Can't deliver" is
+     * on the card about now, once the order is under way and headed somewhere
+     * other than its pickup. An attempt waiting for dispatch, a waypoint to try
+     * again, or a parcel going back to the depot is said on the card instead.
+     */
+    const failed = latestAttempt(order);
+    const failedAwaiting = awaitingAttempt(order);
+    const failedDepot = returningToDepot(order);
+    const failedReason = failed ? t(`failedDelivery.reason.${failed.reason}`, { defaultValue: failed.reason_label ?? failed.reason }) : '';
+    const depotName = failedDepot?.depot?.name ?? placeLines((payload as Record<string, unknown>).return as Record<string, unknown> | undefined).title ?? '';
+    const failedWaiting = failedAwaiting
+        ? { title: t('failedDelivery.order.waitingTitle'), body: failedAwaiting.reschedule_asked ? t('failedDelivery.order.rescheduleBody', { reason: failedReason }) : t('failedDelivery.order.waitingBody', { reason: failedReason }) }
+        : failedDepot
+          ? { title: t('failedDelivery.order.depotTitle'), body: t('failedDelivery.order.depotBody', { depot: depotName }) }
+          : !finished && failed && triesLater(order)
+            ? { title: t('failedDelivery.order.againTitle', { count: failed.number + 1 }), body: t('failedDelivery.order.againBody', { number: failed.number, reason: failedReason }) }
+            : undefined;
+    const canFail = Boolean(onCantDeliver && started && !finished && !waitingForDispatch && !failedDepot && heading?.type !== 'pickup');
+    const failedActions = failedDepot ? (
+        <Button fullWidth height={48} borderRadius={14} variant="secondary" loading={failDelivery.isSending} onPress={() => void failDelivery.returned(order.id, devicePosition)} testID="order-returned">
+            {t('failedDelivery.order.handedIn', { depot: depotName })}
+        </Button>
+    ) : failedAwaiting && onCantDeliver && !failedAwaiting.reschedule_asked ? (
+        <Button fullWidth height={48} borderRadius={14} variant="secondary" onPress={() => onCantDeliver({ orderId: order.id, waypoint: failedAwaiting.waypoint ?? undefined })} testID="order-failed-thread">
+            {t('failedDelivery.order.openThread')}
+        </Button>
+    ) : canFail && !failedAwaiting ? (
+        <Button fullWidth height={48} borderRadius={14} variant="destructive" onPress={() => onCantDeliver?.({ orderId: order.id, waypoint: heading?.type === 'waypoint' ? heading?.id : undefined })} testID="order-cant-deliver">
+            {t('failedDelivery.order.cantDeliver')}
+        </Button>
+    ) : null;
 
     return (
         <YStack flex={1} backgroundColor="$mapBackground" onLayout={(event) => setLayoutHeight(Math.round(event.nativeEvent.layout.height))} testID="order-detail">
@@ -1012,13 +1137,14 @@ export function OrderDetailScreen({
                                 eyebrow={nowEyebrow}
                                 title={nowTitle}
                                 next={nowNext}
-                                waiting={nowWaiting}
+                                waiting={failedWaiting ?? nowWaiting}
                                 line={nowLine || undefined}
                                 note={nowNote}
                                 // Already at the foot of the screen when there is no step to offer; an order waiting for dispatch has no action there, so the way is offered here.
                                 navigate={primary || waitingForDispatch ? navigate : undefined}
                             >
                                 {otherChoices}
+                                {failedActions}
                                 {flowNotice}
                                 {stepNotice}
                             </NowCard>
@@ -1115,6 +1241,7 @@ export function OrderDetailScreen({
                     </View>
 
                     <View onLayout={placeSection('activity')} style={{ gap: SHEET_GAP }}>
+                        <OrderWorkOrders steps={workOrderSteps} onOpen={onOpenWorkOrder ? (activityCode) => onOpenWorkOrder({ orderId: order.id, activityCode }) : undefined} t={t} />
                         <ActivitySection steps={activitySteps} onSeeAll={openActivity} t={t} />
                     </View>
 
@@ -1147,6 +1274,7 @@ export function OrderDetailScreen({
                     testID="order-actions"
                 >
                     {inspectionNote}
+                    {workOrderNote}
                     {proofWanted && !proofTaken ? <ProofRequiredHint label={t('orderDetail.proofRequired')} testID="proof-required" /> : null}
                     {proofTaken ? <Banner tone="success" message={t('orderDetail.proofCaptured')} testID="proof-captured" /> : null}
                     {blockedOnCash ? <Banner tone="warning" message={t('orderDetail.cod.confirmFirst')} testID="cod-confirm-first" /> : null}

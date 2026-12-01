@@ -35,6 +35,8 @@ export function TodayHome({ navigation }: { navigation: Nav }) {
             onOpenChat={() => navigation.navigate('Inbox')}
             onReportIssue={() => navigation.navigate('Account', { screen: 'IssueCreate', params: {}, initial: false })}
             onLogFuel={() => navigation.navigate('Account', { screen: 'FuelScan', params: {}, initial: false })}
+            onOpenCash={() => navigation.navigate('Account', { screen: 'CashHandIn', params: {}, initial: false })}
+            onOpenNotifications={() => navigation.navigate('Notifications')}
         />
         {handoff.sheet}
         </>

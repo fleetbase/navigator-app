@@ -165,8 +165,8 @@ function buzz(): void {
 export function IncomingOfferHost({ driverId, organizationName }: { driverId?: string; organizationName?: string }) {
     const { t } = useTranslation();
     const { duty } = useDuty();
-    // Offers are only asked for while the driver is online, as on Jobs.
-    const listening = duty !== 'off' && !!driverId;
+    // Offers are only asked for while the driver is online, as on Jobs; on a break they wait until it ends.
+    const listening = duty === 'on' && !!driverId;
     const { offers, reload } = useOffers(listening ? driverId : undefined);
     const { candidate, putAway } = useRaisedOffer(offers, listening);
     const offersScreenOpen = useOffersScreenOpen();

@@ -9,6 +9,7 @@ import InspectionDetailScreen from '../../screens/InspectionDetailScreen';
 import type { InspectionFormRecord, InspectionOrderContext, InspectionSubmissionRecord } from '../../data';
 import { useAssignedVehicle, useFocusCount, type Nav } from '../session';
 import { openPhotoCamera } from '../../screens/camera/session';
+import { recordFailedCheck, workOrderSettingsFor } from '../../data/workOrderSteps';
 
 type InspectionParams = {
     /*
@@ -121,9 +122,32 @@ export function InspectionReview({ route, navigation }: InspectionParams) {
             onBackGestureChange={backGesture(navigation)}
             // Back to the checklist under this screen, with that problem open; it comes back here once saved.
             onEditDefect={(fieldId) => backTo(navigation, 'InspectionChecklist', { ...p, editField: fieldId, editNonce: Date.now() })}
-            onSubmitted={(outcome, _form, unsafe, findings) => {
+            onSubmitted={(outcome, form, unsafe, findings) => {
                 if (outcome.kind === 'failed') return;
                 const submission = outcome.kind === 'sent' ? outcome.submission : outcome.receipt;
+                /*
+                 * A check for an order that found problems is kept for the work
+                 * order a step may raise from it (s202). When the step itself
+                 * raises one on a failed check, the sheet asks what now (s203)
+                 * in place of the result screen.
+                 */
+                if (p.order && findings.problems?.length) {
+                    recordFailedCheck({
+                        orderId: p.order.orderId,
+                        activityCode: p.order.activityCode,
+                        submissionId: outcome.kind === 'sent' ? outcome.submission.id : undefined,
+                        formName: form.name ?? undefined,
+                        vehicleId: p.vehicleId,
+                        vehicleName: p.vehicleName,
+                        vehiclePlate: p.vehiclePlate ?? (sameVehicle ? vehiclePlate : undefined),
+                        unsafe,
+                        items: findings.problems,
+                    });
+                    if (workOrderSettingsFor(p.order.orderId, p.order.activityCode)?.onFailedCheck) {
+                        navigation.navigate('WorkOrderChoice', { orderId: p.order.orderId, activityCode: p.order.activityCode });
+                        return;
+                    }
+                }
                 navigation.navigate('InspectionResult', { submission, vehicleName: p.vehicleName, unsafe, order: p.order, unsafeItems: findings.unsafeItems, photos: findings.photos });
             }}
         />

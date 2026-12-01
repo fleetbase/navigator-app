@@ -78,6 +78,8 @@ export interface InspectionFindings {
     unsafeItems: string[];
     /** How many photos the problems carry. */
     photos: number;
+    /** Every problem found, worst first: what a work order raised from the check is filled in with. */
+    problems?: { label: string; comments?: string; photos: number; severity?: string }[];
 }
 
 export interface InspectionReviewScreenProps {
@@ -250,6 +252,7 @@ export function InspectionReviewScreen({ formId, vehicleId, vehicleName, vehicle
         const findings: InspectionFindings = {
             unsafeItems: defects.filter(({ item, answer }) => unsafeOnFail(item, answer)).map(({ item }) => item.label),
             photos: defects.reduce((n, { answer }) => n + (answer?.photos.length ?? 0), 0),
+            problems: defects.map(({ item, answer }) => ({ label: item.label, comments: answer?.comments, photos: answer?.photos.length ?? 0, severity: answer?.severity })),
         };
         const signedAt = now().toISOString();
         const outcome = await submit(form, { ...draft, odometer, certified: true }, {

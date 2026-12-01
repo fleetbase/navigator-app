@@ -164,7 +164,7 @@ export function StatRow({ stats, size, testID }: { stats: Stat[]; size?: number;
  * it is a solid surface with a soft shadow, because a translucent white chip
  * over a pale map has no edge.
  */
-function useChipSkin(dark?: boolean) {
+export function useChipSkin(dark?: boolean) {
     const theme = useTheme();
     const page = theme.background?.val as string;
     return dark
@@ -479,12 +479,24 @@ export function WaypointRow({ waypoint, time, first, onPress }: { waypoint: Home
 }
 
 /** A row of the end-of-day list: a shaped mark, what it is about, and a figure. */
-export function SummaryRow({ kind, title, body, value, first, testID }: { kind: 'ok' | 'attention'; title: string; body?: string; value?: string; first?: boolean; testID?: string }) {
+export function SummaryRow({ kind, title, body, value, first, onPress, testID }: { kind: 'ok' | 'attention'; title: string; body?: string; value?: string; first?: boolean; onPress?: () => void; testID?: string }) {
     const theme = useTheme();
     const ok = kind === 'ok';
     const stroke = (ok ? theme.successText?.val : theme.warningText?.val) as string;
     return (
-        <XStack alignItems="center" gap={space[3]} minHeight={60} paddingVertical={space[2]} paddingHorizontal={14} borderTopWidth={first ? 0 : 1} borderTopColor="$border" testID={testID}>
+        <XStack
+            alignItems="center"
+            gap={space[3]}
+            minHeight={60}
+            paddingVertical={space[2]}
+            paddingHorizontal={14}
+            borderTopWidth={first ? 0 : 1}
+            borderTopColor="$border"
+            onPress={onPress}
+            pressStyle={onPress ? { backgroundColor: '$surfaceRaised' } : undefined}
+            accessibilityRole={onPress ? 'button' : undefined}
+            testID={testID}
+        >
             {/* A disc with a tick, or a rounded square with a bang: the shape differs as well as the colour. */}
             <YStack width={28} height={28} borderRadius={ok ? 14 : 8} borderWidth={1} borderColor={ok ? '$successBorder' : '$warningBorder'} backgroundColor={ok ? '$successFill' : '$warningFill'} alignItems="center" justifyContent="center">
                 <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">

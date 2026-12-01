@@ -42,6 +42,10 @@ import { ACTION_RADIUS, BigButton } from '../onboarding/AuthScaffold';
 import { Button } from '../ui/Button';
 import { Avatar, Card, Chevron, Icon, MenuRow, Plate, SectionLabel, SmallButton, type IconName } from './me/parts';
 import { isOpenIssue } from './me/issueTaxonomy';
+import { useNotificationsUnread } from '../data/notifications';
+import { useMoneyMenu } from '../data/money';
+import { formatMoney } from '../format';
+import { useNavigatorSettings } from '../data/useNavigatorSettings';
 
 export interface AccountLink {
     route: string;
@@ -63,9 +67,17 @@ const LINKS: AccountLink[] = [
     { route: 'MyVehicle', labelKey: 'account.myVehicle', icon: 'vehicle' },
     { route: 'FuelLog', labelKey: 'account.fuelLog', icon: 'fuel' },
     { route: 'Issues', labelKey: 'me.issues', icon: 'issue' },
+    // Shown only when the organisation shows drivers their shifts, and holds them to hours rules (shifts ideas B and C).
+    { route: 'MyShifts', labelKey: 'shifts.mine.row', icon: 'calendar' },
+    { route: 'Hours', labelKey: 'shifts.hours.row', icon: 'clock' },
+    // Everything dispatch and the system sent except chat, filed by order and issue (notifications idea C).
+    { route: 'Activity', labelKey: 'notifications.activity.row', icon: 'bell' },
     { route: 'Inspection', labelKey: 'me.inspection', icon: 'check' },
     { route: 'SyncQueue', labelKey: 'me.waitingToSend', icon: 'sync' },
     { route: 'Earnings', labelKey: 'account.earnings', blockedKey: 'account.notEnabled', feature: 'earnings', icon: 'wallet' },
+    // Cash on delivery to hand in at the depot, and the receipts (round 3, MoneyA): shown only when there is some.
+    { route: 'CashHandIn', labelKey: 'money.me.cashToHandIn', icon: 'cash' },
+    { route: 'CashHandIns', labelKey: 'money.me.handIns', icon: 'receipt' },
     // Shown only when the organisation asks its drivers for documents.
     { route: 'Documents', labelKey: 'account.documents', icon: 'shield' },
     { route: 'Permissions', labelKey: 'me.permissions', icon: 'pin' },
@@ -139,8 +151,12 @@ export function AccountScreen({
     const { organizations } = useDriverOrganizations(driverId, reloadToken);
     const { issues } = useIssues(driverId, reloadToken);
     const openIssues = (issues ?? []).filter(isOpenIssue).length;
+    const unreadNotifications = useNotificationsUnread();
+    const { shifts: showsShifts, hoursRules } = useNavigatorSettings();
     // What the organisation asks for and where the driver's copies stand. Empty when it asks for nothing.
     const { summary: documents } = useDriverDocuments(driverId, reloadToken);
+    // Cash to hand in, hand-in receipts, and this week's pay when the organisation shows it.
+    const moneyMenu = useMoneyMenu(driverId, reloadToken, Boolean(features?.earnings));
 
     if (isLoading) {
         return (
@@ -173,6 +189,9 @@ export function AccountScreen({
     const valueFor = (route: string): { value?: string; tone?: 'warning' | 'danger' } => {
         if (route === 'SyncQueue') return waiting > 0 ? { value: t('me.waitingCount', { count: waiting }), tone: failedCount > 0 ? 'danger' : 'warning' } : { value: t('me.allSent') };
         if (route === 'Issues' && openIssues > 0) return { value: t('me.openCount', { count: openIssues }), tone: 'warning' };
+        if (route === 'Activity' && unreadNotifications > 0) return { value: t('notifications.activity.new', { count: unreadNotifications }) };
+        if (route === 'CashHandIn' && moneyMenu.cashHeld) return { value: formatMoney(moneyMenu.cashHeld.amount, moneyMenu.cashHeld.currency ?? undefined), tone: 'warning' };
+        if (route === 'Earnings' && moneyMenu.weekPay) return { value: t('money.me.thisWeek', { amount: formatMoney(moneyMenu.weekPay.amount, moneyMenu.weekPay.currency ?? undefined) }) };
         if (route === 'Documents' && documents) {
             if (documents.state === 'approved') return { value: t('documents.row.approved') };
             if (documents.state === 'in_review') return { value: t('documents.row.inReview'), tone: 'warning' };
@@ -183,7 +202,9 @@ export function AccountScreen({
 
     const rows = MENU.filter((link) => !NOT_ROWS.has(link.route))
         .filter((link) => !link.blockedKey || (link.feature && features?.[link.feature]))
-        .filter((link) => link.route !== 'Documents' || documentsAsked);
+        .filter((link) => link.route !== 'Documents' || documentsAsked)
+        .filter((link) => (link.route !== 'CashHandIn' || Boolean(moneyMenu.cashHeld) || moneyMenu.waiting) && (link.route !== 'CashHandIns' || moneyMenu.hasHandIns))
+        .filter((link) => (link.route !== 'MyShifts' || showsShifts) && (link.route !== 'Hours' || !!hoursRules));
 
     return (
         <>

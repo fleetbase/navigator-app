@@ -4,11 +4,11 @@
  * Replaces the v2 binary online `Switch`, which conflated "reachable by
  * dispatch" with "working". The design's pill has three states.
  *
- * Only two of them have backing today: `POST drivers/{id}/toggle-online` covers
- * off↔on. Break requires the shift endpoints promoted in Phase 4a
- * (`POST /v1/drivers/{id}/shift/start|end|break`), so `breakSupported` is false
- * until then and the UI disables the option rather than faking it — the design's
- * rule is that config-driven surfaces degrade honestly.
+ * `POST drivers/{id}/toggle-online` covers off↔on. A break (on↔break) is the
+ * driver staying online while new work waits: `POST drivers/{id}/break/start|end`,
+ * held on the phone first (data/breakStore) so it runs with no signal. It is
+ * offered only when the organisation lets drivers take breaks from the app
+ * (`driver_breaks` in the Navigator settings); see shell/BreakDuty.
  */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
@@ -18,7 +18,7 @@ export interface DutyContextValue {
     duty: DutyState;
     /** True while a transition is in flight. */
     isChanging: boolean;
-    /** False until the Phase 4a shift endpoints land. */
+    /** Whether the organisation lets drivers take a break from the app. */
     breakSupported: boolean;
     setDuty: (next: DutyState) => Promise<void>;
     error: Error | null;
@@ -32,19 +32,24 @@ export interface DutyProviderProps {
     isOnline?: boolean;
     /** Wraps AuthContext.toggleOnline. Injected so the shell stays testable. */
     onToggleOnline?: (online: boolean) => Promise<unknown>;
-    /** Flip on once the shift endpoints exist. */
+    /** Whether a break can be taken (shell/BreakDuty reads it from the organisation's settings). */
     breakSupported?: boolean;
+    /** A break is running (held on the phone). */
+    onBreak?: boolean;
+    /** Start and end a break; supplied with `breakSupported`. */
+    onStartBreak?: () => Promise<unknown>;
+    onEndBreak?: () => Promise<unknown>;
 }
 
-export function DutyProvider({ children, isOnline = false, onToggleOnline, breakSupported = false }: DutyProviderProps) {
-    const [duty, setLocalDuty] = useState<DutyState>(isOnline ? 'on' : 'off');
+export function DutyProvider({ children, isOnline = false, onToggleOnline, breakSupported = false, onBreak = false, onStartBreak, onEndBreak }: DutyProviderProps) {
+    const [duty, setLocalDuty] = useState<DutyState>(isOnline ? (onBreak ? 'break' : 'on') : 'off');
     const [isChanging, setIsChanging] = useState(false);
     const [error, setError] = useState<Error | null>(null);
 
     // The provider mounts before sign-in, so the driver's status arrives as a change.
     useEffect(() => {
-        setLocalDuty((current) => (current === 'break' ? current : isOnline ? 'on' : 'off'));
-    }, [isOnline]);
+        setLocalDuty(isOnline ? (onBreak ? 'break' : 'on') : 'off');
+    }, [isOnline, onBreak]);
 
     const setDuty = useCallback(
         async (next: DutyState) => {
@@ -61,8 +66,14 @@ export function DutyProvider({ children, isOnline = false, onToggleOnline, break
             setLocalDuty(next);
 
             try {
-                if (next !== 'break' && onToggleOnline) {
-                    await onToggleOnline(next === 'on');
+                if (next === 'break') {
+                    // A break is taken while online; offline, going on a break goes online first.
+                    if (previous === 'off' && onToggleOnline) await onToggleOnline(true);
+                    await onStartBreak?.();
+                } else {
+                    // Back to work, or off duty: the break ends first.
+                    if (previous === 'break') await onEndBreak?.();
+                    if (onToggleOnline && !(previous === 'break' && next === 'on')) await onToggleOnline(next === 'on');
                 }
             } catch (err) {
                 setLocalDuty(previous);
@@ -71,7 +82,7 @@ export function DutyProvider({ children, isOnline = false, onToggleOnline, break
                 setIsChanging(false);
             }
         },
-        [duty, breakSupported, onToggleOnline]
+        [duty, breakSupported, onToggleOnline, onStartBreak, onEndBreak]
     );
 
     const value = useMemo<DutyContextValue>(

@@ -9,6 +9,8 @@ class AppDelegate: RCTAppDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        // Keeps notification actions answered during a background launch until JavaScript can take them.
+        NavigatorNotificationActionBuffer.start()
          // Initialize ReactNativeNotifications
         RNNotifications.startMonitorNotifications()
 

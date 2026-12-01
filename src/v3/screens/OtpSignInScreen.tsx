@@ -12,7 +12,7 @@
  * meaningless without the first and a driver who mistyped their number needs to
  * get back without losing their place.
  */
-import { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { YStack } from 'tamagui';
 import { Body, Caption } from '../ui/Text';
 import { PhoneField } from '../ui/PhoneField';
@@ -32,7 +32,16 @@ export function OtpSignInScreen({
     onUsePassword,
     onBack,
     organizationName,
+    above,
+    title,
+    initialPhone,
 }: {
+    /** Shown above the title: what a link opened while signed out was about (s192). */
+    above?: React.ReactNode;
+    /** "Sign in to continue", when the driver is on their way somewhere. */
+    title?: string;
+    /** The number of the driver who was signed out (s191), so signing in again is one tap. */
+    initialPhone?: string;
     /** Hands the signed-in driver up; the host app owns the session. */
     onVerified?: (driver: unknown) => void;
     onUsePassword?: () => void;
@@ -44,7 +53,7 @@ export function OtpSignInScreen({
     const { isOnline } = useSync();
     const { requestCode, verifyCode, isRequesting, isVerifying } = useOtpSignIn();
 
-    const [phone, setPhone] = useState('');
+    const [phone, setPhone] = useState(initialPhone ?? '');
     const [code, setCode] = useState('');
     const [channel, setChannel] = useState<OtpChannel | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -115,7 +124,8 @@ export function OtpSignInScreen({
                     </>
                 }
             >
-                <StepTitle title={t('otp.title')} body={organizationName && organizationName !== 'Navigator' ? t('otp.introWithOrg', { organization: organizationName }) : t('otp.intro')} />
+                {above}
+                <StepTitle title={title ?? t('otp.title')} body={organizationName && organizationName !== 'Navigator' ? t('otp.introWithOrg', { organization: organizationName }) : t('otp.intro')} />
                 {!isOnline ? <Banner tone="warning" message={t('otp.offlineNotice')} testID="otp-offline" /> : null}
                 <YStack gap={space[3]}>
                     <PhoneField

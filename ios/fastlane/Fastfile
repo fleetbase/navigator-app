@@ -14,6 +14,15 @@ def bundle_ids_from_env
   (ENV["APP_IDENTIFIER"] || ",").split(",").map(&:strip).reject(&:empty?)
 end
 
+# The Live Activity widget extension is signed as "<app id>.LiveActivity" and needs its own profile.
+def live_activity_bundle_id
+  "#{ENV["APP_IDENTIFIER"]}.LiveActivity"
+end
+
+def signing_bundle_ids
+  (bundle_ids_from_env + [live_activity_bundle_id]).uniq
+end
+
 def match_readonly?
   (ENV["MATCH_READONLY"] || "true").downcase == "true"
 end
@@ -78,7 +87,7 @@ def install_signing_assets_with_match_s3(api_key:)
     keychain_name: "ci-signing",
     keychain_password: "ci-signing-pass",
     team_id: ENV["DEVELOPMENT_TEAM_ID"],
-    app_identifier: bundle_ids_from_env,
+    app_identifier: signing_bundle_ids,
     # Ensure certificates are installed and trusted
     force_for_new_certificates: true,
     force_for_new_devices: true
@@ -135,7 +144,8 @@ def build_with_gym
       method: "app-store",
       teamID: ENV["DEVELOPMENT_TEAM_ID"],
       provisioningProfiles: {
-        ENV["APP_IDENTIFIER"] => profile_name
+        ENV["APP_IDENTIFIER"] => profile_name,
+        live_activity_bundle_id => "match AppStore #{live_activity_bundle_id}"
       },
       signingStyle: "manual",
       uploadBitcode: false,

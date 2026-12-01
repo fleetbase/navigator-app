@@ -18,6 +18,9 @@ const account = () => import('../../navigation/routes/account');
 const reports = () => import('../../navigation/routes/reports');
 const vehicle = () => import('../../navigation/routes/vehicle');
 const inspections = () => import('../../navigation/routes/inspections');
+const moneyRoutes = () => import('../../navigation/routes/money');
+const workOrders = () => import('../../navigation/routes/workOrders');
+const shifts = () => import('../../navigation/routes/shifts');
 
 /**
  * The default implementation of every overridable screen. Navigators never import
@@ -41,6 +44,9 @@ export const defaultScreens: ScreenRegistryDefinition = {
     'order.timeline': { load: pick(orders, 'OrderTimeline') },
     'order.proof': { load: pick(orders, 'ProofCapture') },
     'order.destination': { load: pick(orders, 'Destination') },
+    'order.workOrderStep': { load: pick(workOrders, 'WorkOrderStep') },
+    'order.workOrderChoice': { load: pick(workOrders, 'WorkOrderChoice') },
+    'order.workOrder': { load: pick(workOrders, 'WorkOrder') },
     'offers.list': { load: pick(orders, 'Offers') },
 
     'inbox.list': { load: pick(inbox, 'InboxHome') },
@@ -55,6 +61,11 @@ export const defaultScreens: ScreenRegistryDefinition = {
     'account.syncQueue': { load: pick(account, 'SyncQueue') },
     'account.documents': { load: pick(account, 'Documents') },
     'account.earnings': { load: pick(account, 'Earnings') },
+    'money.handIn': { load: pick(moneyRoutes, 'CashHandIn') },
+    'money.handIns': { load: pick(moneyRoutes, 'CashHandIns') },
+    'money.receipt': { load: pick(moneyRoutes, 'CashReceipt') },
+    'money.payouts': { load: pick(moneyRoutes, 'Payouts') },
+    'money.collect': { load: pick(moneyRoutes, 'CashCollect') },
 
     'fuel.log': { load: pick(reports, 'FuelLog') },
     'fuel.report': { load: pick(reports, 'FuelReport') },
@@ -77,9 +88,13 @@ export const defaultScreens: ScreenRegistryDefinition = {
     'inspection.review': { load: pick(inspections, 'InspectionReview') },
     'inspection.result': { load: pick(inspections, 'InspectionResult') },
     'inspection.detail': { load: pick(inspections, 'InspectionDetail') },
+
+    'shifts.mine': { load: pick(shifts, 'MyShifts') },
+    'shifts.hours': { load: pick(shifts, 'Hours') },
+    'shifts.break': { load: pick(shifts, 'OnBreak') },
 };
 
 /** The route modules behind the defaults, for the navigation boundary test. */
-export const DEFAULT_SCREEN_MODULES = ['today', 'route', 'orders', 'inbox', 'account', 'reports', 'vehicle', 'inspections'].map(
+export const DEFAULT_SCREEN_MODULES = ['today', 'route', 'orders', 'inbox', 'account', 'reports', 'vehicle', 'inspections', 'workOrders', 'shifts'].map(
     (name) => `navigation/routes/${name}`
 );

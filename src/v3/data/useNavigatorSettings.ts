@@ -24,9 +24,32 @@ export interface NavigatorSettings {
     allowDriverCloseIssues: boolean;
     /** Whether a driver may reopen an issue they reported that was resolved or closed. */
     allowDriverReopenIssues: boolean;
+    /** What a driver who cannot deliver is asked for, and may do with the parcel. */
+    failedDelivery: FailedDeliverySettings;
+    /** Shifts: whether the driver sees their shifts and can send when they can work. Off until the server says. */
+    shifts: boolean;
+    /** Whether the driver can take a break from the app. Off until the server says. */
+    breaks: boolean;
+    /** The drivers' hours rules counted against (`eu`, `us_fmcsa`), or null for none. */
+    hoursRules: string | null;
+    /** Whether the driver sees their pay (Me › Earnings). Off until the server says: salaried drivers see no pay. */
+    showDriverPay?: boolean;
 }
 
-export const DEFAULT_NAVIGATOR_SETTINGS: NavigatorSettings = { showServiceRate: true, allowDriverDispatch: false, allowDriverCloseIssues: false, allowDriverReopenIssues: true };
+export interface FailedDeliverySettings {
+    /** Dispatch decides what happens to the parcel; the driver gives the reason and proof, then waits. */
+    dispatchDecides: boolean;
+    /** Minutes dispatch has before the waypoint falls back to "try again later". */
+    decideMinutes: number;
+    /** The driver calls the customer from the app before leaving (not when the place is unsafe). */
+    callFirst: boolean;
+    allowNeighbour: boolean;
+    allowSafePlace: boolean;
+}
+
+const DEFAULT_FAILED_DELIVERY: FailedDeliverySettings = { dispatchDecides: false, decideMinutes: 5, callFirst: false, allowNeighbour: true, allowSafePlace: true };
+
+export const DEFAULT_NAVIGATOR_SETTINGS: NavigatorSettings = { showServiceRate: true, allowDriverDispatch: false, allowDriverCloseIssues: false, allowDriverReopenIssues: true, failedDelivery: DEFAULT_FAILED_DELIVERY, shifts: false, breaks: false, hoursRules: null };
 
 /** How long an answer is used before a newly opened screen asks again. */
 const FRESH_MS = 30_000;
@@ -48,7 +71,7 @@ export function useNavigatorSettings(organizationId?: string): NavigatorSettings
         adapter
             .get('navigator/settings')
             .then((raw) => {
-                const body = ((raw as { data?: unknown })?.data ?? raw) as { show_service_rate?: unknown; distance_unit?: unknown; allow_driver_dispatch?: unknown; allow_driver_close_issues?: unknown; allow_driver_reopen_issues?: unknown };
+                const body = ((raw as { data?: unknown })?.data ?? raw) as { show_service_rate?: unknown; distance_unit?: unknown; allow_driver_dispatch?: unknown; allow_driver_close_issues?: unknown; allow_driver_reopen_issues?: unknown; failed_delivery?: Record<string, unknown> };
                 const next: NavigatorSettings = {
                     showServiceRate: body?.show_service_rate !== false,
                     distanceUnit: body?.distance_unit === 'mi' ? 'imperial' : body?.distance_unit === 'km' ? 'metric' : undefined,
@@ -57,6 +80,13 @@ export function useNavigatorSettings(organizationId?: string): NavigatorSettings
                     // As the server defaults: closing only when turned on, reopening unless turned off.
                     allowDriverCloseIssues: body?.allow_driver_close_issues === true,
                     allowDriverReopenIssues: body?.allow_driver_reopen_issues !== false,
+                    failedDelivery: failedDeliveryOf(body?.failed_delivery),
+                    // Shifts, breaks and hours only when the server says so: an older server has none of their routes.
+                    shifts: (body as Record<string, unknown>)?.driver_shifts === true,
+                    breaks: (body as Record<string, unknown>)?.driver_breaks === true,
+                    hoursRules: typeof (body as Record<string, unknown>)?.hours_rules === 'string' ? ((body as Record<string, unknown>).hours_rules as string) : null,
+                    // Pay only when the organisation says drivers see it.
+                    showDriverPay: (body as Record<string, unknown>)?.show_driver_pay === true,
                 };
                 cached = { key, settings: next, at: Date.now() };
                 if (live) setSettings(next);
@@ -70,6 +100,19 @@ export function useNavigatorSettings(organizationId?: string): NavigatorSettings
     }, [adapter, key]);
 
     return settings;
+}
+
+/** The failed delivery rules as the server sends them; an older server's absence is the defaults. */
+function failedDeliveryOf(raw?: Record<string, unknown>): FailedDeliverySettings {
+    if (!raw || typeof raw !== 'object') return DEFAULT_FAILED_DELIVERY;
+    const minutes = Number(raw.decide_minutes);
+    return {
+        dispatchDecides: raw.dispatch_decides === true,
+        decideMinutes: Number.isFinite(minutes) && minutes > 0 ? minutes : DEFAULT_FAILED_DELIVERY.decideMinutes,
+        callFirst: raw.call_first === true,
+        allowNeighbour: raw.allow_neighbour !== false,
+        allowSafePlace: raw.allow_safe_place !== false,
+    };
 }
 
 export default useNavigatorSettings;

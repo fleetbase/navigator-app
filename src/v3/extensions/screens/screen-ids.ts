@@ -25,6 +25,10 @@ export const SCREEN_IDS = [
     'order.timeline',
     'order.proof',
     'order.destination',
+    // The work order an order's step raises (design s202–s204)
+    'order.workOrderStep',
+    'order.workOrderChoice',
+    'order.workOrder',
     'offers.list',
     // Inbox
     'inbox.list',
@@ -39,6 +43,12 @@ export const SCREEN_IDS = [
     'account.syncQueue',
     'account.documents',
     'account.earnings',
+    // Money: cash hand-over at the depot, receipts, payouts, the cash calculator
+    'money.handIn',
+    'money.handIns',
+    'money.receipt',
+    'money.payouts',
+    'money.collect',
     // Reports
     'fuel.log',
     'fuel.report',
@@ -61,6 +71,10 @@ export const SCREEN_IDS = [
     'inspection.review',
     'inspection.result',
     'inspection.detail',
+    // Shifts, hours and breaks
+    'shifts.mine',
+    'shifts.hours',
+    'shifts.break',
 ] as const;
 
 export type ScreenId = (typeof SCREEN_IDS)[number];

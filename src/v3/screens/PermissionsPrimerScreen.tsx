@@ -30,6 +30,7 @@ import {
     type PermissionState,
 } from '../permissions/permissions';
 import { useScreenStyle } from '../ui/useScreenStyle';
+import { PhoneCheckList } from '../health/PhoneCheckList';
 
 type States = Partial<Record<PermissionKey, PermissionState>>;
 
@@ -155,6 +156,9 @@ export function PermissionsPrimerScreen({
             ) : (
                 <Caption testID="permissions-outstanding">{t('permissions.outstanding')}</Caption>
             )}
+
+            {/* The phone check (s187): what else on this phone stops or slows live tracking, with Fix. */}
+            <PhoneCheckList />
 
             <XStack gap={space[2]}>
                 <Button flex={1} variant="ghost" onPress={onDone} testID="permissions-skip">

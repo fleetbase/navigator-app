@@ -26,4 +26,16 @@ const config = {
     },
 };
 
-module.exports = wrapWithReanimatedMetroConfig(mergeConfig(defaultConfig, config));
+/*
+ * Sentry stamps a Debug ID into the bundle and its source map so a release
+ * build's uploaded map matches its crashes. It sends nothing itself; crash
+ * reporting stays off unless the build has a SENTRY_DSN (src/v3/crash).
+ * The web replay and feedback widgets are left out of the bundle.
+ */
+const { withSentryConfig } = require('@sentry/react-native/metro');
+
+module.exports = withSentryConfig(wrapWithReanimatedMetroConfig(mergeConfig(defaultConfig, config)), {
+    annotateReactComponents: false,
+    includeWebReplay: false,
+    includeWebFeedback: false,
+});

@@ -33,6 +33,8 @@ export function StopDetail({ route, navigation }: StopParams) {
             onNavigate={(destination) => navigation.navigate('NavigationHandoff', { destination })}
             onOpenOrder={openOrderFrom(navigation)}
             onComplete={(manifestId, stopId) => navigation.navigate('StopExecution', { manifestId, stopId })}
+            // Can't deliver lives in the Jobs stack (routes/failedDelivery), whichever stack the stop is in.
+            onCantDeliver={(orderId, waypoint) => navigation.navigate('Orders', { screen: 'FailedDelivery', params: { orderId, waypoint }, initial: false })}
         />
     );
 }

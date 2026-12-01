@@ -47,7 +47,7 @@ export interface FleetbaseProviderProps {
     driverId?: string;
     /** The organisation the driver is working in. Scopes the response cache with the host and the driver. */
     organizationId?: string;
-    onUnauthorized?: () => void;
+    onUnauthorized?: (reason?: string) => void;
     queue?: MutationQueue;
     /** Flush the queue when connectivity returns. */
     isConnected?: boolean;
@@ -106,7 +106,7 @@ export function FleetbaseProvider({
             platformToken,
             userToken,
             queue,
-            onUnauthorized: () => unauthorizedRef.current?.(),
+            onUnauthorized: (reason?: string) => unauthorizedRef.current?.(reason),
             describe: describeMutation,
         });
 

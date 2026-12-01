@@ -6,7 +6,7 @@
  * to act on behalf of — so offline is a blocking state here, unlike everywhere
  * else in the app.
  */
-import { useCallback, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 import { Body, Caption } from '../ui/Text';
 import { Field } from '../ui/Field';
@@ -35,9 +35,11 @@ export interface SignInScreenProps {
     onChangeServer?: () => void;
     /** Shown once, after a password reset brought the driver back here. */
     notice?: string;
+    /** Shown above the title: what a link opened while signed out was about (s192). */
+    above?: React.ReactNode;
 }
 
-function SignInScreenBase({ onSignIn, methods = [], onSelectMethod, onForgotPassword, onBack, host, onChangeServer, notice }: SignInScreenProps) {
+function SignInScreenBase({ onSignIn, methods = [], onSelectMethod, onForgotPassword, onBack, host, onChangeServer, notice, above }: SignInScreenProps) {
     const { t } = useTranslation();
     const { isOnline } = useSync();
 
@@ -93,6 +95,7 @@ function SignInScreenBase({ onSignIn, methods = [], onSelectMethod, onForgotPass
                 </>
             }
         >
+            {above}
             <StepTitle title={t('signIn.emailTitle')} body={t('signIn.emailIntro')} />
 
             {notice ? <Banner tone="success" message={notice} testID="sign-in-notice" /> : null}

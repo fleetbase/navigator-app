@@ -20,9 +20,12 @@
  *   issue_updated         { type, id: issue_xxx, change, status, group } — an issue the driver reported
  *   driver_message        { type, id: driver, sent_by } — title and body are dispatch's message
  *   driver_document_reviewed { type, id: driver, document, decision, released }
+ *   cash_handover_confirmed  { type, id: cash hand-over, status }
  *   waypoint_completed    { type, id: waypoint_xxx, order?: order_xxx } — a stop of an order
- *   driver_shift_changed  { type, id: schedule item, start_at, end_at }
+ *   driver_shift_changed  { type, id: schedule item, start_at, end_at, status, is_new }
+ *   driver_shift_alert    { type, id: driver, kind: break_due | limit_reached | shift_starting, minutes?, limit?, shift? }
  *   order_dispatch_failed { type, id: order_xxx }
+ *   work_order_updated    { type, id: work_order_xxx, order: order_xxx, activity, status } — a work order raised at an order's step
  *
  * FCM delivers data values as strings, so `changes` may arrive JSON-encoded.
  */
@@ -30,7 +33,14 @@ import { createContext, useContext } from 'react';
 import type { RealtimeEvent, RealtimeEventKind } from './events';
 import { orderStore } from '../data/orderStore';
 
-export type PushAction = 'received' | 'opened';
+/** `action`: a button on the notification was answered (see live/pushActions); the third argument says which. */
+export type PushAction = 'received' | 'opened' | 'action';
+
+/** The button answered, and the text typed for a reply. */
+export interface PushActionResponse {
+    identifier?: string;
+    text?: string;
+}
 
 export interface PushNotificationLike {
     payload?: Record<string, unknown> | null;
@@ -39,7 +49,8 @@ export interface PushNotificationLike {
     [key: string]: unknown;
 }
 
-export type PushListener = (notification: PushNotificationLike, action: PushAction) => void;
+/** For an `action`, a returned promise is waited on before iOS is told the answer is dealt with. */
+export type PushListener = (notification: PushNotificationLike, action: PushAction, response?: PushActionResponse) => void | Promise<unknown>;
 /** Registers a listener; returns its removal. */
 export type PushSubscribe = (listener: PushListener) => () => void;
 
@@ -58,6 +69,10 @@ export interface ParsedPush {
     title?: string;
     /** `driver_message`: who sent it, when the server says. */
     sentBy?: string;
+    /** `driver_shift_changed`: the shift (schedule item) it is about. */
+    shiftId?: string;
+    /** `cash_handover_confirmed`: the cash hand-over's public id. */
+    handoverId?: string;
 }
 
 function str(value: unknown): string | undefined {
@@ -88,12 +103,16 @@ export function parsePush(notification?: PushNotificationLike | null): ParsedPus
     const isIssue = type === 'issue_updated';
     // A completed stop names the waypoint; its order comes with it (`order`) or from the orders the app holds.
     const waypointOrder = type === 'waypoint_completed' ? (str(data.order) ?? str(data.order_id) ?? orderOfWaypoint(id)) : undefined;
+    // A work order raised at a step of an order moved: it names the order, which is asked for again (and opened when tapped).
+    const workOrderOrder = type === 'work_order_updated' ? str(data.order) : undefined;
     return {
         type,
         issueId: isIssue ? (str(data.issue) ?? id) : undefined,
         title: str(payload.title) ?? str(notification?.title),
         sentBy: type === 'driver_message' ? str(data.sent_by) : undefined,
-        orderId: waypointOrder ?? (!isChat && !isIssue && id && id.startsWith('order_') ? id : undefined),
+        shiftId: type === 'driver_shift_changed' ? id : undefined,
+        handoverId: type === 'cash_handover_confirmed' ? id : undefined,
+        orderId: waypointOrder ?? workOrderOrder ?? (!isChat && !isIssue && id && id.startsWith('order_') ? id : undefined),
         channelId: isChat ? (str(data.channel) ?? str(payload.channel)) : undefined,
         summary: str(payload.body) ?? str(notification?.body) ?? str(data.summary),
         changes: listOf(data.changes),
@@ -137,6 +156,10 @@ function kindOf(push: ParsedPush): RealtimeEventKind | undefined {
             return 'driver.message';
         case 'driver_document_reviewed':
             return 'driver.document_reviewed';
+        case 'driver_shift_changed':
+            return 'driver.shift_changed';
+        case 'driver_shift_alert':
+            return 'driver.shift_alert';
         // A stop of one of the driver's orders was completed; the order is asked for again.
         case 'waypoint_completed':
             return push.orderId ? 'order.updated' : undefined;
@@ -170,8 +193,12 @@ export type PushDestination =
     /** Dispatch's message, shown whole in a sheet (there is no notifications list yet). */
     | { kind: 'message'; title?: string; body?: string; sentBy?: string }
     | { kind: 'documents' }
-    /** The home tab; a shift change opens it until there is a schedule screen. */
-    | { kind: 'home' };
+    /** The receipt of a cash hand-over the depot confirmed (or questioned). */
+    | { kind: 'cashReceipt'; handoverId?: string }
+    /** The home tab: an hours warning, a shift starting. */
+    | { kind: 'home' }
+    /** My shifts, on the shift dispatch changed. */
+    | { kind: 'shifts'; shiftId?: string };
 
 export function destinationOf(push: ParsedPush): PushDestination | undefined {
     if (push.type === 'chat_message_received') return push.channelId ? { kind: 'conversation', channelId: push.channelId } : undefined;
@@ -179,7 +206,11 @@ export function destinationOf(push: ParsedPush): PushDestination | undefined {
     if (push.type === 'issue_updated') return push.issueId ? { kind: 'issue', issueId: push.issueId, title: push.title, body: push.summary } : undefined;
     if (push.type === 'driver_message') return push.summary || push.title ? { kind: 'message', title: push.title, body: push.summary, sentBy: push.sentBy } : undefined;
     if (push.type === 'driver_document_reviewed') return { kind: 'documents' };
-    if (push.type === 'driver_shift_changed') return { kind: 'home' };
+    // The depot confirmed cash handed over for the console: its receipt, under Me.
+    if (push.type === 'cash_handover_confirmed') return { kind: 'cashReceipt', handoverId: push.handoverId };
+    // A shift dispatch changed opens My shifts on it; an hours warning or a shift starting, Home.
+    if (push.type === 'driver_shift_changed') return { kind: 'shifts', shiftId: push.shiftId };
+    if (push.type === 'driver_shift_alert') return { kind: 'home' };
     // A completed stop opens its order; when the order cannot be told, the list.
     if (push.type === 'waypoint_completed') return push.orderId ? { kind: 'order', orderId: push.orderId } : { kind: 'orders' };
     // The order is no longer theirs to open; the list says why.

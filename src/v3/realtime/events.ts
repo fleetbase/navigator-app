@@ -41,7 +41,13 @@ export type RealtimeEventKind =
     /** A message from dispatch to this driver (DriverMessage): title and body, no order. */
     | 'driver.message'
     /** One of the driver's documents was approved or sent back (DriverDocumentReviewed). */
-    | 'driver.document_reviewed';
+    | 'driver.document_reviewed'
+    /** A row was added to the driver's notifications (FleetOps DriverInbox); carries the new unread count. */
+    | 'driver.notification'
+    /** A shift of the driver's was added, moved or cancelled (DriverShiftChanged). */
+    | 'driver.shift_changed'
+    /** A break is due, a drivers' hours limit is reached, or a shift is starting (DriverShiftAlert). */
+    | 'driver.shift_alert';
 
 /** Raw shape SocketCluster delivers: `{ event, data }` in FleetOps' emitters. */
 export interface RawSocketEvent {
@@ -126,6 +132,12 @@ const KINDS: Record<string, RealtimeEventKind> = {
     // The IssueUpdated notification, broadcast on the driver's channel.
     'issue.updated': 'issue.updated',
     IssueUpdated: 'issue.updated',
+    // The customer opened the order's tracking page (share tracking, s197): Home's "watching" line asks again.
+    'order.tracking_opened': 'order.updated',
+    OrderTrackingOpened: 'order.updated',
+    // A work order raised at a step of the driver's order moved (WorkOrderUpdated): the order and its work order ask again.
+    'work_order.updated': 'order.updated',
+    WorkOrderUpdated: 'order.updated',
     /*
      * Driver notifications broadcast on the driver's channel (FleetOps
      * Notifications/DriverMessage and DriverDocumentReviewed, both toBroadcast):
@@ -135,6 +147,13 @@ const KINDS: Record<string, RealtimeEventKind> = {
     DriverMessage: 'driver.message',
     'driver.document_reviewed': 'driver.document_reviewed',
     DriverDocumentReviewed: 'driver.document_reviewed',
+    // The driver's notification list grew: `{ event, data: { id: driver, notification, kind, type, unread } }`.
+    'driver.notification': 'driver.notification',
+    // Shifts and hours (FleetOps DriverShiftChanged, DriverShiftAlert): `{ event, data: { id, type, title, body, … } }`.
+    'driver.shift_changed': 'driver.shift_changed',
+    DriverShiftChanged: 'driver.shift_changed',
+    'driver.shift_alert': 'driver.shift_alert',
+    DriverShiftAlert: 'driver.shift_alert',
     /*
      * The order notifications broadcast under their own names
      * (`toArray()['event']`), with `data: { id: order, type, … }` and the

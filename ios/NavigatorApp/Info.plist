@@ -119,6 +119,8 @@
 	<string>Navigator uses motion data to enhance navigation and track physical activity for improved task management.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Navigator attaches photos from your library as proof of delivery or evidence on an issue you report.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSUserAuthenticationUsageDescription</key>
 	<string>Sign in with Apple is used to authenticate your account.</string>
 	<key>RCTNewArchEnabled</key>

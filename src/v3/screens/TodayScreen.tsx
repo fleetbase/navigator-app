@@ -86,9 +86,18 @@ import { useLiveRefresh } from '../realtime/liveRefresh';
 import { formatClock, formatDay, formatDuration, formatMeters, formatMoney } from '../format';
 import { useScreenStyle } from '../ui/useScreenStyle';
 import { HomeMap } from './home/HomeMap';
+import { useLiveActivityFeed } from '../live/feed';
 import { colorForId } from '../ui/routeColors';
 import { buildDay, firstNameOf, pickTodayManifest, secondsBetween, trackerIsFor, type HomeDay, type HomeWaypoint } from './home/homeModel';
+import { HomeBell } from './notifications/HomeBell';
+import { HomeShellOverlays } from '../appshell/HomeShellOverlays';
+import { TrackingWatchLine } from '../share/ShareTracking';
+import { HomeShiftPanel, TakeBreakButton } from './shifts/HomeShiftPanel';
+import { useNavigatorSettings } from '../data/useNavigatorSettings';
+import { noteNextWaypoint, useLocalBreak } from '../data/breakStore';
+import { openHours, openMyShifts, openOnBreak } from '../navigation/shiftNav';
 import { Card, DutyChip, EntryCard, HeroBadge, HomeIcon, OrgChip, Rise, SectionLabel, SegmentBar, StatCard, SummaryRow, WaypointRow, WeekCard, Shortcuts, JobCard, FactChips, WeekSkeleton, ShortcutsSkeleton, EntrySkeleton, HeroSkeleton, TripSkeleton, TripCard, CustomerCard, NoteCard, type TripPoint, type FactChip, type Stat, type WeekBar } from './home/parts';
+import { useDriverCash } from '../data/money';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 type Destination = { latitude: number; longitude: number; label?: string };
@@ -109,7 +118,11 @@ export interface TodayScreenProps {
     onOpenOrganizations?: () => void;
     onOpenChat?: () => void;
     onLogFuel?: () => void;
+    /** Cash to hand in at the depot (round 3, MoneyA), from the end of day's cash row. */
+    onOpenCash?: () => void;
     onReportIssue?: () => void;
+    /** The bell beside the online / offline chip opens the driver's notifications. */
+    onOpenNotifications?: () => void;
 }
 
 /** How much of the map shows between the status bar and the sheet where the sheet rests. */
@@ -187,7 +200,9 @@ export function TodayScreen({
     onOpenOrganizations,
     onOpenChat,
     onLogFuel,
+    onOpenCash,
     onReportIssue,
+    onOpenNotifications,
 }: TodayScreenProps) {
     const { t } = useTranslation();
     const theme = useTheme();
@@ -263,6 +278,8 @@ export function TodayScreen({
      */
     const [summaryPulls, setSummaryPulls] = useState(0);
     const { summary, fetchedAt: summaryAt } = useDaySummary(driverId, `${reloadToken}:${duty}:${isChanging}:${summaryPulls}`, dayKey());
+    // Cash on delivery still to hand in at the depot (data/money): the end of day's cash row.
+    const heldCash = useDriverCash(driverId, reloadToken);
     // An answer about another day (the phone crossed midnight, or the server cut the day elsewhere) is not today's.
     const todaySummary = summary && summary.date === dayKey() ? summary : null;
     const serverCounts = todaySummary && queuedCount === 0 ? todaySummary : null;
@@ -595,6 +612,20 @@ export function TodayScreen({
             ),
             people: (
                 <>
+                    {/* Share live tracking (s197): whether the customer is watching, for the waypoint being headed to. */}
+                    {online && order?.id ? (
+                        <TrackingWatchLine
+                            target={{
+                                orderId: String(order.id),
+                                customerName: contact?.name,
+                                phone: contact?.phone,
+                                email: contact?.email,
+                                where: waypoint.name ?? waypoint.address,
+                                away: legs[0]?.duration_s != null && Number.isFinite(Number(legs[0].duration_s)) ? formatDuration(Number(legs[0].duration_s)) : undefined,
+                                arriving: etaAt ? formatClock(etaAt) : undefined,
+                            }}
+                        />
+                    ) : null}
                     {contact?.name ? (
                         <CustomerCard
                             testID="home-customer"
@@ -628,7 +659,8 @@ export function TodayScreen({
         const plannedM = serverCounts?.planned_distance_m ?? day.plannedDistanceM;
         const drivenM = todaySummary?.distance_driven_m;
         const onlineSeconds = secondsOnDuty(todaySummary, summaryAt);
-        const cashRows: { currency?: string | null; amount: number; orders: number }[] = serverCounts?.cash_on_delivery_due ?? day.cash;
+        // What the driver still holds, once the server has said (handed-in cash drops out); before that, what the day's orders asked for.
+        const cashRows: { currency?: string | null; amount: number; orders: number }[] = heldCash.ready ? heldCash.held : (serverCounts?.cash_on_delivery_due ?? day.cash);
         const routeSeconds = secondsBetween(day.manifest?.started_at, day.manifest?.completed_at);
 
         hero = (
@@ -655,13 +687,14 @@ export function TodayScreen({
             ...(plannedM ? [{ key: 'distance', value: formatMeters(plannedM, units), label: t('home.end.plannedRoute') }] : []),
             ...(routeSeconds ? [{ key: 'time', value: formatDuration(routeSeconds), label: t('home.end.routeTime') }] : []),
         ];
-        const summaryRows: { key: string; kind: 'ok' | 'attention'; title: string; body?: string; value?: string }[] = [
+        const summaryRows: { key: string; kind: 'ok' | 'attention'; title: string; body?: string; value?: string; onPress?: () => void }[] = [
             ...cashRows.map((cash) => ({
                 key: `cash-${cash.currency ?? ''}`,
                 kind: 'attention' as const,
                 title: t('home.end.cash'),
                 body: t('home.end.cashBody', { count: cash.orders }),
                 value: formatMoney(cash.amount, cash.currency ?? undefined),
+                onPress: onOpenCash,
             })),
             ...(skipped > 0 ? [{ key: 'skipped', kind: 'attention' as const, title: t('home.end.skipped'), body: t('home.end.skippedBody'), value: String(skipped) }] : []),
             // Unsent work has its own row below, which opens the queue; this one only ever confirms there is none.
@@ -670,7 +703,7 @@ export function TodayScreen({
         summaryList = summaryRows.length ? (
             <Card padded={false} testID="home-end-list">
                 {summaryRows.map((row, index) => (
-                    <SummaryRow key={row.key} kind={row.kind} title={row.title} body={row.body} value={row.value} first={index === 0} testID={`home-end-${row.key}`} />
+                    <SummaryRow key={row.key} kind={row.kind} title={row.title} body={row.body} value={row.value} first={index === 0} onPress={row.onPress} testID={`home-end-${row.key}`} />
                 ))}
             </Card>
         ) : null;
@@ -1002,6 +1035,44 @@ export function TodayScreen({
     }
 
     /*
+     * Shifts (design AJ, idea A): the shift strip, the hours rings and their
+     * warnings first in the sheet, and Take a break with the actions while
+     * online. Each is absent when the organisation has not turned it on.
+     */
+    const shiftSettings = useNavigatorSettings();
+    const breakRunning = !!useLocalBreak(driverId);
+    const headingTo = state === 'next' && next ? { key: next.key, name: next.name ?? next.address ?? undefined, etaSeconds: eta.kind === 'live' ? eta.seconds : undefined } : undefined;
+    const nextName = next && state !== 'end' ? (next.name ?? next.address ?? undefined) : undefined;
+    const nextDue = next?.windowEnd ?? null;
+    useEffect(() => {
+        noteNextWaypoint(nextName ? { name: nextName, dueBy: nextDue } : null);
+    }, [nextName, nextDue]);
+    const shiftPanel =
+        state === 'loading' || state === 'error' ? null : (
+            <HomeShiftPanel
+                driverId={driverId}
+                onDuty={onDuty}
+                reloadToken={reloadToken}
+                next={headingTo}
+                remaining={{ waypoints: Math.max(0, day.total - day.done), finishAt }}
+                onTakeBreak={() => void setDuty('break')}
+                onOpenShifts={() => openMyShifts()}
+                onOpenHours={openHours}
+            />
+        );
+    if (shiftSettings.breaks && onDuty && (state === 'next' || state === 'empty')) {
+        const takeBreak = <TakeBreakButton t={t} onBreak={breakRunning} onPress={breakRunning ? openOnBreak : () => void setDuty('break')} />;
+        actions = actions ? (
+            <YStack gap={space[2]}>
+                {actions}
+                {takeBreak}
+            </YStack>
+        ) : (
+            takeBreak
+        );
+    }
+
+    /*
      * The layout: the map is the whole background; the organisation and the
      * driver's status are fixed over its top; the content is a sheet over its
      * bottom. The sheet rests where it leaves the top of the map showing, can be
@@ -1009,6 +1080,9 @@ export function TodayScreen({
      * where it rests, so it never covers the chips. Content taller than the
      * sheet scrolls inside it.
      */
+    // The waypoint being headed to, for the Live Activity and the arrival question (design AN).
+    useLiveActivityFeed({ day, manifest, ordersById, eta, etaAt, position, roadM: tracker?.route?.legs?.[0]?.distance_m, finishAt, onDuty: state === 'next' });
+
     const windowHeight = useWindowDimensions().height;
     const [layoutHeight, setLayoutHeight] = useState(0);
     const height = layoutHeight || windowHeight;
@@ -1046,8 +1120,14 @@ export function TodayScreen({
             {/* Fixed over the map; the sheet never reaches them. */}
             <XStack position="absolute" top={bleed} left={space[3] - 2} right={space[3] - 2} alignItems="flex-start" justifyContent="space-between" gap={space[2]} pointerEvents="box-none" testID="home-header">
                 <OrgChip name={organizationName} dark={dark} onPress={openOrgSheet} />
-                <DutyChip duty={duty} onPress={openDutySheet} t={t} dark={dark} since={onDutySince} />
+                <XStack alignItems="flex-start" gap={space[2]} flexShrink={0} pointerEvents="box-none">
+                    {onOpenNotifications ? <HomeBell dark={dark} onPress={onOpenNotifications} /> : null}
+                    <DutyChip duty={duty} onPress={openDutySheet} t={t} dark={dark} since={onDutySince} />
+                </XStack>
             </XStack>
+
+            {/* Under the top bar (and the signal strip when it shows): the update banner and sheet (AK), the phone check (AL). */}
+            <HomeShellOverlays top={bleed + CHIPS_ROOM + (isOnline ? 2 : 58)} online={onDuty} onMessageDispatch={onOpenChat} />
 
             {/* Shown once the driver has moved the map: puts the view back. */}
             {mapMoved ? (
@@ -1098,6 +1178,7 @@ export function TodayScreen({
                 >
                     {noticeBanners}
                     {dutyErrorBanner}
+                    {shiftPanel}
 
                     {state === 'loading' ? (
                         // The first load: each block's outline, in the order the blocks appear.

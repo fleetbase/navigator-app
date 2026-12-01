@@ -6,13 +6,13 @@ import OrgSwitcherScreen from '../../screens/OrgSwitcherScreen';
 import SettingsScreen from '../../screens/SettingsScreen';
 import HelpScreen from '../../screens/HelpScreen';
 import SyncQueueScreen from '../../screens/SyncQueueScreen';
-import NotEnabledScreen from '../../screens/NotEnabledScreen';
 import EarningsScreen from '../../screens/EarningsScreen';
 import DocumentsScreen from '../../screens/DocumentsScreen';
 import { useFleetbase } from '../../api';
 import { useCurrentOrganization, useDriver } from '../../data';
 import { useTrackingStatus } from '../../shell/LocationContext';
 import { useDriverId, useFeatures, useFocusCount, useOrganization, useSignOut, type Nav } from '../session';
+import { useNavigatorSettings } from '../../data/useNavigatorSettings';
 
 /** The native build's version, not package.json's — a bug report has to name the binary the driver is actually running. */
 const buildVersion = () => `${getVersion()} (${getBuildNumber()})`;
@@ -47,22 +47,41 @@ export function Documents() {
     return <DocumentsScreen driverId={driverId} organizationName={organization?.name} reloadToken={reloadToken} />;
 }
 
-export function Earnings() {
-    const { earnings } = useFeatures();
+/*
+ * Me › Earnings (round 3, MoneyB). Me shows the row only when the organisation
+ * shows drivers their pay; opened anyway, the screen says pay is not shown.
+ */
+export function Earnings({ navigation }: { navigation: Nav }) {
+    const driverId = useDriverId();
     const reloadToken = useFocusCount();
-    return earnings ? <EarningsScreen reloadToken={reloadToken} /> : <NotEnabledScreen feature="earnings" />;
+    const { organization } = useCurrentOrganization(reloadToken);
+    return (
+        <EarningsScreen
+            driverId={driverId}
+            reloadToken={reloadToken}
+            organizationName={organization?.name}
+            onBack={navigation.goBack}
+            onOpenOrder={(orderId) => navigation.navigate('Orders', { screen: 'OrderDetail', params: { orderId }, initial: false })}
+            onOpenPayouts={() => navigation.navigate('Payouts', {})}
+            onOpenCash={() => navigation.navigate('CashHandIn', {})}
+            onMessageDispatch={() => navigation.navigate('Inbox', {})}
+        />
+    );
 }
 
 export function AccountHome({ navigation }: { navigation: Nav }) {
     const driverId = useDriverId();
     const reloadToken = useFocusCount();
     const signOut = useSignOut();
+    const features = useFeatures();
+    const { showDriverPay } = useNavigatorSettings();
     const { adapter } = useFleetbase();
     return (
         <AccountScreen
             driverId={driverId}
             reloadToken={reloadToken}
-            features={useFeatures()}
+            // Earnings is a row only when the organisation shows drivers their pay (Settings → Navigator App → Driver pay).
+            features={{ ...features, earnings: showDriverPay }}
             appVersion={buildVersion()}
             host={adapter.host}
             onNavigate={(route) => navigation.navigate(route, {})}

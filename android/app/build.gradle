@@ -11,6 +11,14 @@ project.ext.envConfigFiles = [
 ]
 apply from: project(':react-native-config').projectDir.getPath() + "/dotenv.gradle"
 
+// Sentry: source maps and native symbols are uploaded from release builds only
+// when SENTRY_AUTH_TOKEN is in the build environment (with SENTRY_ORG and
+// SENTRY_PROJECT). Without it the upload tasks are never added. The SDK itself
+// is autolinked either way and stays off unless the app has a SENTRY_DSN.
+if (System.getenv("SENTRY_AUTH_TOKEN")?.trim()) {
+    apply from: "$rootDir/../node_modules/@sentry/react-native/sentry.gradle"
+}
+
 def resolveNodeExecutable() {
     def nodeBinary = System.getenv("NODE_BINARY")
     if (nodeBinary != null && !nodeBinary.trim().isEmpty()) {
