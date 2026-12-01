@@ -194,39 +194,29 @@ private struct ArrivedButton: View {
 private struct LockScreenView: View {
     let state: State
 
+    /*
+     * iOS gives a lock-screen Live Activity at most 160 points of height and
+     * crops anything taller, top and bottom. Everything here is sized to fit:
+     * no separate header row (the On time / Late status sits on the progress
+     * line), a 36-point marker and 38-point buttons.
+     */
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                AppMark()
-                Text(state.header)
-                    .font(geist(13, .bold))
-                    .foregroundColor(.laSecondary)
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                if let status = state.status {
-                    Text(status)
-                        .font(geist(13, .heavy))
-                        .monospacedDigit()
-                        .foregroundColor(state.stale ? .laMuted : state.statusColor)
-                        .lineLimit(1)
-                }
-            }
-
-            HStack(alignment: .top, spacing: 12) {
-                Marker(state: state, size: 40, border: 3, fontSize: 16)
-                VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 10) {
+                Marker(state: state, size: 36, border: 3, fontSize: 15)
+                VStack(alignment: .leading, spacing: 1) {
                     Text(state.eyebrow)
-                        .font(geist(12, .heavy))
-                        .tracking(0.72)
+                        .font(geist(11, .heavy))
+                        .tracking(0.66)
                         .foregroundColor(.laEyebrow)
                         .lineLimit(1)
                     Text(state.name)
-                        .font(geist(19, .heavy))
+                        .font(geist(17, .heavy))
                         .foregroundColor(.laText)
                         .lineLimit(1)
                     if let identifier = state.identifier {
                         Text(identifier)
-                            .font(geistMono(12))
+                            .font(geistMono(11))
                             .foregroundColor(.laMuted)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
@@ -236,14 +226,14 @@ private struct LockScreenView: View {
                 VStack(alignment: .trailing, spacing: 0) {
                     if let arrive = state.arriveText {
                         Text(arrive)
-                            .font(geist(26, .heavy))
+                            .font(geist(22, .heavy))
                             .monospacedDigit()
                             .foregroundColor(state.stale ? .laMuted : .laText)
                             .lineLimit(1)
                     }
                     if let away = state.stale ? (state.staleText ?? state.awayText) : state.awayText {
                         Text(away)
-                            .font(geist(12, .regular))
+                            .font(geist(11, .regular))
                             .monospacedDigit()
                             .foregroundColor(.laMuted)
                             .lineLimit(1)
@@ -252,22 +242,34 @@ private struct LockScreenView: View {
                 .fixedSize()
             }
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
                 ProgressStrip(state: state)
-                Text(state.progressText)
-                    .font(geist(13, .regular))
-                    .monospacedDigit()
-                    .foregroundColor(.laSecondary)
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(state.progressText)
+                        .font(geist(12, .regular))
+                        .monospacedDigit()
+                        .foregroundColor(.laSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                    Spacer(minLength: 4)
+                    if let status = state.status {
+                        Text(status)
+                            .font(geist(12, .heavy))
+                            .monospacedDigit()
+                            .foregroundColor(state.stale ? .laMuted : state.statusColor)
+                            .lineLimit(1)
+                    }
+                }
             }
 
             HStack(spacing: 8) {
-                let navigate = PillLabel(text: state.navigateLabel, background: Color.white.opacity(0.12), foreground: .laText, height: 48, radius: 14, size: 15, weight: .bold)
+                let navigate = PillLabel(text: state.navigateLabel, background: Color.white.opacity(0.12), foreground: .laText, height: 38, radius: 12, size: 14, weight: .bold)
                 if let url = state.navigate { Link(destination: url) { navigate } } else { navigate }
-                ArrivedButton(state: state, height: 48, radius: 14, size: 16)
+                ArrivedButton(state: state, height: 38, radius: 12, size: 15)
             }
         }
-        .padding(14)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
         .activityBackgroundTint(Color.laCard.opacity(0.86))
         .activitySystemActionForegroundColor(.laText)
         .widgetURL(state.open)
