@@ -92,6 +92,10 @@ export function ChangeVehicleScreen({
     const [typed, setTyped] = useState('');
     const [switching, setSwitching] = useState(false);
     const [failure, setFailure] = useState<string | null>(null);
+    // Tapping a vehicle another driver holds says why it can't be chosen.
+    const [taken, setTaken] = useState<string | null>(null);
+    // The server refuses a vehicle someone took since the list was read; say so in its words.
+    const saveMessage = saveError && /assigned to/i.test(saveError) ? saveError : saveError ? t('changeVehicle.failed') : null;
 
     const picked = (vehicles ?? []).find((vehicle) => vehicle.id === pickedId) ?? null;
     const odometerUpdate = useUpdateOdometer(picked?.id);
@@ -182,7 +186,8 @@ export function ChangeVehicleScreen({
             {header}
             <ScrollView style={screen} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16, gap: 10 }} keyboardShouldPersistTaps="handled">
                 {queued ? <Banner tone="neutral" message={t('changeVehicle.queued')} testID="change-vehicle-queued" /> : null}
-                {saveError ? <Banner tone="danger" message={t('changeVehicle.failed')} testID="change-vehicle-failed" /> : null}
+                {saveMessage ? <Banner tone="danger" message={saveMessage} testID="change-vehicle-failed" /> : null}
+                {taken ? <Banner tone="danger" message={taken} testID="change-vehicle-taken" /> : null}
                 {!isOnline ? <VehicleMessage tone="neutral" icon="phone" title={t('myVehicle.change.needsSignal')} body={t('myVehicle.change.needsSignalBody')} testID="change-vehicle-offline" /> : null}
 
                 {vehicles.length ? (
@@ -226,7 +231,23 @@ export function ChangeVehicleScreen({
                                         plate={vehicle.plate_number}
                                         selected={!!vehicle.id && vehicle.id === pickedId}
                                         dim={standing === 'offRoad'}
-                                        onPress={selectable && !isSaving ? () => setPickedId(vehicle.id) : undefined}
+                                        onPress={
+                                            isSaving
+                                                ? undefined
+                                                : selectable
+                                                  ? () => {
+                                                        setTaken(null);
+                                                        setPickedId(vehicle.id);
+                                                    }
+                                                  : standing === 'inUse'
+                                                    ? () =>
+                                                          setTaken(
+                                                              vehicle.driver_name
+                                                                  ? t('myVehicle.change.takenBy', { name: vehicle.driver_name })
+                                                                  : t('myVehicle.change.taken')
+                                                          )
+                                                    : undefined
+                                        }
                                         testID={`vehicle-option-${vehicle.id ?? i}`}
                                     />
                                 );
@@ -322,7 +343,7 @@ export function ChangeVehicleScreen({
                         </XStack>
                     </YStack>
                     {failure ? <Banner tone="danger" message={failure} testID="change-vehicle-detach-failed" /> : null}
-                    {saveError ? <Banner tone="danger" message={t('changeVehicle.failed')} /> : null}
+                    {saveMessage ? <Banner tone="danger" message={saveMessage} /> : null}
                     <XStack gap={8}>
                         <PairButton kind="secondary" label={t('common.cancel')} onPress={() => setConfirming(false)} disabled={switching} testID="change-vehicle-cancel" />
                         <PairButton label={t('myVehicle.change.switchAndCheck')} onPress={switchAndCheck} loading={switching} disabled={!isOnline} testID="change-vehicle-switch" />

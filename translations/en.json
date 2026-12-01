@@ -2490,6 +2490,8 @@
             "available": "Available",
             "yours": "Yours",
             "inUseBy": "In use by %{name}",
+            "takenBy": "This vehicle is assigned to %{name}. Ask dispatch to move it to you.",
+            "taken": "This vehicle is assigned to another driver. Ask dispatch to move it to you.",
             "offRoad": "Off the road",
             "drive": "Drive",
             "confirmTitle": "Switch to %{name}?",
