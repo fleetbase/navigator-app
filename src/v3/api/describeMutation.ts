@@ -26,6 +26,8 @@ interface Rule {
 
 const RULES: Rule[] = [
     { method: 'POST', test: /^orders\/[^/]+\/update-activity$/, labelKey: 'sync.work.advanceOrder', fallback: 'Order progress' },
+    // A new order for the route's waypoints, saved on the phone with the route's revision.
+    { method: 'POST', test: /^manifests\/[^/]+\/sequence$/, labelKey: 'routeOptimise.sync', fallback: 'New waypoint order' },
     { method: 'POST', test: /^orders\/[^/]+\/work-orders$/, labelKey: 'workOrderStep.sync', fallback: 'Work order' },
     // A failed delivery, and its parcel handed in at the depot.
     { method: 'POST', test: /^orders\/[^/]+\/fail$/, labelKey: 'failedDelivery.sync.fail', fallback: "Can't deliver" },

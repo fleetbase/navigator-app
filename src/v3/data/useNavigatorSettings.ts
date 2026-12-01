@@ -34,6 +34,10 @@ export interface NavigatorSettings {
     hoursRules: string | null;
     /** Whether the driver sees their pay (Me › Earnings). Off until the server says: salaried drivers see no pay. */
     showDriverPay?: boolean;
+    /** Whether the app offers "Optimise route". On unless the organisation turned it off. */
+    allowDriverOptimise?: boolean;
+    /** Whether a new order the driver chooses for their route waits for dispatch to approve it. */
+    routeChangesNeedApproval?: boolean;
 }
 
 export interface FailedDeliverySettings {
@@ -87,6 +91,9 @@ export function useNavigatorSettings(organizationId?: string): NavigatorSettings
                     hoursRules: typeof (body as Record<string, unknown>)?.hours_rules === 'string' ? ((body as Record<string, unknown>).hours_rules as string) : null,
                     // Pay only when the organisation says drivers see it.
                     showDriverPay: (body as Record<string, unknown>)?.show_driver_pay === true,
+                    // Optimising unless the organisation said no: older servers had the optimise endpoint for everyone.
+                    allowDriverOptimise: (body as Record<string, unknown>)?.allow_driver_optimise !== false,
+                    routeChangesNeedApproval: (body as Record<string, unknown>)?.driver_route_changes_need_approval === true,
                 };
                 cached = { key, settings: next, at: Date.now() };
                 if (live) setSettings(next);

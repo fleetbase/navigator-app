@@ -10,6 +10,10 @@
  *   GET   /v1/manifests/{id}              with stops in driving order, place inline
  *   PATCH /v1/manifest-stops/{id}         { status: arrived|completed|skipped, meta? }
  *   POST  /v1/manifests/{id}/optimize     { latitude?, longitude? } — applies at once
+ *   POST  /v1/manifests/{id}/optimize?dry_run=1   the server's proposal, nothing stored
+ *                                         (FleetOps 0.7.4+; an older server applies at once)
+ *   POST  /v1/manifests/{id}/sequence     { stop_ids, revision, source, proposal_token? }
+ *                                         409 `revision_changed` when the route moved on
  *
  * A stop update is queueable: arriving in a basement is exactly the mutation
  * the queue exists for, and the status is reflected locally so the driver can
@@ -18,8 +22,8 @@
  * reorder a route nobody asked to reorder.
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useFleetbase, isQueuedAck } from '../api';
-import type { ApiError } from '../api/NavigatorAdapter';
+import { useFleetbase, isQueuedAck, useQueue, mutationQueue } from '../api';
+import { ApiError } from '../api/NavigatorAdapter';
 import { useLiveRefresh } from '../realtime/liveRefresh';
 import { dayKey } from './orderStore';
 import {
@@ -328,4 +332,241 @@ export function useOptimiseManifest(manifestId?: string) {
     );
 
     return { apply, isApplying, error };
+}
+
+/* -- Optimise with preview (FleetOps 0.7.4+) --------------------------------- */
+
+/** Road distance, drive time and finish of one order of the waypoints still to do. */
+export interface RouteSummary {
+    distance_m?: number | null;
+    duration_s?: number | null;
+    finish_at?: string | null;
+    windows_missed?: number | null;
+    /** `road` from the routing engine; `matrix` and `straight_line` are estimates. */
+    measured?: 'road' | 'matrix' | 'straight_line' | string | null;
+    provider?: string | null;
+}
+
+export interface ProposedStop {
+    id: string;
+    from_sequence?: number | null;
+    to_sequence: number;
+    eta?: string | null;
+    window_start?: string | null;
+    window_end?: string | null;
+    /** Null when the waypoint has no window. */
+    window_ok?: boolean | null;
+    /** Arrived or locked: it does not move. */
+    locked?: boolean;
+    status?: string;
+}
+
+export interface RouteViolation {
+    type: 'time_window' | 'shift_end' | 'precedence' | string;
+    stop_id?: string;
+    eta?: string;
+    window_end?: string;
+    late_s?: number;
+    finish_at?: string;
+    shift_end?: string;
+    over_s?: number;
+}
+
+/** The server's proposal (`POST manifests/{id}/optimize?dry_run=1`). Nothing is stored until it is applied. */
+export interface OptimiseProposal {
+    revision: number;
+    proposal_token?: string | null;
+    /** `vroom` or `builtin`. */
+    engine: string;
+    /** The matrix the solver worked on: valhalla, osrm, google, or `haversine` (straight line). */
+    matrix?: string | null;
+    fallback_reason?: string | null;
+    unchanged: boolean;
+    moved: number;
+    before: RouteSummary;
+    after: RouteSummary;
+    stops: ProposedStop[];
+    violations: RouteViolation[];
+    unassignable: { stop_id: string; reason: string }[];
+    shift_end?: string | null;
+    warnings?: string[];
+}
+
+export type PlanOutcome =
+    | { kind: 'proposal'; proposal: OptimiseProposal }
+    /** An older server applied its own optimise on the spot; the route now shows what it stored. */
+    | { kind: 'applied' }
+    | { kind: 'failed'; error: ApiError };
+
+/**
+ * Ask the server for a better order without changing anything. Not queueable:
+ * the proposal is worked out from where the driver is now, and is only worth
+ * anything while they are looking at it (the adapter never queues optimise).
+ */
+export function usePlanOptimise(manifestId?: string) {
+    const { adapter } = useFleetbase();
+    const [proposal, setProposal] = useState<OptimiseProposal | null>(null);
+    const [isPlanning, setIsPlanning] = useState(false);
+    const [error, setError] = useState<ApiError | null>(null);
+
+    const plan = useCallback(
+        async (from?: LatLng | null, objective: 'time' | 'distance' = 'time'): Promise<PlanOutcome> => {
+            if (!manifestId) return { kind: 'failed', error: new ApiError('No route') };
+            setIsPlanning(true);
+            setError(null);
+            try {
+                const body: Record<string, unknown> = { objective };
+                if (from) {
+                    body.latitude = from.latitude;
+                    body.longitude = from.longitude;
+                }
+                const raw = unwrap(await adapter.post(`manifests/${manifestId}/optimize?dry_run=1`, body)) as OptimiseProposal & ManifestRecord;
+                if (raw && typeof (raw as OptimiseProposal).engine === 'string' && Array.isArray((raw as OptimiseProposal).stops)) {
+                    setProposal(raw);
+                    return { kind: 'proposal', proposal: raw };
+                }
+                // A server from before the preview ignores dry_run and answers with the manifest it re-ordered.
+                if (raw?.id) manifestStore.upsert({ ...raw, stops: raw.stops ?? [] });
+                setProposal(null);
+                return { kind: 'applied' };
+            } catch (err) {
+                setError(err as ApiError);
+                return { kind: 'failed', error: err as ApiError };
+            } finally {
+                setIsPlanning(false);
+            }
+        },
+        [adapter, manifestId]
+    );
+
+    return { plan, proposal, isPlanning, error, clear: useCallback(() => setProposal(null), []) };
+}
+
+export type ResequenceOutcome =
+    | 'applied'
+    /** Saved on the phone with its revision; sent with signal. */
+    | 'queued'
+    /** The organisation holds drivers' route changes for dispatch to approve. */
+    | 'pending'
+    /** The route changed since (409): it has been read again. */
+    | 'conflict'
+    | 'failed';
+
+export interface ResequenceInput {
+    /** Every waypoint still to do, in the new order. */
+    stopIds: string[];
+    revision: number;
+    source: 'optimise' | 'manual';
+    proposalToken?: string | null;
+    from?: LatLng | null;
+}
+
+/** The stops in the given order, renumbered after the ones already done. */
+function reorderLocally(stops: ManifestStopRecord[], stopIds: string[]): ManifestStopRecord[] {
+    const byId = new Map(stops.map((s) => [s.id, s]));
+    const done = stops.filter((s) => isStopDone(s) && !stopIds.includes(s.id));
+    const rest = stopIds.map((id) => byId.get(id)).filter(Boolean) as ManifestStopRecord[];
+    const left = stops.filter((s) => !done.includes(s) && !rest.includes(s));
+    return [...done, ...rest, ...left].map((s, i) => ({ ...s, sequence: i + 1 }));
+}
+
+/**
+ * Store a new order for the waypoints still to do (`POST manifests/{id}/sequence`).
+ * Queueable: it carries the revision it was made against, so a change replayed
+ * after dispatch moved the route is refused (409) instead of overwriting it. A 409
+ * read now reads the route again and says so.
+ */
+export function useResequence(manifestId?: string) {
+    const { adapter } = useFleetbase();
+    const [isSaving, setIsSaving] = useState(false);
+    const [error, setError] = useState<ApiError | null>(null);
+    const [conflict, setConflict] = useState(false);
+
+    const refetch = useCallback(async () => {
+        if (!manifestId) return;
+        try {
+            const raw = unwrap(await adapter.get(`manifests/${manifestId}`)) as ManifestRecord;
+            if (raw?.id) manifestStore.upsert({ ...raw, stops: raw.stops ?? [] });
+        } catch {
+            // The route shown stays until the next read.
+        }
+    }, [adapter, manifestId]);
+
+    const resequence = useCallback(
+        async (input: ResequenceInput): Promise<ResequenceOutcome> => {
+            if (!manifestId) return 'failed';
+            setIsSaving(true);
+            setError(null);
+            setConflict(false);
+            try {
+                const body: Record<string, unknown> = { stop_ids: input.stopIds, revision: input.revision, source: input.source };
+                if (input.proposalToken) body.proposal_token = input.proposalToken;
+                if (input.from) {
+                    body.latitude = input.from.latitude;
+                    body.longitude = input.from.longitude;
+                }
+                const result = await adapter.post(`manifests/${manifestId}/sequence`, body);
+                if (isQueuedAck(result)) {
+                    // Shown in the new order now; the server's answer replaces it when it lands.
+                    const manifest = manifestStore.get(manifestId);
+                    if (manifest?.stops) manifestStore.upsert({ ...manifest, stops: reorderLocally(manifest.stops, input.stopIds) });
+                    return 'queued';
+                }
+                const raw = unwrap(result) as ManifestRecord & { pending?: boolean };
+                if (raw?.pending) return 'pending';
+                if (raw?.id) manifestStore.upsert({ ...raw, stops: raw.stops ?? [] });
+                return 'applied';
+            } catch (err) {
+                const e = err as ApiError;
+                setError(e);
+                if (e?.status === 409) {
+                    setConflict(true);
+                    await refetch();
+                    return 'conflict';
+                }
+                return 'failed';
+            } finally {
+                setIsSaving(false);
+            }
+        },
+        [adapter, manifestId, refetch]
+    );
+
+    return { resequence, isSaving, error, conflict, clearConflict: useCallback(() => setConflict(false), []) };
+}
+
+/**
+ * A new waypoint order saved on the phone and refused when it was sent, because
+ * the route had changed since (409). The route is read again and the screen says
+ * "Dispatch changed your route" until it is dismissed.
+ */
+export function useQueuedResequenceConflict(manifestId?: string): { conflict: boolean; dismiss: () => void } {
+    const snapshot = useQueue();
+    const { adapter } = useFleetbase();
+    const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
+    const refused = manifestId
+        ? snapshot.items.find((item) => item.status === 'failed' && item.lastStatus === 409 && item.path === `manifests/${manifestId}/sequence` && !dismissed.has(item.id))
+        : undefined;
+
+    const refusedId = refused?.id;
+    useEffect(() => {
+        if (!refusedId || !manifestId) return;
+        adapter
+            .get(`manifests/${manifestId}`)
+            .then((raw) => {
+                const row = unwrap(raw) as ManifestRecord;
+                if (row?.id) manifestStore.upsert({ ...row, stops: row.stops ?? [] });
+            })
+            .catch(() => undefined);
+    }, [adapter, manifestId, refusedId]);
+
+    return {
+        conflict: Boolean(refused),
+        dismiss: useCallback(() => {
+            if (!refusedId) return;
+            // The refused change is dropped from the queue: it was made against a route that no longer exists.
+            mutationQueue.discard(refusedId);
+            setDismissed((prev) => new Set(prev).add(refusedId));
+        }, [refusedId]),
+    };
 }

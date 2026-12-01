@@ -55,6 +55,7 @@ import {
 import { dayKey } from '../data/orderStore';
 import { formatClock, formatDay, formatMeters } from '../format';
 import { useScreenStyle } from '../ui/useScreenStyle';
+import { useNavigatorSettings } from '../data/useNavigatorSettings';
 import { backChevron } from '../i18n/direction';
 
 export interface RouteScreenProps {
@@ -421,6 +422,8 @@ export function RouteScreen({ driverId, reloadToken = 0, onOpenStop, onOptimise,
     const { units } = useSettings();
     const { isOnline } = useSync();
     const { manifests, isLoading, failed, error, retry, refresh, isRefreshing } = useManifests(driverId, reloadToken);
+    // Optimising only where the organisation lets drivers do it, and only today's route (the server refuses other days).
+    const { allowDriverOptimise } = useNavigatorSettings();
 
     const [bucket, setBucket] = useState<ManifestBucket>('today');
     const [selectedId, setSelectedId] = useState<string | undefined>();
@@ -464,7 +467,7 @@ export function RouteScreen({ driverId, reloadToken = 0, onOpenStop, onOptimise,
                     readOnly={bucket !== 'today'}
                     onBack={autoId ? undefined : () => setSelectedId(undefined)}
                     onOpenStop={onOpenStop ? (stopId) => onOpenStop(openId, stopId) : undefined}
-                    onOptimise={onOptimise ? () => onOptimise(openId) : undefined}
+                    onOptimise={onOptimise && allowDriverOptimise !== false && bucket === 'today' ? () => onOptimise(openId) : undefined}
                     onNavigate={onNavigate}
                 />
             </YStack>

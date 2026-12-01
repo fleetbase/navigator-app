@@ -26,6 +26,7 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { formatClock, formatDuration, formatMeters } from '../../format';
 import {
     useAutoArrive,
+    useQueuedResequenceConflict,
     useStopUpdate,
     type ManifestRecord,
     type ManifestStopRecord,
@@ -241,6 +242,8 @@ export interface JobsRouteProps {
     onRetry: () => void;
     onOpenWaypoint?: (waypoint: JobWaypoint) => void;
     onOpenOrder?: (orderId: string) => void;
+    /** Opens the optimise preview. Given only when the organisation lets drivers optimise today's route. */
+    onOptimise?: () => void;
     /** Room for the floating tab bar. */
     bottomSpace: number;
 }
@@ -259,6 +262,7 @@ export function JobsRoute({
     onRetry,
     onOpenWaypoint,
     onOpenOrder,
+    onOptimise,
     bottomSpace,
 }: JobsRouteProps) {
     const { t } = useTranslation();
@@ -294,7 +298,15 @@ export function JobsRoute({
     // The plan's own length. Without a manifest there is no figure, and none is worked out here.
     const totalM = typeof manifest?.total_distance_m === 'number' && manifest.total_distance_m > 0 ? manifest.total_distance_m : undefined;
 
+    // A new order saved on the phone that the server refused because the route had moved on.
+    const resequenceConflict = useQueuedResequenceConflict(manifest?.id);
+    // Worth offering only with three or more waypoints still to do.
+    const canOptimise = Boolean(manifest && onOptimise) && counts.left >= 3 && manifest?.status !== 'cancelled';
+
     const banners = [
+        resequenceConflict.conflict ? (
+            <Banner key="dispatch-changed" tone="warning" message={t('routeOptimise.dispatchChanged')} action={{ label: t('common.ok'), onPress: resequenceConflict.dismiss }} testID="route-dispatch-changed" />
+        ) : null,
         manifest?.status === 'draft' ? <Banner key="draft" tone="neutral" message={t('jobs.route.draft')} testID="route-draft" /> : null,
         manifest?.status === 'cancelled' ? <Banner key="cancelled" tone="neutral" message={t('jobs.route.cancelled')} testID="route-cancelled" /> : null,
         autoArrive.state.kind === 'pending' && current ? (
@@ -340,8 +352,31 @@ export function JobsRoute({
                 </YStack>
             ) : (
                 <YStack>
-                    <YStack paddingTop={18} paddingBottom={12} testID="jobs-route-summary">
+                    <YStack paddingTop={18} paddingBottom={12} gap={10} testID="jobs-route-summary">
                         <ListHeading title={t('jobs.route.title')} aside={[t('jobs.route.doneOf', { done: counts.done, total: counts.total }), totalM ? formatMeters(totalM, units) : null].filter(Boolean).join(' · ')} />
+                        {canOptimise ? (
+                            <XStack
+                                alignSelf="flex-start"
+                                height={40}
+                                paddingHorizontal={14}
+                                borderRadius={20}
+                                alignItems="center"
+                                gap={8}
+                                backgroundColor="$primaryFill"
+                                borderWidth={1}
+                                borderColor="$primaryBorder"
+                                onPress={onOptimise}
+                                pressStyle={{ opacity: 0.7 }}
+                                accessibilityRole="button"
+                                accessibilityLabel={t('routeOptimise.entryHint')}
+                                testID="jobs-route-optimise"
+                            >
+                                <Glyph name="reorder" size={17} color={theme.primary?.val as string} strokeWidth={2.6} />
+                                <Body fontSize={15} lineHeight={20} fontWeight="800" tone="brand" numberOfLines={1}>
+                                    {t('routeOptimise.entry')}
+                                </Body>
+                            </XStack>
+                        ) : null}
                     </YStack>
 
                     {banners.length ? (

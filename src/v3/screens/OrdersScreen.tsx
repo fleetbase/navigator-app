@@ -47,6 +47,7 @@ import { JobsRoute } from './jobs/JobsRoute';
 import { JobsOrders } from './jobs/JobsOrders';
 import { JobsMap } from './jobs/JobsMap';
 import { JobsSchedule } from './jobs/JobsSchedule';
+import { useNavigatorSettings } from '../data/useNavigatorSettings';
 
 export type JobsMode = 'orders' | 'route' | 'map' | 'schedule';
 
@@ -120,6 +121,9 @@ export function OrdersScreen({
     const manifestDetail = useManifest(todays?.id, reloadToken);
     const manifest = todays ? (manifestDetail.manifest ?? todays) : undefined;
     const stops = todays ? manifestDetail.stops : NO_STOPS;
+    // Optimising is offered for today's route when the organisation lets drivers do it.
+    const { allowDriverOptimise } = useNavigatorSettings();
+    const optimise = todays && onOptimise && allowDriverOptimise !== false ? () => onOptimise(todays.id) : undefined;
 
     // Opens on Orders, the first view, unless another screen asked for one.
     const [mode, setMode] = useState<JobsMode>(initialMode && MODES.includes(initialMode) ? initialMode : 'orders');
@@ -302,6 +306,7 @@ export function OrdersScreen({
                     onRetry={refreshRoute}
                     onOpenWaypoint={openWaypoint}
                     onOpenOrder={onOpenOrder}
+                    onOptimise={optimise}
                     bottomSpace={bottomSpace}
                 />
             ) : mode === 'map' ? (
@@ -313,7 +318,7 @@ export function OrdersScreen({
                     isOnline={isOnline}
                     offDuty={!onDuty}
                     onOpenWaypoint={openWaypoint}
-                    onOptimise={todays && onOptimise ? () => onOptimise(todays.id) : undefined}
+                    onOptimise={optimise}
                     bottomSpace={bottomSpace}
                 />
             ) : (

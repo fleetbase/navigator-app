@@ -3724,6 +3724,49 @@
         "worse": "This order is longer than the current one.",
         "failed": "The route could not be re-ordered. The current order is unchanged."
     },
+    "routeOptimise": {
+        "entry": "Optimise",
+        "entryHint": "Work out a better order for the waypoints still to do",
+        "planning": "Working out a better order on the roads…",
+        "unnamed": "Waypoint %{sequence}",
+        "here": "You're here",
+        "locked": "Locked",
+        "late": "Misses window",
+        "finish": "finish ~%{time}",
+        "windowsAtRisk": {
+            "one": "%{count} window at risk",
+            "other": "%{count} windows at risk"
+        },
+        "windowsMet": "all windows met",
+        "keepMine": "Keep mine",
+        "useThisRoute": "Use this route",
+        "unchangedBody": "Your waypoints are already in the best order we found.",
+        "notAllowedTitle": "Dispatch plans your route",
+        "notAllowedBody": "Optimising your route from the app is turned off for your organisation.",
+        "engineVroom": "Worked out by your organisation's route optimiser, on road distances and times.",
+        "engineBuiltin": "Worked out on road distances and times.",
+        "vroomFallback": "Your organisation's optimiser wasn't available, so Navigator's own planner was used.",
+        "straightLine": "Straight-line estimate. Road distances weren't available, so the real drive may differ.",
+        "offlineEstimate": "Straight-line estimate, worked out on your phone. You can use a new order once you have signal.",
+        "needsSignal": "No signal. This is an estimate; using it needs signal.",
+        "lateWarning": {
+            "one": "%{count} waypoint is reached after its time window.",
+            "other": "%{count} waypoints are reached after their time windows."
+        },
+        "shiftEnd": "This route finishes after your shift ends at %{time}.",
+        "noLocation": {
+            "one": "%{count} waypoint has no location and stays at the end.",
+            "other": "%{count} waypoints have no location and stay at the end."
+        },
+        "overLimit": {
+            "one": "%{count} waypoint is past the 50 that can be optimised and keeps its place at the end.",
+            "other": "%{count} waypoints are past the 50 that can be optimised and keep their place at the end."
+        },
+        "dispatchChanged": "Dispatch changed your route",
+        "planAgain": "Optimise again",
+        "sentForApproval": "Sent to dispatch to approve. Your route stays as it is until they do.",
+        "sync": "New waypoint order"
+    },
     "notEnabled": {
         "title": "Not switched on for your organisation",
         "askDispatch": "Ask dispatch if you expected to see this here.",
