@@ -23,6 +23,8 @@ import { useState } from 'react';
 import { Image, RefreshControl } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 import { ScrollView } from '../ui/Scroll';
+import { SheetModal } from '../ui/SheetModal';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Body, Display, Secondary } from '../ui/Text';
 import { Skeleton } from '../ui/Banner';
 import { FailureState } from '../ui/FailureState';
@@ -124,6 +126,7 @@ export function AccountScreen({
     const { isOnline, queuedCount } = useSync();
     const { driver, state, isLoading, isBlocked, error, retry } = useDriver(driverId, seed, reloadToken);
     const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+    const insets = useSafeAreaInsets();
     // Everything still waiting to reach the server, failed items included —
     // a parked item is exactly the kind the driver would want to know about.
     // The provider's queue, not the module default — a test (or a second
@@ -183,6 +186,7 @@ export function AccountScreen({
         .filter((link) => link.route !== 'Documents' || documentsAsked);
 
     return (
+        <>
         <ScrollView
             style={screen}
             contentContainerStyle={{ paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: tabBarSpace, gap: 14 }}
@@ -355,40 +359,14 @@ export function AccountScreen({
             </Card>
 
             {/*
-              * The confirmation replaces the button rather than following it.
-              * Rendered underneath, it landed below the fold at the end of a
-              * scrolling screen: the driver tapped Sign out, saw nothing move,
-              * and had no reason to think anything had happened.
+              * Sign out opens a confirmation sheet over the screen, the same
+              * sheet every other choice in the app uses, so it is seen at once
+              * wherever the driver has scrolled to.
               */}
-            {onSignOut && !confirmingSignOut ? (
+            {onSignOut ? (
                 <BigButton variant="destructive" height={52} backgroundColor="$transparent" onPress={() => setConfirmingSignOut(true)} testID="sign-out">
                     {t('account.signOut')}
                 </BigButton>
-            ) : null}
-
-            {onSignOut && confirmingSignOut ? (
-                /*
-                 * Gap spec H4. Signing out clears the token but leaves queued
-                 * work on the device, and that work can only ever be sent by
-                 * the driver who created it — so it has to be named before it
-                 * is stranded, with the count, not a vague "unsaved changes".
-                 */
-                <Card gap={space[3]} testID="sign-out-confirm">
-                    <Body fontSize={17} fontWeight="800">
-                        {t('account.signOutTitle')}
-                    </Body>
-                    <Secondary fontSize={14} lineHeight={20}>
-                        {waiting > 0 ? t('account.signOutWithQueued', { count: waiting }) : t('account.signOutBody')}
-                    </Secondary>
-                    <XStack gap={space[2]}>
-                        <Button flex={1} height={52} borderRadius={ACTION_RADIUS} variant="secondary" onPress={() => setConfirmingSignOut(false)} testID="sign-out-cancel">
-                            {t('common.cancel')}
-                        </Button>
-                        <Button flex={1} height={52} borderRadius={ACTION_RADIUS} variant="destructive" onPress={onSignOut} testID="sign-out-confirm-yes">
-                            {t('account.signOutConfirm')}
-                        </Button>
-                    </XStack>
-                </Card>
             ) : null}
 
             {appVersion || host ? (
@@ -397,6 +375,56 @@ export function AccountScreen({
                 </Secondary>
             ) : null}
         </ScrollView>
+        {onSignOut ? (
+            /*
+             * Gap spec H4. Signing out clears the token but leaves queued
+             * work on the device, and that work can only ever be sent by
+             * the driver who created it — so it has to be named before it
+             * is stranded, with the count, not a vague "unsaved changes".
+             */
+            <SheetModal visible={confirmingSignOut} onClose={() => setConfirmingSignOut(false)} dismissLabel={t('common.dismiss')} testID="sign-out-confirm">
+                <YStack
+                    paddingTop={10}
+                    paddingHorizontal={space[4]}
+                    paddingBottom={Math.max(insets.bottom, space[4]) + space[2]}
+                    gap={space[4]}
+                    borderTopLeftRadius={26}
+                    borderTopRightRadius={26}
+                    backgroundColor="$surface"
+                    borderTopWidth={1}
+                    borderColor="$border"
+                >
+                    <YStack alignSelf="center" width={40} height={5} borderRadius={3} backgroundColor="$border" />
+                    <YStack gap={4}>
+                        <Body fontSize={20} lineHeight={26} fontWeight="800" accessibilityRole="header">
+                            {t('account.signOutTitle')}
+                        </Body>
+                        <Secondary fontSize={14} lineHeight={20}>
+                            {waiting > 0 ? t('account.signOutWithQueued', { count: waiting }) : t('account.signOutBody')}
+                        </Secondary>
+                    </YStack>
+                    <XStack gap={space[2]}>
+                        <Button flex={1} height={52} borderRadius={ACTION_RADIUS} variant="secondary" onPress={() => setConfirmingSignOut(false)} testID="sign-out-cancel">
+                            {t('common.cancel')}
+                        </Button>
+                        <Button
+                            flex={1}
+                            height={52}
+                            borderRadius={ACTION_RADIUS}
+                            variant="destructive"
+                            onPress={() => {
+                                setConfirmingSignOut(false);
+                                onSignOut();
+                            }}
+                            testID="sign-out-confirm-yes"
+                        >
+                            {t('account.signOutConfirm')}
+                        </Button>
+                    </XStack>
+                </YStack>
+            </SheetModal>
+        ) : null}
+        </>
     );
 }
 
