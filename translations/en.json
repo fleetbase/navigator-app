@@ -1069,7 +1069,10 @@
         "warning": "Warning",
         "waypoint_created": "Created",
         "booked": "Booked",
-        "provider_enroute": "On the way"
+        "provider_enroute": "On the way",
+        "attempt_failed": "Attempt failed",
+        "returning": "Returning",
+        "returned": "Returned"
     },
     "BootScreen": {
         "missingRequiredConfigurationKeys": "Missing required configuration keys"
@@ -4946,6 +4949,14 @@
             "timeAway": "Time away",
             "withdraw": "Request taken back",
             "seen": "Shift change seen"
+        }
+    },
+    "routePlan": {
+        "kind": {
+            "fuel": "Fuel",
+            "break": "Break",
+            "depot": "Depot",
+            "custom": "Waypoint"
         }
     }
 }

@@ -83,14 +83,14 @@ const CONSOLE_FAMILY: Record<string, Family> = Object.fromEntries([
     ...familyStatuses('gray', 'reviewed'),
     ...familyStatuses(
         'red',
-        'faulty degraded error connection_failed sync_failed escalated urgent high rejected critical disabled disputed inactive failed cancelled canceled overdue void voided reversed chargeback breakdown'
+        'faulty degraded error connection_failed sync_failed escalated urgent high rejected critical disabled disputed inactive failed cancelled canceled overdue void voided reversed chargeback breakdown attempt_failed'
     ),
     ...familyStatuses(
         'yellow',
         'in_transit idle draft re_opened enroute driver_enroute offline pending_review pending_activation awaiting_review scheduled_maintenance maintenance test warning synchronizing syncing sync_queued medium preparing trial trialing grace_period pending partial partially_paid sent viewed never_connected expired ignored'
     ),
     ...familyStatuses('indigo', 'journal_entry'),
-    ...familyStatuses('orange', 'requires_capture extended'),
+    ...familyStatuses('orange', 'requires_capture extended returning'),
     ...familyStatuses('blue', 'refund provisioning'),
 ]);
 

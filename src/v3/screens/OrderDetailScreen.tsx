@@ -311,7 +311,13 @@ export function OrderDetailScreen({
     const dispatchOffered = offered.some((activity) => activity.code === 'dispatched');
     const notDispatched = !!order && !order.dispatched_at && !(order as { dispatched?: unknown }).dispatched && !isOrderStarted(order);
     const waitingForDispatch = notDispatched && !finished && (dispatchOffered || flowNext?.code === 'dispatched') && (!allowDriverDispatch || (source === 'server' && !dispatchOffered));
-    const candidates = useMemo<Advanceable[]>(() => (waitingForDispatch ? [] : offered), [waitingForDispatch, offered]);
+    /*
+     * On the way back to the depot the server offers `returned` as the next
+     * step; the card's "Handed in at …" button is that step (and works
+     * without signal), so it is not offered twice.
+     */
+    const backToDepot = Boolean(returningToDepot(order));
+    const candidates = useMemo<Advanceable[]>(() => (waitingForDispatch ? [] : backToDepot ? offered.filter((a) => a.code !== 'returned') : offered), [waitingForDispatch, backToDepot, offered]);
     const next = candidates[0];
     const ambiguous = useMemo(() => source !== 'server' && unresolvedLogic(flow, order?.status), [source, flow, order?.status]);
     // The inspection the next step needs, if it needs one: filed, waiting to send, or holding the step.
@@ -962,7 +968,7 @@ export function OrderDetailScreen({
     ) : null;
     const stepNotice = ambiguous ? (
         <Banner tone="neutral" message={t('orderDetail.chooseWithDispatch')} testID="next-ambiguous" />
-    ) : next || waitingForDispatch ? null : finished ? (
+    ) : next || waitingForDispatch || backToDepot ? null : finished ? (
         // (An order waiting for dispatch says so itself, on the card.)
         <Banner tone="success" message={t('orderDetail.terminalReached')} testID="order-terminal" />
     ) : source === 'server' ? (

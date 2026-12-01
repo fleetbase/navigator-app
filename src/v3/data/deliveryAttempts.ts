@@ -2,14 +2,22 @@
  * Failed deliveries: the driver could not deliver, says why, shows they tried,
  * and says what happens to the parcel (FleetOps `POST orders/{id}/fail`).
  *
- * An attempt lives on the order, in `meta.delivery_attempts` (oldest first), so
- * every screen that holds the order has it: the route puts a waypoint to try
- * again at its end, the order says it is waiting for dispatch, and so on.
+ * FleetOps keeps each attempt as a record of its own and lists the order's in
+ * the order resource, as `delivery_attempts` (oldest first), so every screen
+ * that holds the order has them: the route puts a waypoint to try again at its
+ * end, the order says it is waiting for dispatch, and so on. An order cached
+ * from an older server may still carry them in `meta.delivery_attempts`, which
+ * is read when the order has no list of its own.
+ *
+ * An attempt moves the order through statuses of its own, in every flow:
+ * `attempt_failed` while dispatch decides (or another day waits for a date),
+ * back to the step it was at to try again later, `returning` on the way back
+ * to the depot, and `returned` once the parcel is handed in.
  *
  * Sending goes through the adapter, so without signal it is kept on the phone
  * and sent later. The phone then writes the attempt into the order itself
- * (marked `local`), so the route moves at once ("Saved on phone"); the server's
- * copy replaces it once it is sent.
+ * (marked `local`), with the status the server would give it, so the route
+ * moves at once ("Saved on phone"); the server's copy replaces it once sent.
  */
 import { useCallback, useState } from 'react';
 import { useFleetbase, isQueuedAck } from '../api';
@@ -55,6 +63,13 @@ export interface DeliveryAttempt {
     driver_name?: string | null;
     outcome?: FailOutcome | null;
     status: 'awaiting_dispatch' | 'applied' | 'returned';
+    outcome_label?: string | null;
+    /** The order's public id. */
+    order?: string;
+    proof?: string | null;
+    proof_url?: string | null;
+    applied_at?: string | null;
+    returned_at?: string | null;
     decided_by?: 'driver' | 'dispatch' | 'fallback' | null;
     /** When the organisation's fallback applies to an attempt left to dispatch. */
     decide_by?: string | null;
@@ -97,8 +112,9 @@ export type FailSendResult = { outcome: 'sent'; attempt?: DeliveryAttempt } | { 
 type Rec = Record<string, unknown>;
 
 export function attemptsOf(order?: Partial<OrderRecord> | null): DeliveryAttempt[] {
+    const own = (order as Rec | null | undefined)?.delivery_attempts;
     const meta = (order as Rec | null | undefined)?.meta as Rec | undefined;
-    const list = meta?.delivery_attempts;
+    const list = Array.isArray(own) ? own : meta?.delivery_attempts;
     return Array.isArray(list) ? (list.filter((a) => a && typeof a === 'object' && typeof (a as Rec).id === 'string') as DeliveryAttempt[]) : [];
 }
 
@@ -172,11 +188,22 @@ function localAttempt(order: OrderRecord | undefined, body: FailRequest): Delive
     } as DeliveryAttempt;
 }
 
-/** The order with the attempt written into its meta: the server's answer, or the phone's own copy. */
+/** The order with the attempt written into its list: the server's answer, or the phone's own copy. */
 function withAttempt(order: OrderRecord, attempt: DeliveryAttempt): OrderRecord {
     const list = attemptsOf(order).filter((a) => a.id !== attempt.id && !(a.local && attempt.local));
-    const meta = { ...((order as Rec).meta as Rec | undefined), delivery_attempts: [...list, attempt] };
-    return { ...order, meta } as OrderRecord;
+    return { ...order, delivery_attempts: [...list, attempt] } as OrderRecord;
+}
+
+/**
+ * The order's status once the server has the attempt, as far as the phone can
+ * tell: left with someone is done, back to the depot is on its way back,
+ * another day waits at `attempt_failed`, and trying later stays where it was.
+ */
+function localStatus(order: OrderRecord, outcome?: FailOutcome): string | undefined {
+    if (outcome && DELIVERED_OUTCOMES.includes(outcome)) return 'completed';
+    if (outcome === 'depot') return 'returning';
+    if (outcome === 'reschedule') return 'attempt_failed';
+    return order.status as string | undefined;
 }
 
 export function useFailDelivery() {
@@ -194,8 +221,7 @@ export function useFailDelivery() {
                     const attempt = localAttempt(current, body);
                     if (current) {
                         const next = withAttempt(current, attempt);
-                        // Left with a neighbour or in a safe place: done, as far as the phone can tell.
-                        orderStore.upsert(body.outcome && DELIVERED_OUTCOMES.includes(body.outcome) ? ({ ...next, status: 'completed' } as OrderRecord) : next);
+                        orderStore.upsert({ ...next, status: localStatus(current, body.outcome) } as OrderRecord);
                     }
                     return { outcome: 'queued', attempt };
                 }
@@ -220,7 +246,7 @@ export function useFailDelivery() {
                 if (isQueuedAck(result)) {
                     const current = orderStore.get(orderId);
                     const latest = latestAttempt(current);
-                    if (current && latest) orderStore.upsert({ ...withAttempt(current, { ...latest, status: 'returned', local: true }), status: 'failed' } as OrderRecord);
+                    if (current && latest) orderStore.upsert({ ...withAttempt(current, { ...latest, status: 'returned', local: true }), status: 'returned' } as OrderRecord);
                     return { outcome: 'queued', attempt: latest as DeliveryAttempt };
                 }
                 const data = ((result as Rec)?.data ?? result) as { attempt?: DeliveryAttempt; order?: OrderRecord };

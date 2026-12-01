@@ -81,6 +81,10 @@ const TONE_BY_STATUS: Record<string, StatusTone> = {
     failed: 'failed',
     incomplete: 'failed',
     unable: 'failed',
+    // A failed delivery (FleetOps system statuses, in every order flow).
+    attempt_failed: 'failed',
+    returning: 'on_hold',
+    returned: 'canceled',
     on_hold: 'on_hold',
     waypoint_created: 'created',
 

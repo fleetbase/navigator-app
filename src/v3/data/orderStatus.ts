@@ -18,7 +18,8 @@ import type { OrderRecord } from './orderStore';
 import { cachedOrderConfig } from './orderConfigCache';
 
 /** Abandoned rather than completed — terminal under any config. */
-const ABANDONED = new Set(['canceled', 'cancelled', 'order_canceled', 'order_cancelled', 'failed', 'expired']);
+// `returned`: a failed delivery's parcel handed back in at the depot.
+const ABANDONED = new Set(['canceled', 'cancelled', 'order_canceled', 'order_cancelled', 'failed', 'expired', 'returned']);
 
 /** The pre-config fallback: every name any screen used to treat as done. */
 const FINISHED_FALLBACK = new Set(['completed', 'order_completed', ...ABANDONED]);
