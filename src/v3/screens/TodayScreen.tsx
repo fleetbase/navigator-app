@@ -1178,7 +1178,6 @@ export function TodayScreen({
                 >
                     {noticeBanners}
                     {dutyErrorBanner}
-                    {shiftPanel}
 
                     {state === 'loading' ? (
                         // The first load: each block's outline, in the order the blocks appear.
@@ -1269,6 +1268,9 @@ export function TodayScreen({
                                 <YStack gap={SHEET_GAP}>{extras}</YStack>
                             </Rise>
                         ) : null}
+
+                        {/* The shift strip, hours rings and break warnings sit last, below the shortcuts. */}
+                        {shiftPanel}
 
                         {vehicleLoading && state !== 'loading' && state !== 'error' ? <EntrySkeleton testID="home-vehicle-loading" /> : null}
 
