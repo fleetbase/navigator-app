@@ -39,11 +39,16 @@ import {
     destinationOf,
     applyRealtimeEvent,
 } from '../realtime';
-import { openConversation, openOrder, openOrdersList } from './navigationRef';
+import { flushPendingNavigation, openConversation, openDocuments, openHome, openOrder, openOrdersList } from './navigationRef';
+import { noteDispatchMessage } from '../realtime/driverSignals';
+import { DispatchMessageHost } from '../screens/DispatchMessageSheet';
+import { noteIssueUpdate, useIssueNewReplies } from '../data/issueFollow';
+import { IssueUpdateHost } from '../screens/IssueUpdateSheet';
 import { TabBar, type TabBadges } from './TabBar';
 import { tabIcons, type TabIconName } from '../ui/Icon';
 import { withHeader } from './withHeader';
 import { PhotoCameraRoute } from './routes/camera';
+import { FuelScan } from './routes/fuel';
 import { PermissionsPrimer } from './routes/fixed';
 import {
     DriverIdContext,
@@ -91,17 +96,23 @@ const StopExecutionH = withHeader('nav.stopExecution', screenSlot('route.stopExe
 const OptimisePreviewH = withHeader('nav.optimisePreview', screenSlot('route.optimise'));
 // The order draws its own back button over its map, so it takes no title bar.
 const OrderDetailH = screenSlot('order.detail');
-const EntityDetailH = withHeader('nav.itemDetail', screenSlot('order.entityDetail'));
-const OrderTimelineH = withHeader('nav.orderTimeline', screenSlot('order.timeline'));
 // The conversation draws its own header (who the chat is with), so it is not wrapped in a title bar.
 const ConversationH = screenSlot('inbox.conversation');
 const NewConversationH = withHeader('nav.newConversation', screenSlot('inbox.newConversation'));
-const FuelLogH = withHeader('nav.fuelLog', screenSlot('fuel.log'));
+// The fuel log and its form draw their own header (round 3, combined fuel): a round back button, the title, the vehicle.
+const FuelLogH = screenSlot('fuel.log');
 const FuelReportH = withHeader('nav.fuelReport', screenSlot('fuel.report'));
-const IssuesH = withHeader('nav.issues', screenSlot('issues.list'));
-const IssueDetailH = withHeader('nav.issueDetail', screenSlot('issues.detail'));
-const IssueCreateH = withHeader('nav.issueCreate', screenSlot('issues.create'));
-const MyVehicleH = withHeader('nav.myVehicle', screenSlot('vehicle.mine'));
+// The issue screens draw their own header (round 3, Issues A–C): a round way back, and the thread's ••• menu.
+const IssuesH = screenSlot('issues.list');
+const IssueDetailH = screenSlot('issues.detail');
+const IssueCreateH = screenSlot('issues.create');
+// The vehicle screens draw their own header (round 3, Vehicle A–D): the photo with its way back, or a back button and the vehicle.
+const MyVehicleH = screenSlot('vehicle.mine');
+const VehicleRepairsH = screenSlot('vehicle.repairs');
+const VehiclePapersH = screenSlot('vehicle.papers');
+const VehiclePapersShowH = screenSlot('vehicle.papersShow');
+const VehicleHistoryH = screenSlot('vehicle.history');
+const VehicleTrailerH = screenSlot('vehicle.trailers');
 const TrailerDetailH = withHeader('nav.trailerDetail', screenSlot('vehicle.trailer'));
 // The inspection screens draw their own header (round 3, s37–s41): a close or back button and the part or step they are on.
 const InspectionH = screenSlot('inspection.start');
@@ -124,12 +135,12 @@ const HelpH = withHeader('nav.help', screenSlot('account.help'));
  */
 const ProofCaptureH = screenSlot('order.proof');
 const DestinationH = withHeader('nav.destination', screenSlot('order.destination'));
-const ChangeVehicleH = withHeader('nav.changeVehicle', screenSlot('vehicle.change'));
+const ChangeVehicleH = screenSlot('vehicle.change');
 // No title bar: the Offers screen is a map to its top edge, with the way back floating on it.
 const OffersH = screenSlot('offers.list');
 const SyncQueueH = withHeader('nav.syncQueue', screenSlot('account.syncQueue'));
 const EditPayloadItemH = withHeader('nav.editItem', screenSlot('order.editPayloadItem'));
-const FuelReportCreateH = withHeader('nav.fuelReportCreate', screenSlot('fuel.create'));
+const FuelReportCreateH = screenSlot('fuel.create');
 
 /** A build's custom routes, per stack (src/v3/extensions/navigation.tsx). */
 const customRoutes = (stack: string): StackRoute[] => customRoutesFor(stack, customNavigation.routes);
@@ -180,9 +191,7 @@ function OrdersStack() {
             <Stack.Screen name="OrderDetail" component={OrderDetailH} />
             <Stack.Screen name="Offers" component={OffersH} />
             <Stack.Screen name="EditPayloadItem" component={EditPayloadItemH} options={modalOptions} />
-            <Stack.Screen name="EntityDetail" component={EntityDetailH} />
             <Stack.Screen name="NavigationHandoff" component={NavigationHandoffH} />
-            <Stack.Screen name="OrderTimeline" component={OrderTimelineH} />
             <Stack.Screen name="ProofCapture" component={ProofCaptureH} />
             {/* The photo camera, full screen: an inspection's problem and photo fields open it (screens/camera/session). */}
             <Stack.Screen name="PhotoCamera" component={PhotoCameraRoute} options={cameraOptions} />
@@ -218,7 +227,9 @@ function AccountStack() {
             {/* Reports moved here from their own tab. */}
             <Stack.Screen name="FuelLog" component={FuelLogH} />
             <Stack.Screen name="FuelReport" component={FuelReportH} />
-            <Stack.Screen name="FuelReportCreate" component={FuelReportCreateH} options={modalOptions} />
+            {/* The receipt camera, full screen, then the form over it (its back button returns to the camera). */}
+            <Stack.Screen name="FuelScan" component={FuelScan} options={cameraOptions} />
+            <Stack.Screen name="FuelReportCreate" component={FuelReportCreateH} />
             <Stack.Screen name="Issues" component={IssuesH} />
             <Stack.Screen name="IssueDetail" component={IssueDetailH} />
             {/*
@@ -231,6 +242,12 @@ function AccountStack() {
             <Stack.Screen name="MyVehicle" component={MyVehicleH} />
             <Stack.Screen name="TrailerDetail" component={TrailerDetailH} />
             <Stack.Screen name="ChangeVehicle" component={ChangeVehicleH} />
+            <Stack.Screen name="VehicleRepairs" component={VehicleRepairsH} />
+            <Stack.Screen name="VehiclePapers" component={VehiclePapersH} />
+            {/* Show to an officer: full screen, and no swipe back mid-inspection by an officer (Close is the way out). */}
+            <Stack.Screen name="VehiclePapersShow" component={VehiclePapersShowH} options={cameraOptions} />
+            <Stack.Screen name="VehicleHistory" component={VehicleHistoryH} />
+            <Stack.Screen name="VehicleTrailer" component={VehicleTrailerH} />
             <Stack.Screen name="Inspection" component={InspectionH} />
             <Stack.Screen name="InspectionChecklist" component={InspectionChecklistH} />
             <Stack.Screen name="InspectionReview" component={InspectionReviewH} />
@@ -359,6 +376,16 @@ function DriverChannel({ driverId }: { driverId?: string }) {
  */
 function PushRouter() {
     const subscribe = usePushSubscribe();
+    /*
+     * A push tapped while the app was closed, or before the driver's tabs were
+     * up (sign-in, onboarding), is held — by the host until this listener
+     * subscribes, and by navigationRef until the tab it opens exists. The tabs
+     * mount in this same commit, so the held navigation is run on the next tick.
+     */
+    useEffect(() => {
+        const timer = setTimeout(flushPendingNavigation, 0);
+        return () => clearTimeout(timer);
+    }, []);
     useEffect(() => {
         if (!subscribe) return;
         return subscribe((notification, action) => {
@@ -370,6 +397,12 @@ function PushRouter() {
             if (destination?.kind === 'order') openOrder(destination.orderId);
             else if (destination?.kind === 'orders') openOrdersList();
             else if (destination?.kind === 'conversation') openConversation(destination.channelId);
+            // An issue update opens its sheet over whatever is on screen (Issues D).
+            else if (destination?.kind === 'issue') noteIssueUpdate({ issueId: destination.issueId, title: destination.title, body: destination.body, opened: true });
+            // Dispatch's message opens in a sheet over whatever is on screen (there is no notifications list yet).
+            else if (destination?.kind === 'message') noteDispatchMessage({ title: destination.title, body: destination.body ?? '', sentBy: destination.sentBy, opened: true });
+            else if (destination?.kind === 'documents') openDocuments();
+            else if (destination?.kind === 'home') openHome();
         });
     }, [subscribe]);
     return null;
@@ -393,7 +426,9 @@ function ChatWatcher({ enabled }: { enabled: boolean }) {
 /** The tab bar with the live Inbox count merged in. */
 function BadgedTabBar(props: React.ComponentProps<typeof TabBar>) {
     const unread = useChatUnreadTotal();
-    const badges = useMemo(() => ({ ...props.badges, Inbox: props.badges?.Inbox ?? (unread || undefined) }), [props.badges, unread]);
+    // Me carries how many of the driver's issues have a new reply from dispatch (Issues B).
+    const issueReplies = useIssueNewReplies();
+    const badges = useMemo(() => ({ ...props.badges, Inbox: props.badges?.Inbox ?? (unread || undefined), Account: props.badges?.Account ?? (issueReplies || undefined) }), [props.badges, unread, issueReplies]);
     return <TabBar {...props} badges={badges} />;
 }
 
@@ -466,6 +501,10 @@ export function DriverTabs({
                     <Tab.Screen key={tab.name} name={tab.name} component={tab.component} options={tab.options} />
                 ))}
             </Tab.Navigator>
+            {/* Updates on the driver's issues: a banner, then a sheet over whatever is in front (Issues D). After the tabs, so above them. */}
+            <IssueUpdateHost driverId={driverId} />
+            {/* A message from dispatch: a banner, then the whole message in a sheet. */}
+            <DispatchMessageHost />
                     </OrganizationContext.Provider>
                 </SignOutContext.Provider>
             </DriverUserIdContext.Provider>

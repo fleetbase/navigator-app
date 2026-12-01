@@ -1,345 +1,401 @@
 /**
- * Report an issue — design round 3 (`Issue.dc.html`).
+ * Report an issue — design round 3, Issues A ("report on one screen, filled in
+ * from where you are").
  *
- * Four questions in the order a driver would answer them: what is it about,
- * which part, how urgent, what happened. Then, optionally, a photo.
+ * Reached from Me › Issues, My vehicle, an order's menu and a problem in a past
+ * inspection (which fills it in). One screen, in the order a driver answers:
+ * what it is about (a tile, then a category for that type), how urgent (a word
+ * and a shape), what happened, up to five photos; then what goes with it — where
+ * the driver is, their vehicle, and the order they are on, which can be
+ * unlinked.
  *
- * `POST /v1/issues` **requires** a location, so this screen cannot pretend
- * otherwise: with no fix it disables sending and says why, rather than letting
- * a driver write out a report and then bounce off server validation.
+ * Sent, it opens the issue at "Reported". With no signal it is kept on the
+ * phone and sent later by itself, photos too: they travel in the report's own
+ * body (FleetOps 0.7.4 files them on the issue), so they cannot be separated
+ * from it. States board A says so.
  *
- * How this differs from the mockup, and why:
+ * Where it differs from the mockup, and why:
  *
- *   - **Urgency is the server's four words** — low, medium, high, critical —
- *     not "Can wait / Today / Stop now". Those promise a response time nobody
- *     has agreed to, and the server would store something no console filter
- *     knows.
- *   - **"Order" is not a tile.** An issue is tied to an order by opening this
- *     screen *from* that order: the order's id is sent with the report and the
- *     screen says which order it is about. There is nothing to pick here, so
- *     opened from anywhere else no order is sent. (FleetOps before 0.7.4
- *     validates the `order` and then discards it.)
- *   - **"Sent with it" names the vehicle and the coordinates only.** The
- *     server attaches the driver's assigned vehicle itself; no odometer is
- *     sent or stored on an issue.
- *   - **Photos go up after the report**, to the file endpoint, pointed at the
- *     new issue. That needs the issue to exist, so a report queued offline
- *     goes without its photos and the screen says so beforehand.
+ *   - **Where you are is coordinates, not a road name.** The public API has no
+ *     reverse geocoder, and `POST /v1/issues` needs the position itself.
+ *   - **The vehicle cannot be changed.** The server files the issue against the
+ *     driver's current vehicle (the mockup's own PARTIAL note).
+ *   - **The categories are the console's**, in short words, so the issue lands
+ *     under the console's filters ("Tyres", "Mechanical", "Body"…); the
+ *     mockup's "Brakes" and "Lights" are not categories there.
+ *   - **"Other" lists the remaining types** in place of categories.
  */
-import React, { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Image, type ScrollView as RNScrollView } from 'react-native';
 import { XStack, YStack } from 'tamagui';
-import { Body, Secondary } from '../ui/Text';
-import { Field } from '../ui/Field';
-import { BottomSheetSelect } from '../ui';
-import { Banner, ErrorState } from '../ui/Banner';
-import { space } from '../theme/tokens';
+import { ScrollView } from '../ui/Scroll';
+import { Body } from '../ui/Text';
 import { useTranslation } from '../i18n/useTranslation';
-import { useSync, useDeviceLocation, toGeoPoint } from '../shell';
-import { useCreateIssue, useAttachIssuePhotos, type IssueRecord } from '../data/useIssues';
-import { BigButton } from '../onboarding/AuthScaffold';
-import { Icon, Screen, SectionLabel, SmallButton, Tile } from './me/parts';
-import { ISSUE_CATEGORIES, ISSUE_TYPES, PRIORITIES, typeOf, type Priority } from './me/issueTaxonomy';
-import { PriorityMark, priorityTone } from './me/issueParts';
-import type { CapturedPhoto } from '../../components/CameraCapture';
+import { useDeviceLocation, toGeoPoint } from '../shell';
+import { useCreateIssue, type IssueRecord } from '../data/useIssues';
+import { useScreenStyle } from '../ui/useScreenStyle';
+import { photoUri } from './camera/library';
+import type { PhotoCameraOptions } from './camera/PhotoCamera';
+import { FootBar, FootButton, InlineInput, KeyboardFrame, RevealInput, keyboardScrollProps, useKeyboardReveal } from './inspection/parts';
+import { ISSUE_CATEGORIES, ISSUE_TYPES, URGENCIES, typeOf, type Priority } from './me/issueTaxonomy';
+import { IssueButton, IssueHeader, IssueIcon, IssueMessage, PriorityMark, priorityTone, type IssueIconName } from './me/issueParts';
 
-/* VisionCamera initialises its native module at import; load it only when the driver asks for a photo. */
-const lazyCamera = () => require('../../components/CameraCapture').default as React.ComponentType<{ onDone?: (photos: CapturedPhoto[]) => void }>;
+const MAX_PHOTOS = 5;
 
-const PRIMARY_TYPES = ISSUE_TYPES.filter((type) => type.primary);
+const TILES: { key: string; type?: string; icon: IssueIconName }[] = [
+    { key: 'vehicle', type: 'vehicle', icon: 'vehicle' },
+    { key: 'order', type: 'payload-cargo', icon: 'order' },
+    { key: 'road', type: 'route', icon: 'road' },
+    { key: 'other', icon: 'other' },
+];
 const OTHER_TYPES = ISSUE_TYPES.filter((type) => !type.primary);
-/** Enough to show what is wrong; each one is a few megabytes of upload. */
-const MAX_PHOTOS = 4;
 
-function Question({ children }: { children: string }) {
+/** What the screen can be opened with: a type to start on, and a problem from an inspection. */
+export interface IssuePrefill {
+    type?: string;
+    category?: string;
+    priority?: Priority;
+    report?: string;
+}
+
+function Question({ children, top }: { children: string; top?: boolean }) {
     return (
-        <Secondary fontSize={13} fontWeight="700">
+        <Body fontSize={13} lineHeight={17} fontWeight="700" tone="secondary" marginTop={top ? 0 : 2}>
             {children}
-        </Secondary>
+        </Body>
+    );
+}
+
+/** A category (or, under Other, a type): 36 high, filled when chosen. */
+function ChoiceChip({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID?: string }) {
+    return (
+        <XStack
+            height={36}
+            paddingHorizontal={12}
+            alignItems="center"
+            borderRadius={18}
+            borderWidth={1}
+            borderColor={on ? '$textPrimary' : '$border'}
+            backgroundColor={on ? '$textPrimary' : '$transparent'}
+            onPress={onPress}
+            pressStyle={{ opacity: 0.7 }}
+            hitSlop={{ top: 4, bottom: 4 }}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            testID={testID}
+        >
+            <Body fontSize={14} lineHeight={18} fontWeight="700" color={on ? '$background' : '$textSecondary'} numberOfLines={1}>
+                {label}
+            </Body>
+        </XStack>
+    );
+}
+
+/** One line of "what goes with it": an icon, the value, and a quiet note or a control at the end. */
+function ContextLine({ icon, iconColor = 'textSecondary', first, children, aside, testID }: { icon: IssueIconName; iconColor?: string; first?: boolean; children: ReactNode; aside?: ReactNode; testID?: string }) {
+    return (
+        <XStack alignItems="center" gap={10} minHeight={44} paddingHorizontal={12} borderTopWidth={first ? 0 : 1} borderColor="$border" testID={testID}>
+            <IssueIcon name={icon} size={18} strokeWidth={2.2} color={iconColor} />
+            <XStack flex={1} minWidth={0} alignItems="center">
+                {children}
+            </XStack>
+            {aside}
+        </XStack>
     );
 }
 
 export function IssueCreateScreen({
     driverId,
     initialType,
+    prefill,
     vehicleName,
+    vehiclePlate,
     orderId,
     orderLabel,
+    canCallDispatch,
+    onBack,
+    onOpenCamera,
+    onSent,
+    onCallDispatch,
     onDone,
 }: {
     driverId?: string;
     /** A type value to start on: `vehicle` when opened from My vehicle. */
     initialType?: string;
-    /** Public id of the order this issue is about, when the screen was opened from one. */
-    orderId?: string;
-    /** That order's tracking number, to show the driver which one. */
-    orderLabel?: string;
-    /** The driver's assigned vehicle, which the server files the issue against. */
+    prefill?: IssuePrefill;
+    /** The driver's current vehicle, which the server files the issue against. */
     vehicleName?: string;
-    onDone?: (created: IssueRecord | null) => void;
+    vehiclePlate?: string;
+    /** Public id of the order this is about: the one it was opened from, or the one the driver is on. */
+    orderId?: string;
+    /** That order's tracking number. */
+    orderLabel?: string;
+    canCallDispatch?: boolean;
+    onBack?: () => void;
+    onOpenCamera?: (options: PhotoCameraOptions, onDone: (photos: string[]) => void) => void;
+    /** Sent: the issue, to open at "Reported". */
+    onSent?: (issue: IssueRecord) => void;
+    onCallDispatch?: () => void;
+    /** Kept on the phone, and the driver is done here. */
+    onDone?: () => void;
 }) {
     const { t } = useTranslation();
-    const { isOnline } = useSync();
+    const screen = useScreenStyle();
     const coordinates = useDeviceLocation();
     const { create, isSaving, queued, error } = useCreateIssue(driverId);
-    const { attach, isUploading } = useAttachIssuePhotos();
+    const scroll = useRef<RNScrollView>(null);
+    const { reveal, onScroll } = useKeyboardReveal(scroll);
 
-    const [type, setType] = useState<string | null>(typeOf(initialType)?.value ?? null);
-    // "Other" is chosen but no type under it picked yet.
-    const [otherOpen, setOtherOpen] = useState(false);
-    const [category, setCategory] = useState<string | null>(null);
-    const [priority, setPriority] = useState<Priority>('medium');
-    const [report, setReport] = useState('');
+    const startType = typeOf(prefill?.type ?? initialType)?.value ?? null;
+    const [type, setType] = useState<string | null>(startType);
+    const [otherOpen, setOtherOpen] = useState(!!startType && !ISSUE_TYPES.find((it) => it.value === startType)?.primary);
+    const [category, setCategory] = useState<string | null>(prefill?.category ?? null);
+    const [priority, setPriority] = useState<Priority>(prefill?.priority ?? 'high');
+    const [report, setReport] = useState(prefill?.report ?? '');
     const [photos, setPhotos] = useState<string[]>([]);
-    const [camera, setCamera] = useState(false);
-    /** Set once the report is in but some photos are not. */
-    const [sent, setSent] = useState<{ issue: IssueRecord; photosFailed: number } | null>(null);
+    const [linkOrder, setLinkOrder] = useState(true);
 
-    const categories = useMemo(() => (type ? (ISSUE_CATEGORIES[type] ?? []) : []), [type]);
-    const typeIsOther = otherOpen || (!!type && !PRIMARY_TYPES.some((primary) => primary.value === type));
+    const tileOn = (key: string) => (key === 'other' ? otherOpen : !otherOpen && TILES.find((tile) => tile.key === key)?.type === type);
+    const categories = useMemo(() => (type && !otherOpen ? (ISSUE_CATEGORIES[type] ?? []) : []), [type, otherOpen]);
 
     const hasFix = !!coordinates;
-    const canSave = hasFix && report.trim().length >= 3;
+    const canSend = hasFix && !!type && report.trim().length >= 3;
 
-    const chooseType = (next: string) => {
+    const pickTile = (key: string) => {
+        if (key === 'other') {
+            setOtherOpen(true);
+            if (!OTHER_TYPES.some((it) => it.value === type)) setType(null);
+            setCategory(null);
+            return;
+        }
+        const next = TILES.find((tile) => tile.key === key)?.type ?? null;
+        setOtherOpen(false);
+        if (next !== type) setCategory(null);
         setType(next);
-        // The old category rarely belongs to the new type.
-        setCategory(null);
     };
 
-    const save = useCallback(async () => {
-        const point = toGeoPoint(coordinates);
-        if (!point) return;
-        const created = await create({ report, type: type ?? undefined, category: category ?? undefined, priority, location: point, order: orderId });
-        if (!created) return;
-        const photosFailed = photos.length && created.id ? await attach(created.id, photos) : 0;
-        if (photosFailed > 0) setSent({ issue: created, photosFailed });
-        else onDone?.(created);
-    }, [coordinates, create, report, type, category, priority, orderId, photos, attach, onDone]);
+    const addPhotos = useCallback(() => {
+        onOpenCamera?.(
+            {
+                eyebrow: t('issues.create.cameraEyebrow'),
+                title: report.trim() ? report.trim().slice(0, 60) : t('issues.create.title'),
+                instruction: t('issues.create.cameraInstruction'),
+                minimum: 0,
+                maximum: MAX_PHOTOS,
+                initialPhotos: photos,
+                limitOf: 'problem',
+                closeLabel: t('issues.create.cameraClose'),
+            },
+            (taken) => setPhotos(taken.slice(0, MAX_PHOTOS))
+        );
+    }, [onOpenCamera, photos, report, t]);
 
-    if (sent) {
-        // The report itself is in; only the pictures are not. Say exactly that.
+    const send = useCallback(async () => {
+        const point = toGeoPoint(coordinates);
+        if (!point || !type) return;
+        const created = await create({
+            report,
+            type,
+            category: category ?? undefined,
+            priority,
+            location: point,
+            order: linkOrder ? orderId : undefined,
+            photos,
+        });
+        if (created?.id) onSent?.(created);
+    }, [coordinates, create, report, type, category, priority, linkOrder, orderId, photos, onSent]);
+
+    // States board A: kept on the phone; it sends itself, photos too.
+    if (queued) {
         return (
-            <Screen
-                testID="issue-create-sent"
-                footer={
-                    <BigButton onPress={() => onDone?.(sent.issue)} testID="issue-done">
-                        {t('common.done')}
-                    </BigButton>
-                }
-            >
-                <YStack flex={1} justifyContent="center" gap={space[3]}>
-                    <Banner tone="success" message={t('me.issue.sent')} testID="issue-sent" />
-                    <Banner tone="warning" message={t('me.issue.photosFailed', { count: sent.photosFailed })} testID="issue-photos-failed" />
+            <YStack flex={1} backgroundColor="$background" testID="issue-create-saved">
+                <IssueHeader title={t('issues.create.title')} backLabel={t('common.back')} onBack={onDone} />
+                <YStack flex={1} paddingHorizontal={16} paddingTop={8} gap={10}>
+                    <IssueMessage
+                        tone="calm"
+                        icon="phone"
+                        title={t('issues.saved.title')}
+                        body={photos.length ? t('issues.saved.bodyPhotos', { count: photos.length }) : t('issues.saved.body')}
+                        testID="issue-saved"
+                    />
+                    <XStack gap={8}>
+                        {onCallDispatch ? <IssueButton kind="secondary" label={canCallDispatch ? t('issues.saved.call') : t('issues.saved.message')} onPress={onCallDispatch} testID="issue-saved-call" /> : null}
+                        <IssueButton label={t('common.done')} onPress={onDone} testID="issue-saved-done" />
+                    </XStack>
                 </YStack>
-            </Screen>
+            </YStack>
         );
     }
 
+    const tone = priorityTone;
     return (
-        <Screen
-            testID="issue-create"
-            footer={
-                <BigButton disabled={!canSave} loading={isSaving || isUploading} onPress={save} testID="issue-save">
-                    {t('me.issue.send')}
-                </BigButton>
-            }
-        >
-            {!isOnline ? <Banner tone="neutral" message={t('me.offlineWillSend')} testID="issue-create-offline" /> : null}
+        <YStack flex={1} backgroundColor="$background" testID="issue-create">
+            <IssueHeader title={t('issues.create.title')} backLabel={t('common.back')} onBack={onBack} />
+            <KeyboardFrame>
+                <RevealInput value={reveal}>
+                    <ScrollView ref={scroll} style={screen} onScroll={onScroll} {...keyboardScrollProps} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12, gap: 10 }}>
+                        <Question top>{t('me.issue.about')}</Question>
+                        <XStack gap={8} accessibilityRole="radiogroup" accessibilityLabel={t('issues.create.typeLabel')} testID="issue-types">
+                            {TILES.map((tile) => {
+                                const on = tileOn(tile.key);
+                                return (
+                                    <YStack
+                                        key={tile.key}
+                                        flex={1}
+                                        flexBasis={0}
+                                        height={72}
+                                        alignItems="center"
+                                        justifyContent="center"
+                                        gap={6}
+                                        borderRadius={16}
+                                        borderWidth={on ? 2 : 1}
+                                        borderColor={on ? '$primary' : '$border'}
+                                        backgroundColor={on ? '$primaryFill' : '$surface'}
+                                        onPress={() => pickTile(tile.key)}
+                                        pressStyle={{ opacity: 0.7 }}
+                                        accessibilityRole="radio"
+                                        accessibilityState={{ selected: on }}
+                                        testID={`issue-type-${tile.key}`}
+                                    >
+                                        <IssueIcon name={tile.icon} size={22} strokeWidth={2.2} color={on ? 'textPrimary' : 'textSecondary'} />
+                                        <Body fontSize={13} lineHeight={17} fontWeight="800" color={on ? '$textPrimary' : '$textSecondary'} numberOfLines={1}>
+                                            {t(`issues.create.tile.${tile.key}`)}
+                                        </Body>
+                                    </YStack>
+                                );
+                            })}
+                        </XStack>
 
-            {/* Said before the work, not after a rejected submit. */}
-            {!hasFix ? (
-                <YStack gap={space[2]} testID="needs-location">
-                    <Banner tone="warning" message={t('issueCreate.needsLocation')} />
-                    <Secondary fontSize={13} tone="warning">
-                        {t('issueCreate.needsLocationHint')}
-                    </Secondary>
-                </YStack>
-            ) : null}
-
-            {orderId ? (
-                <Tile flex={undefined} gap={4} paddingHorizontal={14} testID="issue-about-order">
-                    <SectionLabel>{t('me.issue.aboutOrder')}</SectionLabel>
-                    {/* Never truncated: the driver matches it to a label. */}
-                    <Body fontFamily="$mono" fontSize={15} fontWeight="600" selectable>
-                        {orderLabel ?? orderId}
-                    </Body>
-                </Tile>
-            ) : null}
-
-            <YStack gap={space[2]}>
-                <Question>{t('me.issue.about')}</Question>
-                <XStack gap={space[2]} accessibilityRole="radiogroup" testID="issue-types">
-                    {[...PRIMARY_TYPES.map((item) => ({ key: item.value, label: t(`me.issue.type.${item.value}`, { defaultValue: item.label }), icon: item.icon, on: type === item.value && !otherOpen })), { key: 'other', label: t('me.issue.other'), icon: 'help' as const, on: typeIsOther }].map(
-                        (tile) => (
-                            <YStack
-                                key={tile.key}
-                                flex={1}
-                                height={84}
-                                alignItems="center"
-                                justifyContent="center"
-                                gap={space[2]}
-                                borderRadius={16}
-                                borderWidth={tile.on ? 1.5 : 1}
-                                borderColor={tile.on ? '$primary' : '$border'}
-                                backgroundColor={tile.on ? '$primaryFill' : '$surface'}
-                                onPress={() => {
-                                    if (tile.key === 'other') {
-                                        setOtherOpen(true);
-                                        if (type && PRIMARY_TYPES.some((primary) => primary.value === type)) {
-                                            setType(null);
-                                            setCategory(null);
-                                        }
-                                    } else {
-                                        setOtherOpen(false);
-                                        chooseType(tile.key);
-                                    }
-                                }}
-                                pressStyle={{ opacity: 0.7 }}
-                                accessibilityRole="radio"
-                                accessibilityState={{ selected: tile.on }}
-                                accessibilityLabel={tile.label}
-                                testID={`issue-type-${tile.key}`}
-                            >
-                                <Icon name={tile.icon} size={24} color={tile.on ? 'primary' : 'textSecondary'} />
-                                <Body fontSize={14} fontWeight="800" numberOfLines={1}>
-                                    {tile.label}
-                                </Body>
-                            </YStack>
-                        )
-                    )}
-                </XStack>
-                {typeIsOther ? (
-                    <BottomSheetSelect
-                        value={type ?? undefined}
-                        options={OTHER_TYPES.map((item) => ({ label: t(`me.issue.type.${item.value}`, { defaultValue: item.label }), value: item.value }))}
-                        placeholder={t('issueCreate.typePlaceholder')}
-                        onChange={(next) => chooseType(next as string)}
-                        testID="select-type"
-                    />
-                ) : null}
-            </YStack>
-
-            {categories.length ? (
-                <YStack gap={space[2]}>
-                    <Question>{t('me.issue.whichPart')}</Question>
-                    <BottomSheetSelect
-                        value={category ?? undefined}
-                        options={categories.map((item) => ({ label: t(`me.issue.category.${item.value}`, { defaultValue: item.label }), value: item.value }))}
-                        placeholder={t('issueCreate.categoryPlaceholder')}
-                        onChange={(next) => setCategory(next as string)}
-                        testID="select-category"
-                    />
-                </YStack>
-            ) : null}
-
-            <YStack gap={space[2]}>
-                <Question>{t('me.issue.howUrgent')}</Question>
-                <XStack gap={space[2]} accessibilityRole="radiogroup" testID="priority-segments">
-                    {PRIORITIES.map((level) => {
-                        const on = priority === level;
-                        const tone = priorityTone(level);
-                        return (
-                            <XStack
-                                key={level}
-                                flex={1}
-                                height={52}
-                                alignItems="center"
-                                justifyContent="center"
-                                gap={6}
-                                borderRadius={14}
-                                borderWidth={on ? 1.5 : 1}
-                                borderColor={on ? tone.text : '$border'}
-                                backgroundColor={on ? tone.fill : '$surface'}
-                                onPress={() => setPriority(level)}
-                                pressStyle={{ opacity: 0.7 }}
-                                accessibilityRole="radio"
-                                accessibilityState={{ selected: on }}
-                                testID={`priority-${level}`}
-                            >
-                                {/* The mark is always there, so the levels differ by shape before anything is picked. */}
-                                <PriorityMark priority={level} size={9} />
-                                <Body fontSize={14} fontWeight="800" color={on ? tone.text : '$textPrimary'} numberOfLines={1} adjustsFontSizeToFit>
-                                    {t(`me.issue.priority.${level}`)}
-                                </Body>
+                        {otherOpen ? (
+                            <XStack gap={6} flexWrap="wrap" accessibilityRole="radiogroup" testID="issue-other-types">
+                                {OTHER_TYPES.map((item) => (
+                                    <ChoiceChip key={item.value} label={t(`me.issue.type.${item.value}`, { defaultValue: item.label })} on={type === item.value} onPress={() => setType(item.value)} testID={`issue-other-${item.value}`} />
+                                ))}
                             </XStack>
-                        );
-                    })}
-                </XStack>
-            </YStack>
+                        ) : categories.length ? (
+                            <XStack gap={6} flexWrap="wrap" accessibilityRole="radiogroup" accessibilityLabel={t('issues.create.categoryLabel')} testID="issue-categories">
+                                {categories.map((item) => (
+                                    <ChoiceChip
+                                        key={item.value}
+                                        label={t(`issues.create.category.${item.value}`, { defaultValue: item.short ?? item.label })}
+                                        on={category === item.value}
+                                        // A second tap takes it back: a category is optional.
+                                        onPress={() => setCategory((held) => (held === item.value ? null : item.value))}
+                                        testID={`issue-category-${item.value}`}
+                                    />
+                                ))}
+                            </XStack>
+                        ) : null}
 
-            <Field
-                label={t('me.issue.whatHappened')}
-                value={report}
-                onChangeText={setReport}
-                multiline
-                placeholder={t('issueCreate.reportPlaceholder')}
-                hint={t('issueCreate.reportHint')}
-                testID="input-report"
-            />
+                        <Question>{t('me.issue.howUrgent')}</Question>
+                        <XStack gap={8} accessibilityRole="radiogroup" accessibilityLabel={t('issues.create.urgencyLabel')} testID="issue-urgency">
+                            {URGENCIES.map(({ key, priority: level }) => {
+                                const on = priority === level;
+                                const look = tone(level);
+                                return (
+                                    <XStack
+                                        key={key}
+                                        flex={1}
+                                        flexBasis={0}
+                                        height={44}
+                                        alignItems="center"
+                                        justifyContent="center"
+                                        gap={8}
+                                        borderRadius={14}
+                                        borderWidth={on ? 2 : 1}
+                                        borderColor={on ? look.text : '$border'}
+                                        backgroundColor={on ? look.fill : '$transparent'}
+                                        onPress={() => setPriority(level)}
+                                        pressStyle={{ opacity: 0.7 }}
+                                        accessibilityRole="radio"
+                                        accessibilityState={{ selected: on }}
+                                        testID={`issue-urgency-${key}`}
+                                    >
+                                        <PriorityMark priority={level} size={10} />
+                                        <Body fontSize={14} lineHeight={18} fontWeight="800" color={on ? look.text : '$textSecondary'} numberOfLines={1}>
+                                            {t(`issues.urgency.${key}`)}
+                                        </Body>
+                                    </XStack>
+                                );
+                            })}
+                        </XStack>
 
-            <XStack gap={space[2]} alignItems="stretch">
-                {/* Photos need the issue's id, which only a sent report has. */}
-                {isOnline ? (
-                    <YStack
-                        width={96}
-                        minHeight={96}
-                        alignItems="center"
-                        justifyContent="center"
-                        gap={6}
-                        borderRadius={16}
-                        borderWidth={1.5}
-                        borderStyle="dashed"
-                        borderColor="$textMuted"
-                        opacity={photos.length >= MAX_PHOTOS ? 0.5 : 1}
-                        onPress={photos.length >= MAX_PHOTOS ? undefined : () => setCamera((open) => !open)}
-                        pressStyle={{ opacity: 0.7 }}
-                        accessibilityRole="button"
-                        accessibilityLabel={t('me.issue.addPhoto')}
-                        testID="issue-add-photo"
-                    >
-                        <Icon name="camera" size={22} color="textPrimary" />
-                        <Body fontSize={13} fontWeight="800" center numberOfLines={1}>
-                            {photos.length ? t('me.issue.photoCount', { count: photos.length }) : t('me.issue.addPhoto')}
-                        </Body>
-                    </YStack>
-                ) : null}
-                <Tile justifyContent="center" gap={4} paddingHorizontal={14} testID="location-note">
-                    <SectionLabel>{t('me.issue.sentWithIt')}</SectionLabel>
-                    {vehicleName ? (
-                        <Body fontSize={14} fontWeight="700" numberOfLines={1}>
-                            {vehicleName}
-                        </Body>
-                    ) : null}
-                    {hasFix ? (
-                        <Body fontFamily="$mono" fontSize={13} fontWeight="500" tone="secondary" selectable>
-                            {coordinates.latitude.toFixed(5)}, {coordinates.longitude.toFixed(5)}
-                        </Body>
-                    ) : (
-                        <Secondary fontSize={13}>{t('issueCreate.noLocationAttached')}</Secondary>
-                    )}
-                    {!isOnline ? <Secondary fontSize={12}>{t('me.issue.photosNeedSignal')}</Secondary> : null}
-                </Tile>
-            </XStack>
+                        <Question>{t('me.issue.whatHappened')}</Question>
+                        <InlineInput value={report} onChangeText={setReport} multiline rows={2} placeholder={t('issues.create.reportPlaceholder')} accessibilityLabel={t('me.issue.whatHappened')} testID="input-report" />
 
-            {photos.length ? <SmallButton alignSelf="flex-start" label={t('me.issue.removePhotos')} onPress={() => setPhotos([])} testID="issue-remove-photos" /> : null}
+                        <XStack alignItems="center" gap={8} accessibilityRole="list" accessibilityLabel={t('issues.create.photosLabel', { count: photos.length })} testID="issue-photos">
+                            {photos.map((photo, i) => (
+                                <YStack key={`${i}-${photo.length}`} width={56} height={56} borderRadius={12} overflow="hidden" borderWidth={1.5} borderColor="$textMuted" onPress={addPhotos} accessibilityRole="button" accessibilityLabel={t('photoCamera.photoLabel', { index: i + 1 })} testID={`issue-photo-${i + 1}`}>
+                                    <Image source={{ uri: photoUri(photo) }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                                </YStack>
+                            ))}
+                            {photos.length < MAX_PHOTOS && onOpenCamera ? (
+                                <YStack width={56} height={56} borderRadius={12} borderWidth={1.5} borderStyle="dashed" borderColor="$textMuted" alignItems="center" justifyContent="center" onPress={addPhotos} pressStyle={{ opacity: 0.7 }} accessibilityRole="button" accessibilityLabel={t('me.issue.addPhoto')} testID="issue-add-photo">
+                                    <IssueIcon name="camera" size={22} strokeWidth={2.2} color="infoText" />
+                                </YStack>
+                            ) : null}
+                            <Body fontSize={13} lineHeight={17} tone="secondary">
+                                {t('issues.create.upTo', { count: MAX_PHOTOS })}
+                            </Body>
+                        </XStack>
 
-            {camera
-                ? (() => {
-                      const Camera = lazyCamera();
-                      return (
-                          <Camera
-                              onDone={(taken) => {
-                                  setPhotos((prev) => [...prev, ...taken.map((p) => p.base64 ?? '').filter(Boolean)].slice(0, MAX_PHOTOS));
-                                  setCamera(false);
-                              }}
-                          />
-                      );
-                  })()
-                : null}
+                        {/* Filled in from where the driver is and what they are doing. */}
+                        <YStack borderRadius={16} backgroundColor="$surface" borderWidth={1} borderColor="$border" testID="issue-context">
+                            <ContextLine
+                                first
+                                icon="pin"
+                                iconColor={hasFix ? 'successText' : 'warningText'}
+                                aside={
+                                    <Body fontSize={13} lineHeight={17} tone={hasFix ? 'secondary' : 'warning'} numberOfLines={1}>
+                                        {hasFix ? t('issues.create.fromWhereYouAre') : t('issues.create.noFix')}
+                                    </Body>
+                                }
+                                testID="issue-context-location"
+                            >
+                                <Body fontFamily={hasFix ? '$mono' : undefined} fontSize={14} lineHeight={18} fontWeight="700" numberOfLines={1}>
+                                    {hasFix ? `${coordinates.latitude.toFixed(4)}, ${coordinates.longitude.toFixed(4)}` : t('issues.create.waitingForFix')}
+                                </Body>
+                            </ContextLine>
+                            {vehicleName || vehiclePlate ? (
+                                <ContextLine icon="van" testID="issue-context-vehicle">
+                                    <Body flexShrink={1} fontSize={14} lineHeight={18} fontWeight="700" numberOfLines={1}>
+                                        {vehicleName}
+                                        {vehicleName && vehiclePlate ? ' · ' : ''}
+                                        {vehiclePlate ? (
+                                            <Body fontFamily="$mono" fontSize={14} fontWeight="500">
+                                                {vehiclePlate}
+                                            </Body>
+                                        ) : null}
+                                    </Body>
+                                </ContextLine>
+                            ) : null}
+                            {orderId ? (
+                                <ContextLine
+                                    icon="parcel"
+                                    aside={
+                                        <XStack height={32} paddingHorizontal={10} alignItems="center" borderRadius={10} borderWidth={1} borderColor="$border" onPress={() => setLinkOrder((on) => !on)} pressStyle={{ opacity: 0.7 }} hitSlop={{ top: 6, bottom: 6 }} accessibilityRole="button" testID="issue-order-link">
+                                            <Body fontSize={13} lineHeight={17} fontWeight="800">
+                                                {linkOrder ? t('issues.create.unlink') : t('issues.create.link')}
+                                            </Body>
+                                        </XStack>
+                                    }
+                                    testID="issue-context-order"
+                                >
+                                    <Body fontFamily="$mono" fontSize={14} lineHeight={18} fontWeight="600" numberOfLines={1} tone={linkOrder ? 'primary' : 'muted'} textDecorationLine={linkOrder ? 'none' : 'line-through'}>
+                                        {orderLabel ?? orderId}
+                                    </Body>
+                                </ContextLine>
+                            ) : null}
+                        </YStack>
 
-            {queued ? <Banner tone="neutral" message={photos.length ? t('me.issue.queuedWithoutPhotos') : t('issueCreate.queued')} testID="issue-queued" /> : null}
-            {error ? <ErrorState title={t('issueCreate.saveFailed')} body={error} testID="issue-create-error" /> : null}
-        </Screen>
+                        {error ? <IssueMessage tone="danger" icon="warning" title={t('issueCreate.saveFailed')} body={error} alert testID="issue-create-error" /> : null}
+                    </ScrollView>
+                </RevealInput>
+                <FootBar>
+                    <FootButton label={t('issues.create.send')} kind={canSend ? 'primary' : 'off'} loading={isSaving} onPress={send} testID="issue-save" />
+                </FootBar>
+            </KeyboardFrame>
+        </YStack>
     );
 }
 

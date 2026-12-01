@@ -29,5 +29,5 @@ export async function pickFromLibrary(limit: number): Promise<LibraryOutcome> {
     }
 }
 
-/** A photo as an image source: bare base64 (or a data or file URI, kept as it is). */
-export const photoUri = (photo: string) => (photo.startsWith('data:') || photo.startsWith('file:') ? photo : `data:image/jpeg;base64,${photo}`);
+/** A photo as an image source: bare base64 (or a data, file or web URI, kept as it is). */
+export const photoUri = (photo: string) => (/^(data|file|https?):/.test(photo) ? photo : `data:image/jpeg;base64,${photo}`);

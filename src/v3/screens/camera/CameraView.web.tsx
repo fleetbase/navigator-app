@@ -16,7 +16,7 @@ export const CameraView = forwardRef<CameraViewHandle, CameraViewProps>(function
         said.current.onState?.('unavailable');
         said.current.onCapabilities?.({ torch: false, zoom2: false });
     }, []);
-    useImperativeHandle(ref, () => ({ capture: async () => null }), []);
+    useImperativeHandle(ref, () => ({ capture: async () => null, snapshot: async () => null }), []);
     return <View style={{ flex: 1, backgroundColor: '#000000' }} />;
 });
 

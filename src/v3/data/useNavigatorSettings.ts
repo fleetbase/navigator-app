@@ -20,9 +20,13 @@ export interface NavigatorSettings {
     distanceUnit?: 'metric' | 'imperial';
     /** Whether a driver may dispatch an order themselves. Off unless the organisation turned it on. */
     allowDriverDispatch: boolean;
+    /** Whether a driver may close an issue they reported once it is resolved. Off: dispatch closes them. */
+    allowDriverCloseIssues: boolean;
+    /** Whether a driver may reopen an issue they reported that was resolved or closed. */
+    allowDriverReopenIssues: boolean;
 }
 
-export const DEFAULT_NAVIGATOR_SETTINGS: NavigatorSettings = { showServiceRate: true, allowDriverDispatch: false };
+export const DEFAULT_NAVIGATOR_SETTINGS: NavigatorSettings = { showServiceRate: true, allowDriverDispatch: false, allowDriverCloseIssues: false, allowDriverReopenIssues: true };
 
 /** How long an answer is used before a newly opened screen asks again. */
 const FRESH_MS = 30_000;
@@ -44,12 +48,15 @@ export function useNavigatorSettings(organizationId?: string): NavigatorSettings
         adapter
             .get('navigator/settings')
             .then((raw) => {
-                const body = ((raw as { data?: unknown })?.data ?? raw) as { show_service_rate?: unknown; distance_unit?: unknown; allow_driver_dispatch?: unknown };
+                const body = ((raw as { data?: unknown })?.data ?? raw) as { show_service_rate?: unknown; distance_unit?: unknown; allow_driver_dispatch?: unknown; allow_driver_close_issues?: unknown; allow_driver_reopen_issues?: unknown };
                 const next: NavigatorSettings = {
                     showServiceRate: body?.show_service_rate !== false,
                     distanceUnit: body?.distance_unit === 'mi' ? 'imperial' : body?.distance_unit === 'km' ? 'metric' : undefined,
                     // Only an explicit yes: a server that does not know the setting does not let a driver dispatch.
                     allowDriverDispatch: body?.allow_driver_dispatch === true,
+                    // As the server defaults: closing only when turned on, reopening unless turned off.
+                    allowDriverCloseIssues: body?.allow_driver_close_issues === true,
+                    allowDriverReopenIssues: body?.allow_driver_reopen_issues !== false,
                 };
                 cached = { key, settings: next, at: Date.now() };
                 if (live) setSettings(next);

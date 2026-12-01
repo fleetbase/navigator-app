@@ -32,6 +32,12 @@ export type CameraState = 'starting' | 'ready' | 'stalled' | 'denied' | 'unavail
 export interface CameraViewHandle {
     /** Takes a photo: bare base64 of the resized JPEG, or null when none could be taken. */
     capture(): Promise<string | null>;
+    /**
+     * A quick, small picture of what the camera sees now, as a file path, for
+     * reading text from while the camera stays live (the fuel receipt). Needs
+     * `snapshots`. Null when none could be taken. The caller deletes the file.
+     */
+    snapshot(): Promise<string | null>;
 }
 
 export interface CameraViewProps {
@@ -41,6 +47,8 @@ export interface CameraViewProps {
     onState?: (state: CameraState, detail?: string) => void;
     /** What this camera can do: a light, and a zoom of twice its normal view. */
     onCapabilities?: (capabilities: { torch: boolean; zoom2: boolean }) => void;
+    /** Snapshots can be taken (iOS takes them from the video pipeline, so it is turned on). */
+    snapshots?: boolean;
 }
 
 /** How long the camera is given to start, once it is in front, before it is said to have stalled. */
@@ -84,7 +92,7 @@ async function keepablePhoto(path: string): Promise<string | null> {
     }
 }
 
-export const CameraView = forwardRef<CameraViewHandle, CameraViewProps>(function CameraView({ torch, zoom, onState, onCapabilities }, ref) {
+export const CameraView = forwardRef<CameraViewHandle, CameraViewProps>(function CameraView({ torch, zoom, onState, onCapabilities, snapshots }, ref) {
     const device = useCameraDevice('back');
     const camera = useRef<Camera>(null);
     const [permission, setPermission] = useState<Permission>(permissionNow);
@@ -180,8 +188,18 @@ export const CameraView = forwardRef<CameraViewHandle, CameraViewProps>(function
                     return null;
                 }
             },
+            snapshot: async () => {
+                if (!camera.current || !snapshots || !startedRef.current) return null;
+                try {
+                    const shot = await camera.current.takeSnapshot({ quality: 70 });
+                    return shot?.path ?? null;
+                } catch {
+                    // Not ready yet, or busy: the next one is a moment away.
+                    return null;
+                }
+            },
         }),
-        []
+        [snapshots]
     );
 
     if (!device || permission !== 'granted') {
@@ -198,6 +216,7 @@ export const CameraView = forwardRef<CameraViewHandle, CameraViewProps>(function
                 device={device}
                 isActive={live}
                 photo
+                video={!!snapshots}
                 photoQualityBalance="balanced"
                 zoom={zoom === 2 && zoom2 ? neutral * 2 : neutral}
                 torch={live && torch && hasTorch ? 'on' : 'off'}

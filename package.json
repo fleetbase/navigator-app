@@ -35,6 +35,7 @@
         "@babel/plugin-proposal-export-namespace-from": "^7.18.9",
         "@backpackapp-io/react-native-toast": "^0.12.1",
         "@bam.tech/react-native-image-resizer": "^3.0.11",
+        "@dariyd/react-native-text-recognition": "2.0.21",
         "@fleetbase/sdk": "^1.2.13",
         "@fleetbase/storefront": "^1.1.13",
         "@fortawesome/fontawesome-svg-core": "^6.5.1",

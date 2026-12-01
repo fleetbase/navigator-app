@@ -78,6 +78,8 @@ import {
     type ChosenEta,
 } from '../data';
 import { dayKey } from '../data/orderStore';
+import { useVehiclePapers, paperStanding } from '../data/useVehicleRecords';
+import { paperDay, paperShortName } from './vehicle/words';
 import { useOffers as useOpenOffers } from '../data/useOffers';
 import { secondsOnDuty, useDaySummary } from '../data/useDaySummary';
 import { useLiveRefresh } from '../realtime/liveRefresh';
@@ -275,6 +277,9 @@ export function TodayScreen({
      */
     const forms = useInspectionForms(vehicle?.id, reloadToken);
     const history = useInspectionHistory({ vehicle: vehicle?.id }, reloadToken);
+    // A paper of the vehicle past its end date shows before the shift (Vehicle states board G).
+    const papers = useVehiclePapers(vehicle?.id, reloadToken);
+    const endedPaper = papers.papers.filter((paper) => paperStanding(paper) === 'expired').sort((a, b) => String(a.expires_at).localeCompare(String(b.expires_at)))[0];
     const pendingInspections = usePendingInspections();
     const { inspectionDue, checkedToday } = useMemo(() => {
         // A refresh keeps the last answer on screen; only a first load or a failure is "not known yet".
@@ -407,6 +412,17 @@ export function TodayScreen({
 
     // Only what is true right now; a row with nothing behind it is not drawn.
     const rows = [
+        endedPaper ? (
+            <EntryCard
+                key="paper"
+                icon="note"
+                tone="danger"
+                title={t('myVehicle.papers.endedTitle', { paper: paperShortName(endedPaper, t), date: paperDay(endedPaper.expires_at) })}
+                body={t('myVehicle.papers.endedBody', { plate: vehiclePlate ?? vehicleName ?? '' })}
+                onPress={onOpenVehicle}
+                testID="home-attention-paper"
+            />
+        ) : null,
         offersCard,
         inspectionDue ? (
             <EntryCard

@@ -50,6 +50,11 @@ export const SCREEN_IDS = [
     'vehicle.mine',
     'vehicle.trailer',
     'vehicle.change',
+    'vehicle.repairs',
+    'vehicle.papers',
+    'vehicle.papersShow',
+    'vehicle.history',
+    'vehicle.trailers',
     // Inspections
     'inspection.start',
     'inspection.checklist',

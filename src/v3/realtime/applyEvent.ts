@@ -17,10 +17,33 @@ import { affectsOrders } from './events';
 import { bumpChatRefresh, bumpLiveRefresh } from './liveRefresh';
 import { recordOrderChange } from './orderChanges';
 import { noteOfferClosed, noteOfferPing } from './offerSignals';
+import { noteIssueUpdate } from '../data/issueFollow';
+import { bumpDocumentsRefresh, noteDispatchMessage } from './driverSignals';
 
 export function applyRealtimeEvent(event: RealtimeEvent): void {
     if (event.kind === 'chat.message') {
         bumpChatRefresh();
+        return;
+    }
+
+    // An issue the driver reported moved or was written on: the issue screens ask again, and the update sheet hears of it.
+    if (event.kind === 'issue.updated') {
+        const data = (event.raw.data ?? {}) as { change?: unknown; title?: unknown };
+        if (event.issueId) noteIssueUpdate({ issueId: event.issueId, change: typeof data.change === 'string' ? data.change : undefined, title: typeof data.title === 'string' ? data.title : undefined, body: event.summary });
+        return;
+    }
+
+    // A message from dispatch: a banner comes down, and tapping it (or the push) shows the whole message.
+    if (event.kind === 'driver.message') {
+        const data = (event.raw.data ?? {}) as { title?: unknown; body?: unknown; sent_by?: unknown };
+        const body = event.summary ?? (typeof data.body === 'string' ? data.body : '');
+        noteDispatchMessage({ title: typeof data.title === 'string' ? data.title : undefined, body, sentBy: typeof data.sent_by === 'string' ? data.sent_by : undefined });
+        return;
+    }
+
+    // A document was reviewed: the documents list and the Me summary ask again.
+    if (event.kind === 'driver.document_reviewed') {
+        bumpDocumentsRefresh();
         return;
     }
 

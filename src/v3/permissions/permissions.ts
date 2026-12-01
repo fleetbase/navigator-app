@@ -23,9 +23,12 @@ import {
     PERMISSIONS,
     RESULTS,
     openSettings as rnOpenSettings,
+    checkNotifications as rnCheckNotifications,
+    requestNotifications as rnRequestNotifications,
     type Permission,
     type PermissionStatus,
 } from 'react-native-permissions';
+import { registerForRemotePush } from '../push/remoteRegistration';
 
 /**
  * `microphone` is not on the primer: it is asked for the first time a driver
@@ -109,6 +112,19 @@ export async function checkPermission(
     check: Checker = rnCheck,
     platform: string = Platform.OS
 ): Promise<PermissionState> {
+    /*
+     * Notifications are read through the notifications API: iOS has no permission
+     * id for them, and on Android it also answers for versions before 13, where
+     * POST_NOTIFICATIONS does not exist. An injected checker (tests) still wins.
+     */
+    if (key === 'notifications' && (platform === 'ios' || check === rnCheck)) {
+        try {
+            return toState((await rnCheckNotifications()).status);
+        } catch {
+            return 'unknown';
+        }
+    }
+
     const ids = permissionIdsFor(key, platform);
     if (ids.length === 0) return 'unknown';
 
@@ -130,6 +146,24 @@ export async function requestPermission(
     request: Checker = rnRequest,
     platform: string = Platform.OS
 ): Promise<RequestOutcome> {
+    if (key === 'notifications') {
+        let state: PermissionState;
+        try {
+            // The notifications API on both platforms (see checkPermission); an injected requester (tests) still wins.
+            state = platform === 'ios' || request === rnRequest ? toState((await rnRequestNotifications(['alert', 'sound', 'badge'])).status) : toState(await request(permissionIdsFor(key, platform)[0]));
+        } catch {
+            return { state: 'unknown' };
+        }
+        /*
+         * This is the one place the app registers for push for the first time:
+         * nothing asks at launch any more, so the OS prompt is shown here, after
+         * the primer has said what notifications are for. Registering is what
+         * hands back the device token PushRegistration sends to the server.
+         */
+        if (state === 'granted') registerForRemotePush();
+        return { state };
+    }
+
     const ids = permissionIdsFor(key, platform);
     if (ids.length === 0) return { state: 'unknown' };
 

@@ -169,6 +169,14 @@ export function InspectionResult({
     );
 }
 
-export function InspectionDetail({ route }: { route: { params?: { submissionId?: string; submission?: InspectionSubmissionRecord } } }) {
-    return <InspectionDetailScreen submissionId={String(route.params?.submissionId ?? '')} seed={route.params?.submission} />;
+export function InspectionDetail({ route, navigation }: { route: { params?: { submissionId?: string; submission?: InspectionSubmissionRecord } }; navigation: Nav }) {
+    return (
+        <InspectionDetailScreen
+            submissionId={String(route.params?.submissionId ?? '')}
+            seed={route.params?.submission}
+            // Issues live under Me; from an order's stack this still lands there.
+            onReportIssue={(prefill) => navigation.navigate('Account', { screen: 'IssueCreate', params: { prefill }, initial: false })}
+            onOpenIssue={(issueId) => navigation.navigate('Account', { screen: 'IssueDetail', params: { issueId }, initial: false })}
+        />
+    );
 }

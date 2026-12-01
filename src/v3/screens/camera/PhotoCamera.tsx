@@ -213,7 +213,7 @@ function WaitingThumb({ photo }: { photo: string }) {
 }
 
 /** The 80 shutter: white ring, white disc. It rests (grey) when no photo can be taken. */
-function Shutter({ off, busy, label, onPress }: { off: boolean; busy: boolean; label: string; onPress: () => void }) {
+export function Shutter({ off, busy, label, onPress }: { off: boolean; busy: boolean; label: string; onPress: () => void }) {
     const tone = off ? onCamera.quietBorder : onCamera.text;
     return (
         <YStack
@@ -307,7 +307,7 @@ function FullStrip({ text }: { text: string }) {
 }
 
 /** The spinner of "Starting the camera…". Still with reduced motion on. */
-function Spin() {
+export function Spin() {
     const turn = useRef(new Animated.Value(0)).current;
     useEffect(() => {
         let loop: Animated.CompositeAnimation | null = null;

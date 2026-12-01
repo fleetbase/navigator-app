@@ -35,7 +35,13 @@ export type RealtimeEventKind =
     /** This driver was taken off the order (unassigned or reassigned). */
     | 'order.unassigned'
     /** A chat message (or log line) landed in a channel the driver is in. */
-    | 'chat.message';
+    | 'chat.message'
+    /** Dispatch moved an issue this driver reported, or wrote a note on it (FleetOps 0.7.4). */
+    | 'issue.updated'
+    /** A message from dispatch to this driver (DriverMessage): title and body, no order. */
+    | 'driver.message'
+    /** One of the driver's documents was approved or sent back (DriverDocumentReviewed). */
+    | 'driver.document_reviewed';
 
 /** Raw shape SocketCluster delivers: `{ event, data }` in FleetOps' emitters. */
 export interface RawSocketEvent {
@@ -56,6 +62,8 @@ export interface RealtimeEvent {
     channelId?: string;
     /** Geofence name, for the crossing events. */
     geofence?: string;
+    /** `issue.updated`: the issue's public id. */
+    issueId?: string;
     raw: RawSocketEvent;
 }
 
@@ -115,6 +123,32 @@ const KINDS: Record<string, RealtimeEventKind> = {
     'chat_participent.chat_message_received': 'chat.message',
     'chat_participant.chat_message_received': 'chat.message',
     ChatMessageReceived: 'chat.message',
+    // The IssueUpdated notification, broadcast on the driver's channel.
+    'issue.updated': 'issue.updated',
+    IssueUpdated: 'issue.updated',
+    /*
+     * Driver notifications broadcast on the driver's channel (FleetOps
+     * Notifications/DriverMessage and DriverDocumentReviewed, both toBroadcast):
+     * `{ event, data: { id: driver, type, title?, body?, sent_by? | document, decision, released } }`.
+     */
+    'driver.message': 'driver.message',
+    DriverMessage: 'driver.message',
+    'driver.document_reviewed': 'driver.document_reviewed',
+    DriverDocumentReviewed: 'driver.document_reviewed',
+    /*
+     * The order notifications broadcast under their own names
+     * (`toArray()['event']`), with `data: { id: order, type, … }` and the
+     * notification's `title` and `body` beside it. Each means the same as the
+     * order event it accompanies.
+     */
+    'order.changed_notification': 'order.changed',
+    'order.unassigned_notification': 'order.unassigned',
+    'order.dispatched_notification': 'order.dispatched',
+    'order.canceled_notification': 'order.canceled',
+    'order.failed_notification': 'order.failed',
+    'order.completed_notification': 'order.completed',
+    // OrderDispatchFailed: the order could not be dispatched; it is still the driver's, so ask again.
+    'order.assigned_failed_notification': 'order.updated',
 };
 
 function readString(source: unknown, ...keys: string[]): string | undefined {
@@ -178,8 +212,10 @@ export function parseRealtimeEvent(raw: unknown): RealtimeEvent | undefined {
         orderId,
         geofence: readString(data, 'geofence', 'geofence_name') ?? readString(data.geofence as object, 'name'),
         changes,
-        summary: readString(data, 'summary'),
+        // A notification's own line sits beside `data` (`body`); a driver message carries it inside.
+        summary: readString(data, 'summary') ?? readString(event, 'body') ?? (kind === 'driver.message' ? readString(data, 'body', 'message') : undefined),
         channelId: kind === 'chat.message' ? (readString(data, 'chat_channel', 'channel', 'chat_channel_uuid') ?? readString(message, 'channel')) : undefined,
+        issueId: kind === 'issue.updated' ? readString(data, 'issue', 'id') : undefined,
         raw: event,
     };
 }

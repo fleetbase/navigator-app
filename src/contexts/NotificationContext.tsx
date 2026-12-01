@@ -1,7 +1,17 @@
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { PermissionsAndroid, Platform } from 'react-native';
 import { Notifications } from 'react-native-notifications';
+import { checkNotifications } from 'react-native-permissions';
 import useStorage from '../hooks/use-storage';
+
+/** A tapped push older than this is not acted on when a listener finally arrives. */
+const HELD_OPEN_MS = 10 * 60 * 1000;
+
+/** The same tap can arrive as the launch notification and as an "opened" event; once is enough. */
+const notificationKey = (notification) => {
+    const id = notification?.identifier ?? notification?.payload?.['google.message_id'] ?? notification?.payload?.['gcm.message_id'];
+    return id ? String(id) : null;
+};
 
 const requestAndroidNotificationPermission = async () => {
     if (Platform.OS === 'android' && Platform.Version >= 33) {
@@ -15,15 +25,51 @@ const requestAndroidNotificationPermission = async () => {
 
 export const NotificationContext = createContext();
 
-export const NotificationProvider = ({ children }) => {
+/**
+ * `askOnLaunch` is v2's behaviour: ask for permission and register as soon as the
+ * app starts. v3 passes false: the prompt is shown from its onboarding step, and
+ * on launch the app only registers again when permission was already granted,
+ * so the device token stays fresh without the prompt appearing on Welcome.
+ */
+export const NotificationProvider = ({ children, askOnLaunch = true }) => {
     const [notifications, setNotifications] = useStorage('_push_notifications', []);
     const [lastNotification, setLastNotification] = useStorage('_last_push_notification');
     const [deviceToken, setDeviceToken] = useStorage('_device_token');
     const notificationListeners = useRef([]);
+    /*
+     * A tap that arrived with no one listening: the app was opened by the push
+     * (cold start) and the screens that act on it have not mounted yet. Kept,
+     * and handed to the first listener that subscribes.
+     */
+    const heldOpened = useRef(null);
+    const seenOpened = useRef(new Set());
+
+    const deliver = (notification, action) => {
+        if (action === 'opened') {
+            const key = notificationKey(notification);
+            if (key) {
+                if (seenOpened.current.has(key)) return;
+                seenOpened.current.add(key);
+            }
+            if (notificationListeners.current.length === 0) {
+                heldOpened.current = { notification, at: Date.now() };
+                return;
+            }
+        }
+        notificationListeners.current.forEach((listener) => listener(notification, action));
+    };
 
     // Function to add a listener
     const addNotificationListener = (callback) => {
         notificationListeners.current.push(callback);
+        const held = heldOpened.current;
+        if (held) {
+            heldOpened.current = null;
+            if (Date.now() - held.at < HELD_OPEN_MS) {
+                // After the subscriber's own mount has finished, so whatever it navigates to exists.
+                setTimeout(() => callback(held.notification, 'opened'), 0);
+            }
+        }
     };
 
     // Function to remove a listener
@@ -33,11 +79,31 @@ export const NotificationProvider = ({ children }) => {
 
     useEffect(() => {
         const registerRemoteNotifications = async () => {
-            await requestAndroidNotificationPermission();
-            Notifications.registerRemoteNotifications();
+            if (askOnLaunch) {
+                await requestAndroidNotificationPermission();
+                Notifications.registerRemoteNotifications();
+                return;
+            }
+            // Not asked here; registered again only if the driver already said yes.
+            try {
+                const { status } = await checkNotifications();
+                if (status === 'granted' || status === 'limited') Notifications.registerRemoteNotifications();
+            } catch {
+                // Nothing to check against (no native module): nothing to register.
+            }
         };
 
         registerRemoteNotifications();
+
+        // The push that opened the app from closed: react-native-notifications hands it over here, not as an "opened" event.
+        Promise.resolve(Notifications.getInitialNotification?.())
+            .then((notification) => {
+                if (notification) {
+                    setLastNotification(notification);
+                    deliver(notification, 'opened');
+                }
+            })
+            .catch(() => {});
 
         // Foreground notification handler
         const notificationDisplayedListener = Notifications.events().registerNotificationReceivedForeground((notification, completion) => {
@@ -46,7 +112,7 @@ export const NotificationProvider = ({ children }) => {
             setNotifications((prev) => [...prev, notification]);
 
             // Notify all listeners
-            notificationListeners.current.forEach((listener) => listener(notification, 'received'));
+            deliver(notification, 'received');
 
             completion({ alert: true, sound: true, badge: false });
         });
@@ -56,8 +122,8 @@ export const NotificationProvider = ({ children }) => {
             console.log('Notification opened:', notification);
             setLastNotification(notification);
 
-            // Notify all listeners (optional, based on use case)
-            notificationListeners.current.forEach((listener) => listener(notification, 'opened'));
+            // Notify all listeners; held for the first one if none has subscribed yet.
+            deliver(notification, 'opened');
 
             completion();
         });

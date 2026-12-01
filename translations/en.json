@@ -772,6 +772,171 @@
         "refreshFailed": "Could not refresh the timeline. Showing the last known history.",
         "viewTimeline": "View full timeline"
     },
+    "fuel": {
+        "today": "Today %{time}",
+        "yesterday": "Yesterday %{time}",
+        "removed": "Fill-up removed",
+        "undo": "Undo",
+        "types": {
+            "diesel": "Diesel",
+            "adblue": "AdBlue",
+            "petrol": "Petrol",
+            "other": "Other"
+        },
+        "units": {
+            "litre": "litre",
+            "litres": "litres",
+            "gallon": "gallon",
+            "gallons": "gallons"
+        },
+        "standing": {
+            "saved": "Saved on phone",
+            "failed": "Not sent",
+            "sent": "Sent",
+            "checking": "Being checked",
+            "verified": "Verified",
+            "rejected": "Rejected"
+        },
+        "log": {
+            "title": "Fuel",
+            "add": "Log a fill-up",
+            "allVehicles": "All vehicles",
+            "thisVehicle": "This vehicle",
+            "vehicleMenu": "Which vehicle",
+            "period": "Period",
+            "thisWeek": "This week",
+            "all": "All",
+            "spent": "spent",
+            "fillCount": {
+                "one": "%{count} fill-up",
+                "other": "%{count} fill-ups"
+            },
+            "per100": "L/100 %{unit}",
+            "mpg": "MPG",
+            "needsOneMore": "needs one more fill-up",
+            "noVehicle": "No vehicle",
+            "fillUp": "Fill-up",
+            "emptyWeek": "No fill-ups this week",
+            "emptyMonth": "No fill-ups this month",
+            "emptyAll": "No fill-ups yet",
+            "emptyBody": "Log one at the pump and it shows here."
+        },
+        "scan": {
+            "close": "Close. Nothing is saved",
+            "receipt": "Receipt",
+            "readingTitle": "Reading the receipt",
+            "holdStill": "Hold still",
+            "reading": "Reading…",
+            "fuel": "Fuel",
+            "station": "Station",
+            "read": "Read",
+            "notOnReceipts": "not on receipts",
+            "fromVehicle": "from the vehicle",
+            "shutter": "Take the receipt photo and fill in the form",
+            "typeItIn": "No receipt? Type it in",
+            "noReading": "This phone can't read receipts. Take the photo, then type it in.",
+            "cameraTrouble": "You can still choose the receipt from your photos, or type it in."
+        },
+        "form": {
+            "title": "Log a fill-up",
+            "editTitle": "Edit fill-up",
+            "backToCamera": "Back to the receipt camera",
+            "chooseVehicleLine": "No vehicle · Choose one",
+            "filledIn": "Filled in from the receipt",
+            "checkGreen": "Check the green ones, then save",
+            "receiptAdded": "Receipt added",
+            "tapToSee": "Tap to see it or take it again",
+            "addReceipt": "Add the receipt",
+            "optional": "optional",
+            "receiptPhoto": "Receipt photo",
+            "retake": "Retake",
+            "add": "Add",
+            "total": "Total paid",
+            "litres": "Litres",
+            "gallons": "Gallons",
+            "pricePerLitre": "Price per litre",
+            "pricePerGallon": "Price per gallon",
+            "odometer": "Odometer",
+            "fromReceipt": "From receipt",
+            "notRead": "Not read · type it",
+            "workedOut": "Worked out",
+            "workedOutForYou": "Worked out for you",
+            "waitsForLitres": "Waits for the %{unit}",
+            "waitsForTotal": "Waits for the total",
+            "fromLastReading": "From the last reading",
+            "sinceLastFill": "Since the last fill-up",
+            "plusDistance": "+%{distance} %{unit}",
+            "sinceDay": "since %{day}",
+            "lastFill": "Last fill-up: %{odometer} %{unit} on %{day}",
+            "fuelType": "Fuel type",
+            "stationEmpty": "Where did you fill up?",
+            "change": "Change",
+            "stationTitle": "Where and when",
+            "stationName": "Station",
+            "stationPlaceholder": "Shell Wareham",
+            "when": "When",
+            "note": "Note",
+            "notePlaceholder": "Anything dispatch should know about this fill-up",
+            "addNote": "Add a note",
+            "save": "Save fill-up",
+            "saveChanges": "Save changes",
+            "needVehicle": "Choose the vehicle to save",
+            "needVolume": "Type the %{unit} to save",
+            "needOdometer": "Type the odometer to save",
+            "saveFailed": "The fill-up was not saved",
+            "sendingNow": "It is being sent right now. Try again in a moment."
+        },
+        "checks": {
+            "odometerTitle": "Save with this odometer?",
+            "odometerBody": "It goes backwards by %{distance} %{unit}. Dispatch will see it marked.",
+            "odometerLine": "Less than the last reading (%{last} %{unit}). Check the dash.",
+            "tankTitle": "More than the tank holds?",
+            "tankBody": "%{volume} %{unit} is more than the %{vehicle}'s %{capacity} %{unit} tank. Dispatch will see it marked.",
+            "tankLine": "More than the tank holds (%{capacity} %{unit})",
+            "theVehicle": "vehicle",
+            "priceTitle": "Is this price right?",
+            "priceBody": "%{price} per %{unit} is far from your last few (about %{usual}). Dispatch will see it marked.",
+            "fixIt": "Fix it",
+            "saveAnyway": "Save anyway"
+        },
+        "states": {
+            "unreadTitle": "Couldn't read the receipt",
+            "unreadBody": "It's too blurry. Lay it flat in good light and fit it in the corners. The photo is kept either way.",
+            "typeItIn": "Type it in",
+            "tryAgain": "Try again",
+            "noVehicleTitle": "Which vehicle is this for?",
+            "noVehicleBody": "You're not on a vehicle today. Pick the one you filled up; the odometer comes from it.",
+            "chooseVehicle": "Choose vehicle",
+            "chooseVehicleBody": "The fill-up is filed against it. It doesn't change the vehicle you're on.",
+            "scanFirst": "Scan the receipt first",
+            "noVehicles": "There are no vehicles to choose from.",
+            "vehiclesFailed": "The vehicles could not be loaded. Check your signal and try again.",
+            "savedTitle": "Saved on phone",
+            "savedBodyRead": "The receipt was read on the phone, so nothing waited. It goes to dispatch, with the photo, when you have signal. You can still edit or remove it.",
+            "savedBody": "It goes to dispatch when you have signal. You can still edit or remove it.",
+            "notSentTitle": "Fill-up not sent",
+            "notSentPhoto": "The receipt photo didn't upload. The figures are kept.",
+            "notSentBody": "Dispatch's system turned it down. The figures are kept.",
+            "sendWithoutPhoto": "Send without photo"
+        },
+        "detail": {
+            "fuel": "Fuel",
+            "price": "Price",
+            "perUnit": "%{price} per %{unit}",
+            "odometer": "Odometer",
+            "thisTank": "This tank",
+            "vehicle": "Vehicle",
+            "receiptLabel": "Receipt photo. Tap to open full size",
+            "edit": "Edit",
+            "remove": "Remove",
+            "keep": "Keep it",
+            "removeTitle": "Remove this fill-up?",
+            "removeBody": "%{what}. Dispatch will no longer see it.",
+            "atStation": "at %{station}",
+            "locked": "Dispatch has checked this fill-up, so it can't be changed here.",
+            "messageDispatch": "Something wrong? Message dispatch"
+        }
+    },
     "fuelLog": {
         "title": "Fuel log",
         "add": "Log a fill",
@@ -818,7 +983,182 @@
         "untitled": "Issue",
         "emptyTitle": "Nothing reported",
         "emptyBody": "Issues you report appear here so you can follow what happens to them.",
-        "untriaged": "Not yet triaged"
+        "untriaged": "Not yet triaged",
+        "listTitle": "Issues",
+        "tabsLabel": "Where they stand",
+        "group": {
+            "open": "Open",
+            "in_progress": "In progress",
+            "resolved": "Resolved",
+            "closed": "Closed"
+        },
+        "none": {
+            "open": "Nothing open.",
+            "in_progress": "Nothing in progress.",
+            "resolved": "Nothing resolved yet.",
+            "closed": "Nothing closed."
+        },
+        "urgency": {
+            "stopNow": "Stop now",
+            "today": "Today",
+            "canWait": "Can wait"
+        },
+        "status": {
+            "notSeen": "Reported · not seen yet",
+            "detail": {
+                "awaiting_parts": "waiting for parts",
+                "awaiting_vendor": "for the garage",
+                "monitoring": "fixed, being watched",
+                "wont_fix": "won't be fixed",
+                "duplicate": "duplicate",
+                "canceled": "cancelled",
+                "re_opened": "reopened",
+                "escalated": "escalated"
+            }
+        },
+        "newReply": "New reply",
+        "needsYou": "Needs you",
+        "needsYouBody": "Dispatch needs more from you. Add a note or a photo.",
+        "reply": "Reply",
+        "addPhoto": "Add photo",
+        "todayAtLower": "today %{time}",
+        "steps": {
+            "label": "Where it stands: %{step}",
+            "reported": "Reported",
+            "seen": "Seen",
+            "in_progress": "In progress",
+            "resolved": "Resolved"
+        },
+        "create": {
+            "title": "Report an issue",
+            "typeLabel": "Type",
+            "categoryLabel": "Category",
+            "urgencyLabel": "Priority",
+            "tile": {
+                "vehicle": "Vehicle",
+                "order": "Order",
+                "road": "Road",
+                "other": "Other"
+            },
+            "reportPlaceholder": "Say what you saw, heard or felt.",
+            "photosLabel": {
+                "zero": "No photos",
+                "one": "%{count} photo",
+                "other": "%{count} photos"
+            },
+            "upTo": "Up to %{count}",
+            "fromWhereYouAre": "from where you are",
+            "noFix": "needed to send",
+            "waitingForFix": "Waiting for your location",
+            "unlink": "Unlink",
+            "link": "Link",
+            "send": "Send to dispatch",
+            "cameraEyebrow": "Issue · photos",
+            "cameraInstruction": "Show what is wrong, close up.",
+            "cameraClose": "Close the camera. Your photos are kept"
+        },
+        "saved": {
+            "title": "Saved on phone",
+            "body": "Dispatch gets it when you have signal. If it's dangerous, call dispatch now.",
+            "bodyPhotos": {
+                "one": "Dispatch gets it, with %{count} photo, when you have signal. If it's dangerous, call dispatch now.",
+                "other": "Dispatch gets it, with %{count} photos, when you have signal. If it's dangerous, call dispatch now."
+            },
+            "call": "Call dispatch",
+            "message": "Message dispatch"
+        },
+        "thread": {
+            "fromDispatch": "%{name}, dispatch",
+            "dispatch": "Dispatch",
+            "youReported": "You reported it",
+            "reportedBy": "Reported by %{name}",
+            "movedTo": "Moved it to %{status}",
+            "movedItTo": " moved it to ",
+            "nowStatus": "Now ",
+            "youMoved": "You moved it to ",
+            "youReopened": "You reopened it",
+            "youClosed": "You closed it",
+            "changedUrgency": " changed how urgent: ",
+            "youChangedUrgency": "You changed how urgent: ",
+            "addedPhotos": {
+                "one": " added a photo",
+                "other": " added %{count} photos"
+            },
+            "youAddedPhotos": {
+                "one": "You added a photo",
+                "other": "You added %{count} photos"
+            },
+            "removedPhoto": " removed a photo",
+            "youRemovedPhoto": "You removed a photo",
+            "photos": {
+                "one": "%{count} photo",
+                "other": "%{count} photos"
+            },
+            "sent": "Sent",
+            "sending": "Sending…",
+            "savedOnPhone": "Saved on phone · sends when you have signal",
+            "notePlaceholder": "Add a note for dispatch",
+            "send": "Send",
+            "notSent": "That did not go",
+            "notFound": "This issue could not be opened.",
+            "cameraEyebrow": "Photo for %{id}"
+        },
+        "photos": {
+            "sending": "Sending photos",
+            "canLeave": "You can leave this screen.",
+            "failedTitle": {
+                "one": "%{count} photo didn't send",
+                "other": "%{count} photos didn't send"
+            },
+            "failedBody": "The issue is with dispatch. Try the photo again.",
+            "tryAgain": "Try again"
+        },
+        "menu": {
+            "label": "More: mark as fixed, close",
+            "fixed": "It's fixed",
+            "close": "Close it",
+            "reopen": "Still happening? Reopen",
+            "nothing": "Nothing to do here: dispatch has it."
+        },
+        "fixed": {
+            "title": "Tell dispatch it's fixed",
+            "label": "What was done?",
+            "placeholder": "Tyre replaced at the garage, 09:40.",
+            "caption": "Sent as a note; the issue stays where it is until dispatch marks it resolved.",
+            "action": "Tell dispatch it's fixed",
+            "note": "It's fixed: %{text}",
+            "noteBare": "It's fixed."
+        },
+        "reopen": {
+            "title": "Still happening?",
+            "label": "What's still wrong?",
+            "caption": "Goes back to Open as \"Re-opened\", with your note.",
+            "action": "Reopen the issue"
+        },
+        "stillHappening": "Still happening?",
+        "closeIt": "Close it",
+        "dispatchCloses": "Dispatch closes resolved issues.",
+        "closedByYou": "Closed by you · %{when}",
+        "closedBy": "Closed by %{name} · %{when}",
+        "closedBody": "No more notes or photos. If it comes back, \"Report it again\" starts a new issue that names this one.",
+        "reportAgain": "Report it again",
+        "reportThis": "Report as an issue",
+        "notificationsOff": {
+            "title": "You won't hear back straight away",
+            "body": "Turn on notifications to know when dispatch answers. Until then, check Issues.",
+            "turnOn": "Turn on notifications"
+        },
+        "update": {
+            "title": "Issue update · %{status}",
+            "now": "now",
+            "nowIn": "Now %{status}.",
+            "onMyWay": "OK, on my way",
+            "cantMake": "Can't make it",
+            "cantMakeAt": "Can't make %{time}",
+            "photo": "Photo",
+            "open": "Open the issue",
+            "sent": "Sent: \"%{text}\""
+        }
     },
     "issueDetail": {
         "title": "Issue",
@@ -1058,7 +1398,19 @@
         "signOutConfirm": "Sign out",
         "help": "Help and support",
         "earnings": "Earnings",
-        "notEnabled": "Not enabled"
+        "notEnabled": "Not enabled",
+        "deleteAccount": "Delete account",
+        "deleteAccountHint": "Remove your driver account and sign out",
+        "deleteTitle": "Delete your account?",
+        "deleteBody": "This removes your driver profile from %{organization} and takes you out of the organisation. If you belong to no other organisation, your login is deleted too. You are signed out on every phone, and anything still waiting to send from this one is discarded.",
+        "deleteBodyNoOrg": "This removes your driver profile and takes you out of your organisation. If you belong to no other organisation, your login is deleted too. You are signed out on every phone, and anything still waiting to send from this one is discarded.",
+        "deleteKept": "Orders you already completed stay in your organisation's records.",
+        "deleteCannotUndo": "This cannot be undone.",
+        "deleteTypeLabel": "Type %{word} to confirm",
+        "deleteWord": "DELETE",
+        "deleteConfirm": "Delete account",
+        "deleteOffline": "You need a connection to delete your account.",
+        "deleteFailed": "Your account could not be deleted. Try again, or ask your organisation to remove it."
     },
     "orgSwitcher": {
         "title": "Organisation",
@@ -1149,6 +1501,12 @@
         "use": "Use this server",
         "signInNext": "Next you will sign in with your own email and password."
     },
+    "dispatchMessage": {
+        "title": "Message from dispatch",
+        "from": "From %{name}",
+        "now": "now",
+        "gotIt": "Got it"
+    },
     "sync": {
         "title": "Sync queue",
         "summary": "%{pending} waiting, %{failed} failed",
@@ -1189,13 +1547,16 @@
             "editItem": "Item details",
             "fuelReport": "Fuel report",
             "editFuelReport": "Fuel report change",
+            "removeFuelReport": "Removed fill-up",
             "issue": "Reported issue",
             "editIssue": "Issue change",
             "message": "Message",
             "addParticipant": "Added someone to a conversation",
             "newConversation": "New conversation",
             "profile": "Your details",
-            "other": "Saved work"
+            "other": "Saved work",
+            "note": "Note",
+            "photo": "Photo"
         }
     },
     "failure": {
@@ -1571,6 +1932,7 @@
         }
     },
     "settings": {
+        "legal": "Privacy and terms",
         "unitsSetByOrganisation": "Set by your organisation",
         "alerts": {
             "title": "Tell me about",
@@ -1897,6 +2259,260 @@
         "emptyBody": "Your organisation has no vehicles set up.",
         "note": "Vehicles that are off the road are shown but cannot be picked.",
         "assignAndInspect": "Assign and start inspection"
+    },
+    "myVehicle": {
+        "report": "Report a problem",
+        "changeShort": "Change",
+        "todayAt": "today %{time}",
+        "engineHours": "engine hours",
+        "fuelLevel": "fuel",
+        "fuelAt": "fuel · %{time}",
+        "status": {
+            "yours": "In use · by you",
+            "offRoad": "Off the road · %{status}"
+        },
+        "rows": {
+            "checks": "Checks",
+            "issues": "Issues",
+            "repairs": "Repairs",
+            "fuel": "Fuel",
+            "papers": "Papers",
+            "trailer": "Trailer",
+            "history": "History"
+        },
+        "none": {
+            "title": "You're not on a vehicle",
+            "body": "Choose the one you're driving. Fuel and vehicle issues need one.",
+            "choose": "Choose a vehicle"
+        },
+        "offRoad": {
+            "title": "Don't drive this vehicle",
+            "bodyCall": "Dispatch marked %{plate} %{status}. Choose another or call dispatch.",
+            "bodyMessage": "Dispatch marked %{plate} %{status}. Choose another or message dispatch.",
+            "call": "Call dispatch",
+            "message": "Message dispatch"
+        },
+        "checkDue": {
+            "title": "Check before you drive",
+            "last": "Last check: %{when}.",
+            "lastBy": "Last check: %{when}, by %{name}.",
+            "never": "No check on record for this vehicle yet.",
+            "start": "Start the check"
+        },
+        "offline": {
+            "title": "Showing what we had at %{time}",
+            "titleNoTime": "Showing what we had last",
+            "body": "Checks, fill-ups and issues you add now are saved on phone and sent with signal. Changing vehicle needs signal."
+        },
+        "odometer": {
+            "none": "no reading yet",
+            "noReading": "No reading yet",
+            "fromTracker": "live from the tracker %{when}",
+            "fromFill": "from your fill-up %{when}",
+            "fromCheck": "from the check %{when}",
+            "recorded": "last reading given",
+            "correct": "Correct it",
+            "correctTitle": "Correct the odometer",
+            "correctNow": "It says %{reading}. Enter what the clock shows now.",
+            "correctFirst": "Enter what the clock shows now.",
+            "field": "Odometer now"
+        },
+        "checks": {
+            "passed": "Passed",
+            "failed": "Failed",
+            "due": "Due now",
+            "none": "No checks yet",
+            "nextTomorrow": "next tomorrow",
+            "last": "· last %{when}",
+            "toFix": {
+                "one": "%{count} to fix",
+                "other": "%{count} to fix"
+            }
+        },
+        "issues": {
+            "noneOpen": "None open",
+            "open": {
+                "one": "%{count} open",
+                "other": "%{count} open"
+            },
+            "more": {
+                "one": "%{count} more open",
+                "other": "%{count} more open"
+            }
+        },
+        "repairs": {
+            "booked": "booked",
+            "bookedFor": "booked %{when}",
+            "nothing": "Nothing booked",
+            "openIssues": "Open issues on this vehicle",
+            "bookedWork": "Booked work",
+            "service": "Service",
+            "noIssues": "No open issues on this vehicle.",
+            "issuesFailed": "Could not read the issues on this vehicle.",
+            "noWork": "No work booked for this vehicle.",
+            "workFailed": "Could not read the work booked for this vehicle.",
+            "noService": "No service schedule for this vehicle.",
+            "workOrder": "Work order",
+            "byYou": "Reported by you",
+            "by": "Reported by %{name}",
+            "fromCheck": "From check %{date}",
+            "fromIssue": "From: %{title}",
+            "reportOn": "Report a problem on"
+        },
+        "service": {
+            "default": "Service",
+            "dueNow": "%{name} due now",
+            "dueIn": "%{name} due in %{distance}",
+            "dueOn": "%{name} due %{date}",
+            "atReading": "%{reading} %{unit}",
+            "at": "at %{when}",
+            "whicheverFirst": "at %{first} or %{second}, whichever first"
+        },
+        "fuel": {
+            "spentIn": "%{amount} in %{month}",
+            "fillsIn": {
+                "one": "%{count} fill-up in %{month}",
+                "other": "%{count} fill-ups in %{month}"
+            },
+            "none": "No fill-ups on this vehicle yet"
+        },
+        "papers": {
+            "title": "Vehicle papers",
+            "show": "Show to an officer",
+            "allValid": "All valid",
+            "none": "None on file",
+            "ends": "%{paper} ends %{date}",
+            "ended": "%{paper} ended %{date}",
+            "endsIn": {
+                "one": "%{paper} ends in %{count} day",
+                "other": "%{paper} ends in %{count} days"
+            },
+            "endsToday": "%{paper} ends today",
+            "endsBody": "Dispatch knows. The new certificate will appear here.",
+            "endedTitle": "%{paper} ended %{date}",
+            "endedBody": "Tell dispatch before you drive %{plate}.",
+            "endsOn": "Ends %{date}",
+            "endedOn": "Ended %{date}",
+            "validTo": "Valid to %{date}",
+            "noEnd": "No end date",
+            "holder": "Keeper: %{name}",
+            "keptAt": "No signal. These are the papers as read %{when}.",
+            "emptyTitle": "No papers for this vehicle",
+            "emptyBody": "Your organisation keeps the vehicle's papers. When it adds them they appear here, and stay on the phone for when there is no signal.",
+            "noFile": "The paper's file has not been kept on this phone yet. Open this screen once with signal.",
+            "openDocument": "Open the document",
+            "pageOf": "%{index} of %{count}",
+            "short": {
+                "insurance": "Insurance",
+                "registration": "Registration",
+                "roadworthiness": "MOT",
+                "operator_licence": "Operator licence",
+                "permit": "Permit",
+                "tax": "Road tax"
+            },
+            "numberLabel": {
+                "insurance": "policy",
+                "registration": "document",
+                "roadworthiness": "Test",
+                "operator_licence": "Licence",
+                "permit": "Permit",
+                "tax": "No.",
+                "other": "No."
+            }
+        },
+        "trailer": {
+            "title": "Trailer",
+            "attached": "attached",
+            "attachedWord": "Attached",
+            "since": "since %{when}",
+            "more": {
+                "one": "and %{count} more",
+                "other": "and %{count} more"
+            },
+            "none": "None attached",
+            "noneLong": "No trailer is attached to this vehicle.",
+            "detach": "Detach",
+            "attach": "Attach a trailer",
+            "attachAnother": "Attach another",
+            "attachTitle": "Attach a trailer",
+            "attachPlate": "Attach %{plate}",
+            "free": "Free",
+            "behind": "Behind %{name}",
+            "noMatch": "No trailer matches that.",
+            "listFailed": "Could not read the trailers.",
+            "refused": "That trailer cannot be attached here.",
+            "failed": "Could not change the trailer. Try again.",
+            "detachFirst": "Detach takes the first trailer in the train.",
+            "offline": "Without signal, a change is saved on the phone and sent when you have signal again."
+        },
+        "history": {
+            "summary": "Every check, fill-up, issue and repair",
+            "today": "Today",
+            "add": "Add to the logbook",
+            "addCheck": "Start a check",
+            "addFill": "Log a fill-up",
+            "addIssue": "Report a problem",
+            "byYou": "by you",
+            "byDispatch": "by dispatch",
+            "by": "by %{name}",
+            "checkPassed": "Check passed",
+            "checkFailed": "Check failed",
+            "checkPassedNoted": {
+                "one": "Check passed · %{count} thing noted",
+                "other": "Check passed · %{count} things noted"
+            },
+            "checkPassedShort": "Check passed",
+            "checkFailedShort": "Check failed",
+            "openIssues": {
+                "one": "%{count} open issue",
+                "other": "%{count} open issues"
+            },
+            "fillUp": "Fill-up",
+            "issue": "Issue · %{title}",
+            "nowStatus": "now %{status}",
+            "repairBooked": "Repair booked",
+            "repairDone": "Repair done",
+            "trailerAttached": "Trailer attached",
+            "trailerDetached": "Trailer detached",
+            "emptyTitle": "Nothing in the logbook yet",
+            "emptyBody": "Checks, fill-ups, issues, repairs and trailer changes on this vehicle appear here.",
+            "emptyFiltered": "Nothing of this kind yet",
+            "filter": {
+                "all": "All",
+                "check": "Checks",
+                "issue": "Issues",
+                "fuel": "Fuel",
+                "repair": "Repairs"
+            }
+        },
+        "change": {
+            "search": "Plate or name",
+            "available": "Available",
+            "yours": "Yours",
+            "inUseBy": "In use by %{name}",
+            "offRoad": "Off the road",
+            "drive": "Drive",
+            "confirmTitle": "Switch to %{name}?",
+            "trailerWord": {
+                "one": "Trailer",
+                "other": "Trailers"
+            },
+            "detachedFrom": {
+                "one": "is detached from",
+                "other": "are detached from"
+            },
+            "yourVehicle": "your vehicle",
+            "issuesStay": {
+                "one": "Your open issue on the %{name} stays with the %{name}.",
+                "other": "Your %{count} open issues on the %{name} stay with the %{name}."
+            },
+            "checkDue": "A check is due before you drive.",
+            "odometerOn": "Odometer on the %{name}",
+            "switchAndCheck": "Switch and check",
+            "detachFailed": "Could not detach %{trailer}. Detach it first, or ask dispatch.",
+            "needsSignal": "Changing vehicle needs signal",
+            "needsSignalBody": "Pick one now; switch when you have signal again."
+        }
     },
     "offers": {
         "available": "Offered to you",
@@ -2626,7 +3242,13 @@
         "nameLabel": "Your name",
         "namePlaceholder": "First and last name",
         "documents": "%{organization} will ask you for: %{documents}.",
-        "create": "Create my account"
+        "create": "Create my account",
+        "consent": "By continuing you agree to the terms and accept the privacy policy, which says what is collected and how it is used, including your location while you are online.",
+        "consentNoTerms": "By continuing you accept the privacy policy, which says what is collected and how it is used, including your location while you are online."
+    },
+    "legal": {
+        "privacyPolicy": "Privacy policy",
+        "terms": "Terms of service"
     },
     "documents": {
         "status": {

@@ -263,6 +263,24 @@ export class MutationQueue {
         if (changed) this.persist();
     }
 
+    /**
+     * Changes what an entry will send, before it has gone: a fill-up kept on
+     * the phone, edited by the driver. Not while it is being sent (the old body
+     * may already have reached the server), and a failed entry is tried again.
+     * Says whether the change was made.
+     */
+    amend(id: string, body: unknown): boolean {
+        const item = this.items.find((i) => i.id === id);
+        if (!item || item.status === 'syncing') return false;
+        item.body = body;
+        if (item.status === 'failed') {
+            item.status = 'pending';
+            item.attempts = 0;
+        }
+        this.persist();
+        return true;
+    }
+
     /** Drop one entry — the driver choosing to discard a failed action. */
     discard(id: string): void {
         const before = this.items.length;

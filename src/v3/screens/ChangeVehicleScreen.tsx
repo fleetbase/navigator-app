@@ -1,44 +1,49 @@
 /**
- * Choose a vehicle — design round 3 (`VehiclePick.dc.html`).
+ * Change vehicle — design round 3, Vehicle states board A and B
+ * (`VehicleStates.dc.html`).
  *
- * `GET /v1/vehicles` is public and company-scoped, and assignment is
- * `PUT /v1/drivers/{id}` with the vehicle's **public id**, which the request
- * validates as a vehicle of the session's company (CreateDriverRequest:
- * `starts_with:vehicle_` + `existsInCompany`). A driver can therefore only
- * ever take a vehicle in their own organisation, which is the constraint that
- * mattered.
+ * A: pick, then confirm; never on one tap. The vehicles of the organisation by
+ * plate or name, each with where it stands — available, in use by someone
+ * (named), yours, or off the road (greyed, not hidden: a driver looking for
+ * yesterday's van should learn it is off the road, not wonder whether the list
+ * is broken). The one action at the foot drives the picked one.
  *
- * The driver picks a row and then confirms with the one action at the bottom,
- * rather than a tap on a row swapping their vehicle on the spot: a mis-tap in
- * a list of look-alike vans used to change what dispatch saw them driving.
+ * B: confirming says what moves and what stays: the trailer behind the old
+ * vehicle is detached from it, an open issue stays with the vehicle it is
+ * about, and a check is due before driving the new one. The odometer of the
+ * new vehicle is asked for there, filled in with its last reading. "Switch and
+ * check" detaches, assigns (`PUT /v1/drivers/{id}` with the vehicle's public
+ * id), records the reading on the new vehicle, then opens the check.
  *
- * Vehicles that cannot be driven — in maintenance, out of service, retired —
- * are shown greyed rather than hidden. A driver looking for the van they used
- * yesterday should find out it is off the road, not be left wondering whether
- * the list is broken.
+ * Changing vehicle needs signal (states board I): without it the screen says
+ * so, rather than half-switching.
  *
- * Not built, because the server has nothing for them:
- *
- *   - **"Scan tag."** Vehicles carry no scannable tag the API can look up.
- *   - **"At Wareham depot."** A vehicle has no home depot on the resource.
- *   - **"Checked yesterday / 82% charged / service due."** None of these are
- *     on the vehicle list.
+ * Not shown, because the vehicle list does not carry it: when each vehicle was
+ * last checked ("checked yesterday").
  */
 import { useCallback, useMemo, useState } from 'react';
-import { Image, TextInput } from 'react-native';
+import { TextInput } from 'react-native';
 import { XStack, YStack } from 'tamagui';
+import { ScrollView } from '../ui/Scroll';
 import { Body, Secondary } from '../ui/Text';
 import { Banner, EmptyState, Skeleton } from '../ui/Banner';
+import { SheetModal } from '../ui/SheetModal';
 import { FailureState } from '../ui/FailureState';
-import { space } from '../theme/tokens';
 import { useTranslation } from '../i18n/useTranslation';
 import { useSync } from '../shell';
+import { useScreenStyle } from '../ui/useScreenStyle';
 import { useVehicles, isAssignable } from '../data/useVehicles';
 import { useUpdateDriver } from '../data/useAccount';
-import { vehicleTitle, vehiclePhotoOf, type VehicleRecord } from '../data/useVehicle';
+import { useUpdateOdometer, odometerOf, vehicleTitle, type VehicleRecord } from '../data/useVehicle';
+import { useVehicleTrailers, trailerTitle } from '../data/useTrailers';
+import { useVehicleIssues, useTrailerCoupling } from '../data/useVehicleRecords';
 import { humanizeStatus } from '../theme/status';
-import { BigButton } from '../onboarding/AuthScaffold';
-import { Card, Icon, Plate, RadioMark, Screen, SectionLabel, useColor } from './me/parts';
+import { formatNumber } from '../format';
+import { fontFaces } from '../theme/fonts';
+import { useColor } from './me/parts';
+import { isOpenIssue } from './me/issueTaxonomy';
+import { FootBar } from './inspection/parts';
+import { PairButton, UnitRow, VehicleHeader, VehicleMessage, VIcon } from './vehicle/parts';
 
 type Standing = 'yours' | 'free' | 'inUse' | 'offRoad';
 
@@ -51,34 +56,48 @@ function standingOf(vehicle: VehicleRecord, currentVehicleId?: string, driverId?
     return 'free';
 }
 
-const ORDER: Record<Standing, number> = { yours: 0, free: 1, inUse: 2, offRoad: 3 };
+const ORDER: Record<Standing, number> = { free: 0, yours: 1, inUse: 2, offRoad: 3 };
+
+const nameOf = (vehicle: VehicleRecord, fallback: string) => vehicle.name || [vehicle.make, vehicle.model].filter(Boolean).join(' ') || vehicleTitle(vehicle) || vehicle.plate_number || fallback;
 
 export function ChangeVehicleScreen({
     driverId,
     currentVehicleId,
+    onBack,
     onDone,
     onAssigned,
 }: {
     driverId?: string;
-    /** Public id of the vehicle already assigned, so it can be marked. */
+    /** Public id of the vehicle already assigned, so it can be marked and what is behind it detached. */
     currentVehicleId?: string;
+    onBack?: () => void;
     onDone?: () => void;
-    /**
-     * R2 E2: a confirmed swap goes straight to the pre-trip inspection for the
-     * new vehicle rather than back to the account. When set, it replaces
-     * `onDone` for the confirmed case; a queued swap still reports itself here.
-     */
+    /** A confirmed switch goes straight to the check for the new vehicle. */
     onAssigned?: (vehicle: VehicleRecord) => void;
 }) {
     const { t } = useTranslation();
     const { isOnline } = useSync();
+    const screen = useScreenStyle();
     const placeholder = useColor('textMuted');
     const ink = useColor('textPrimary');
     const [reloadToken, setReloadToken] = useState(0);
     const { vehicles, isLoading, error } = useVehicles(reloadToken);
     const { save, isSaving, queued, error: saveError } = useUpdateDriver(driverId);
+    const behind = useVehicleTrailers(currentVehicleId);
+    const currentIssues = useVehicleIssues(currentVehicleId);
+    const coupling = useTrailerCoupling();
     const [query, setQuery] = useState('');
     const [pickedId, setPickedId] = useState<string | null>(null);
+    const [confirming, setConfirming] = useState(false);
+    const [typed, setTyped] = useState('');
+    const [switching, setSwitching] = useState(false);
+    const [failure, setFailure] = useState<string | null>(null);
+
+    const picked = (vehicles ?? []).find((vehicle) => vehicle.id === pickedId) ?? null;
+    const odometerUpdate = useUpdateOdometer(picked?.id);
+    const pickedName = picked ? nameOf(picked, t('vehicle.unnamed')) : undefined;
+    const pickedReading = odometerOf(picked);
+    const current = (vehicles ?? []).find((vehicle) => vehicle.id === currentVehicleId);
 
     const list = useMemo(() => {
         const wanted = query.trim().toLowerCase();
@@ -93,163 +112,224 @@ export function ChangeVehicleScreen({
             .sort((a, b) => ORDER[a.standing] - ORDER[b.standing]);
     }, [vehicles, query, currentVehicleId, driverId]);
 
-    const picked = (vehicles ?? []).find((vehicle) => vehicle.id === pickedId) ?? null;
-    const pickedName = picked ? (picked.name ?? vehicleTitle(picked) ?? picked.plate_number ?? t('vehicle.unnamed')) : undefined;
-    const freeCount = (vehicles ?? []).filter((vehicle) => standingOf(vehicle, currentVehicleId, driverId) === 'free').length;
+    const openConfirm = () => {
+        setTyped(pickedReading ? String(Math.round(pickedReading.value)) : '');
+        setFailure(null);
+        setConfirming(true);
+    };
 
-    const confirm = useCallback(async () => {
+    const switchAndCheck = useCallback(async () => {
         if (!picked?.id) return;
-        const updated = await save({ vehicle: picked.id });
-        // A queued change reports itself through the hook's own state; only
-        // a confirmed one should close the screen behind the driver.
-        if (updated) {
+        setSwitching(true);
+        setFailure(null);
+        try {
+            // What is behind the old vehicle is detached from it first, while it is still the driver's.
+            for (const trailer of behind.trailers) {
+                const outcome = await coupling.detach(trailer.id);
+                if (outcome === 'refused' || outcome === 'failed') {
+                    setFailure(t('myVehicle.change.detachFailed', { trailer: trailer.plate_number ?? trailerTitle(trailer) ?? t('trailer.unnamed') }));
+                    return;
+                }
+            }
+            const updated = await save({ vehicle: picked.id });
+            if (!updated) return;
+            // The new vehicle is the driver's now, so its reading can be recorded.
+            const value = Number(typed.replace(/[\s,'’]/g, ''));
+            if (typed.trim() && Number.isFinite(value) && (!pickedReading || Math.round(value) !== Math.round(pickedReading.value))) {
+                await odometerUpdate.save(value);
+            }
+            setConfirming(false);
             if (onAssigned) onAssigned(picked);
             else onDone?.();
+        } finally {
+            setSwitching(false);
         }
-    }, [picked, onAssigned, onDone, save]);
+    }, [picked, behind.trailers, coupling, save, typed, pickedReading, odometerUpdate, onAssigned, onDone, t]);
+
+    const header = <VehicleHeader title={t('vehicle.change')} backLabel={t('common.back')} onBack={onBack} testID="change-vehicle-header" />;
 
     if (isLoading && !vehicles) {
         return (
-            <YStack flex={1} backgroundColor="$background" padding={space[4]} gap={space[3]} testID="change-vehicle-loading">
-                <Skeleton height={52} borderRadius={16} />
-                <Skeleton height={96} borderRadius={18} />
-                <Skeleton height={96} borderRadius={18} />
-                <Skeleton height={96} borderRadius={18} />
+            <YStack flex={1} backgroundColor="$background" testID="change-vehicle-loading">
+                {header}
+                <YStack paddingHorizontal={16} gap={10}>
+                    <Skeleton height={48} borderRadius={14} />
+                    <Skeleton height={60} borderRadius={14} />
+                    <Skeleton height={60} borderRadius={14} />
+                    <Skeleton height={60} borderRadius={14} />
+                </YStack>
             </YStack>
         );
     }
 
     if (!vehicles) {
         return (
-            <YStack flex={1} backgroundColor="$background" padding={space[4]} justifyContent="center" testID="change-vehicle-error">
-                <FailureState error={error as never} isOnline={isOnline} onRetry={() => setReloadToken((n) => n + 1)} t={t} testID="change-vehicle-error" />
+            <YStack flex={1} backgroundColor="$background" testID="change-vehicle-error">
+                {header}
+                <YStack flex={1} padding={16} justifyContent="center">
+                    <FailureState error={error as never} isOnline={isOnline} onRetry={() => setReloadToken((n) => n + 1)} t={t} testID="change-vehicle-error" />
+                </YStack>
             </YStack>
         );
     }
 
-    return (
-        <Screen
-            gap={space[3]}
-            testID="change-vehicle"
-            footer={
-                vehicles.length ? (
-                    <>
-                        <BigButton disabled={!picked} loading={isSaving} onPress={confirm} testID="change-vehicle-confirm">
-                            {pickedName ? t('me.vehicle.take', { name: pickedName }) : t('me.vehicle.choose')}
-                        </BigButton>
-                        {onAssigned ? (
-                            <Secondary fontSize={13} center>
-                                {t('me.vehicle.checkBeforeSetOff')}
-                            </Secondary>
-                        ) : null}
-                    </>
-                ) : undefined
-            }
-        >
-            {queued ? <Banner tone="neutral" message={t('changeVehicle.queued')} testID="change-vehicle-queued" /> : null}
-            {saveError ? <Banner tone="danger" message={t('changeVehicle.failed')} testID="change-vehicle-failed" /> : null}
+    const openHere = currentIssues.issues.filter((issue) => isOpenIssue(issue)).length;
+    const currentPlate = current?.plate_number ?? undefined;
+    const trailerPlates = behind.trailers.map((trailer) => trailer.plate_number ?? trailerTitle(trailer) ?? t('trailer.unnamed'));
 
-            {vehicles.length ? (
-                <>
-                    {/* Only worth a search box once the list is longer than a glance. */}
-                    {vehicles.length > 6 ? (
-                        <XStack alignItems="center" gap={10} height={52} paddingHorizontal={14} borderRadius={16} backgroundColor="$surface" borderWidth={1} borderColor="$border">
-                            <Icon name="search" size={18} strokeWidth={2.4} />
+    return (
+        <YStack flex={1} backgroundColor="$background" testID="change-vehicle">
+            {header}
+            <ScrollView style={screen} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16, gap: 10 }} keyboardShouldPersistTaps="handled">
+                {queued ? <Banner tone="neutral" message={t('changeVehicle.queued')} testID="change-vehicle-queued" /> : null}
+                {saveError ? <Banner tone="danger" message={t('changeVehicle.failed')} testID="change-vehicle-failed" /> : null}
+                {!isOnline ? <VehicleMessage tone="neutral" icon="phone" title={t('myVehicle.change.needsSignal')} body={t('myVehicle.change.needsSignalBody')} testID="change-vehicle-offline" /> : null}
+
+                {vehicles.length ? (
+                    <>
+                        <XStack alignItems="center" gap={10} height={48} paddingHorizontal={14} borderRadius={14} backgroundColor="$surface" borderWidth={1} borderColor="$border">
+                            <VIcon name="search" size={18} />
                             <TextInput
                                 value={query}
                                 onChangeText={setQuery}
-                                placeholder={t('me.vehicle.searchPlaceholder')}
+                                placeholder={t('myVehicle.change.search')}
                                 placeholderTextColor={placeholder}
                                 autoCapitalize="characters"
                                 autoCorrect={false}
                                 returnKeyType="search"
                                 accessibilityLabel={t('me.vehicle.searchLabel')}
-                                style={{ flex: 1, minWidth: 0, fontSize: 16, color: ink, paddingVertical: 0 }}
+                                style={{ flex: 1, minWidth: 0, fontSize: 15, color: ink, paddingVertical: 0 }}
                                 testID="change-vehicle-search"
                             />
                         </XStack>
-                    ) : null}
 
-                    <SectionLabel testID="change-vehicle-count">{t('me.vehicle.freeCount', { count: freeCount })}</SectionLabel>
+                        <YStack gap={10} testID="change-vehicle-list">
+                            {list.map(({ vehicle, standing }, i) => {
+                                // A vehicle another driver holds cannot be taken: two drivers must not end up on one vehicle.
+                                const selectable = standing === 'free';
+                                const status =
+                                    standing === 'yours'
+                                        ? t('myVehicle.change.yours')
+                                        : standing === 'free'
+                                          ? `✓ ${t('myVehicle.change.available')}`
+                                          : standing === 'inUse'
+                                            ? vehicle.driver_name
+                                                ? t('myVehicle.change.inUseBy', { name: vehicle.driver_name })
+                                                : t('me.vehicle.inUse')
+                                            : `■ ${vehicle.status ? humanizeStatus(vehicle.status) : t('myVehicle.change.offRoad')}`;
+                                return (
+                                    <UnitRow
+                                        key={vehicle.id ?? String(i)}
+                                        name={nameOf(vehicle, t('vehicle.unnamed'))}
+                                        status={status}
+                                        statusTone={standing === 'free' ? 'success' : standing === 'offRoad' ? 'secondary' : 'secondary'}
+                                        plate={vehicle.plate_number}
+                                        selected={!!vehicle.id && vehicle.id === pickedId}
+                                        dim={standing === 'offRoad'}
+                                        onPress={selectable && !isSaving ? () => setPickedId(vehicle.id) : undefined}
+                                        testID={`vehicle-option-${vehicle.id ?? i}`}
+                                    />
+                                );
+                            })}
+                        </YStack>
 
-                    <YStack gap={space[2]} testID="change-vehicle-list">
-                        {list.map(({ vehicle, standing }, i) => {
-                            // A vehicle another driver holds cannot be taken: two drivers must not end up on one vehicle.
-                            const selectable = standing === 'free';
-                            const selected = !!vehicle.id && vehicle.id === pickedId;
-                            const title = vehicleTitle(vehicle);
-                            const name = vehicle.name ?? title ?? t('vehicle.unnamed');
-                            const photo = vehiclePhotoOf(vehicle);
-                            const tone = standing === 'offRoad' ? 'danger' : standing === 'inUse' ? 'warning' : standing === 'yours' ? 'brand' : 'success';
-                            const dot = standing === 'offRoad' ? '$dangerText' : standing === 'inUse' ? '$warningText' : standing === 'yours' ? '$primary' : '$successText';
-                            const word =
-                                standing === 'yours'
-                                    ? t('changeVehicle.current')
-                                    : standing === 'free'
-                                      ? t('me.vehicle.free')
-                                      : standing === 'inUse'
-                                        ? t('me.vehicle.inUse')
-                                        : t('me.vehicle.offRoad', { reason: vehicle.status ? humanizeStatus(vehicle.status) : '' }).replace(/ · $/, '');
-
-                            return (
-                                <Card
-                                    key={vehicle.id ?? String(i)}
-                                    selected={selected}
-                                    flexDirection="row"
-                                    alignItems="center"
-                                    gap={space[3]}
-                                    padding={space[3]}
-                                    minHeight={96}
-                                    opacity={standing === 'offRoad' ? 0.55 : 1}
-                                    onPress={selectable && !isSaving ? () => setPickedId(vehicle.id) : undefined}
-                                    pressStyle={selectable ? { opacity: 0.8 } : undefined}
-                                    accessibilityRole={selectable ? 'radio' : 'text'}
-                                    accessibilityState={{ selected, disabled: !selectable }}
-                                    testID={`vehicle-option-${vehicle.id ?? i}`}
-                                >
-                                    {photo ? (
-                                        <Image source={{ uri: photo }} style={{ width: 96, height: 72, borderRadius: 12 }} accessibilityIgnoresInvertColors />
-                                    ) : (
-                                        <YStack width={56} height={56} borderRadius={14} backgroundColor="$surfaceRaised" alignItems="center" justifyContent="center">
-                                            <Icon name="vehicle" size={26} />
-                                        </YStack>
-                                    )}
-                                    <YStack flex={1} gap={4} minWidth={0}>
-                                        <Body fontSize={17} fontWeight="800" numberOfLines={1}>
-                                            {name}
-                                        </Body>
-                                        {title && title !== vehicle.name ? (
-                                            <Secondary fontSize={13} numberOfLines={1}>
-                                                {title}
-                                            </Secondary>
-                                        ) : null}
-                                        <Plate value={vehicle.plate_number} />
-                                        {/* A dot for the free ones, a square for the ones that are not: shape as well as colour. */}
-                                        <XStack alignItems="center" gap={6} testID={standing === 'yours' ? `vehicle-current-${vehicle.id}` : `vehicle-status-${vehicle.id}`}>
-                                            <YStack width={8} height={8} borderRadius={standing === 'free' || standing === 'yours' ? 4 : 1} backgroundColor={dot} />
-                                            <Body fontSize={13} fontWeight="700" tone={tone} numberOfLines={1}>
-                                                {word}
-                                            </Body>
-                                        </XStack>
-                                    </YStack>
-                                    {selectable ? <RadioMark selected={selected} /> : null}
-                                </Card>
-                            );
-                        })}
+                        {!list.length ? (
+                            <Secondary center testID="change-vehicle-no-match">
+                                {t('me.vehicle.noMatch')}
+                            </Secondary>
+                        ) : null}
+                    </>
+                ) : (
+                    <YStack flex={1} justifyContent="center">
+                        <EmptyState testID="change-vehicle-empty" title={t('changeVehicle.emptyTitle')} body={t('changeVehicle.emptyBody')} />
                     </YStack>
+                )}
+            </ScrollView>
 
-                    {!list.length ? (
-                        <Secondary center testID="change-vehicle-no-match">
-                            {t('me.vehicle.noMatch')}
-                        </Secondary>
-                    ) : null}
-                </>
-            ) : (
-                <YStack flex={1} justifyContent="center">
-                    <EmptyState testID="change-vehicle-empty" title={t('changeVehicle.emptyTitle')} body={t('changeVehicle.emptyBody')} />
+            {vehicles.length ? (
+                <FootBar>
+                    <XStack
+                        height={52}
+                        borderRadius={16}
+                        alignItems="center"
+                        justifyContent="center"
+                        gap={8}
+                        backgroundColor="$primary"
+                        opacity={picked && isOnline ? 1 : 0.5}
+                        onPress={picked && isOnline ? openConfirm : undefined}
+                        pressStyle={picked && isOnline ? { opacity: 0.85 } : undefined}
+                        accessibilityRole="button"
+                        accessibilityState={{ disabled: !picked || !isOnline }}
+                        testID="change-vehicle-confirm"
+                    >
+                        <Body fontSize={17} fontWeight="800" color="$onPrimary" numberOfLines={1}>
+                            {picked ? t('myVehicle.change.drive') : t('me.vehicle.choose')}
+                            {picked?.plate_number ? (
+                                <Body fontFamily="$mono" fontSize={17} fontWeight="600" color="$onPrimary">
+                                    {` ${picked.plate_number}`}
+                                </Body>
+                            ) : picked ? ` ${pickedName}` : null}
+                        </Body>
+                    </XStack>
+                </FootBar>
+            ) : null}
+
+            {/* B: what moves and what stays, the new vehicle's odometer, then switch and check. */}
+            <SheetModal visible={confirming} onClose={() => !switching && setConfirming(false)} dismissLabel={t('common.cancel')} testID="change-vehicle-sheet">
+                <YStack backgroundColor="$surface" borderTopLeftRadius={24} borderTopRightRadius={24} paddingHorizontal={16} paddingTop={20} paddingBottom={32} gap={10}>
+                    <Body fontSize={17} lineHeight={22} fontWeight="800">
+                        {t('myVehicle.change.confirmTitle', { name: pickedName ?? '' })}
+                    </Body>
+                    <Body fontSize={14} lineHeight={19} color="$textSecondary">
+                        {trailerPlates.length ? (
+                            <>
+                                {t('myVehicle.change.trailerWord', { count: trailerPlates.length })}{' '}
+                                <Body fontFamily="$mono" fontSize={14} color="$textSecondary">
+                                    {trailerPlates.join(', ')}
+                                </Body>{' '}
+                                {t('myVehicle.change.detachedFrom', { count: trailerPlates.length })}{' '}
+                                {currentPlate ? (
+                                    <Body fontFamily="$mono" fontSize={14} color="$textSecondary">
+                                        {currentPlate}
+                                    </Body>
+                                ) : (
+                                    t('myVehicle.change.yourVehicle')
+                                )}
+                                {'. '}
+                            </>
+                        ) : null}
+                        {openHere && current ? `${t('myVehicle.change.issuesStay', { count: openHere, name: nameOf(current, t('vehicle.unnamed')) })} ` : ''}
+                        {t('myVehicle.change.checkDue')}
+                    </Body>
+                    <YStack gap={6}>
+                        <Body fontSize={13} fontWeight="700" tone="secondary">
+                            {t('myVehicle.change.odometerOn', { name: pickedName ?? '' })}
+                        </Body>
+                        <XStack alignItems="center" height={52} paddingHorizontal={14} borderRadius={14} backgroundColor="$background" borderWidth={1.5} borderColor="$primary">
+                            <TextInput
+                                value={typed}
+                                onChangeText={setTyped}
+                                keyboardType="number-pad"
+                                placeholder={pickedReading ? formatNumber(Math.round(pickedReading.value)) : ''}
+                                placeholderTextColor={placeholder}
+                                style={{ flex: 1, fontSize: 20, fontFamily: fontFaces.mono[600], color: ink, paddingVertical: 0 }}
+                                accessibilityLabel={t('myVehicle.change.odometerOn', { name: pickedName ?? '' })}
+                                testID="change-vehicle-odometer"
+                            />
+                            <Body fontSize={14} fontWeight="700" tone="secondary">
+                                {picked?.odometer_unit ?? 'km'}
+                            </Body>
+                        </XStack>
+                    </YStack>
+                    {failure ? <Banner tone="danger" message={failure} testID="change-vehicle-detach-failed" /> : null}
+                    {saveError ? <Banner tone="danger" message={t('changeVehicle.failed')} /> : null}
+                    <XStack gap={8}>
+                        <PairButton kind="secondary" label={t('common.cancel')} onPress={() => setConfirming(false)} disabled={switching} testID="change-vehicle-cancel" />
+                        <PairButton label={t('myVehicle.change.switchAndCheck')} onPress={switchAndCheck} loading={switching} disabled={!isOnline} testID="change-vehicle-switch" />
+                    </XStack>
                 </YStack>
-            )}
-        </Screen>
+            </SheetModal>
+        </YStack>
     );
 }
 

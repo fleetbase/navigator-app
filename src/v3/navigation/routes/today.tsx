@@ -34,7 +34,7 @@ export function TodayHome({ navigation }: { navigation: Nav }) {
             onOpenVehicle={() => navigation.navigate('Account', { screen: 'MyVehicle', initial: false })}
             onOpenChat={() => navigation.navigate('Inbox')}
             onReportIssue={() => navigation.navigate('Account', { screen: 'IssueCreate', params: {}, initial: false })}
-            onLogFuel={() => navigation.navigate('Account', { screen: 'FuelReportCreate', params: {}, initial: false })}
+            onLogFuel={() => navigation.navigate('Account', { screen: 'FuelScan', params: {}, initial: false })}
         />
         {handoff.sheet}
         </>

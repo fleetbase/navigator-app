@@ -30,8 +30,12 @@ const RULES: Rule[] = [
     { method: 'PUT', test: /^entities\//, labelKey: 'sync.work.editItem', fallback: 'Item details' },
     { method: 'POST', test: /^fuel-reports$/, labelKey: 'sync.work.fuelReport', fallback: 'Fuel report' },
     { method: 'PUT', test: /^fuel-reports\//, labelKey: 'sync.work.editFuelReport', fallback: 'Fuel report change' },
+    { method: 'DELETE', test: /^fuel-reports\//, labelKey: 'sync.work.removeFuelReport', fallback: 'Removed fill-up' },
     { method: 'POST', test: /^issues$/, labelKey: 'sync.work.issue', fallback: 'Reported issue' },
     { method: 'PUT', test: /^issues\//, labelKey: 'sync.work.editIssue', fallback: 'Issue change' },
+    // A note on an issue (or another record), and a photo added to one.
+    { method: 'POST', test: /^comments$/, labelKey: 'sync.work.note', fallback: 'Note' },
+    { method: 'POST', test: /^files\/base64$/, labelKey: 'sync.work.photo', fallback: 'Photo' },
     { method: 'POST', test: /^chat-channels\/[^/]+\/send-message$/, labelKey: 'sync.work.message', fallback: 'Message' },
     { method: 'POST', test: /^chat-channels\/[^/]+\/add-participant$/, labelKey: 'sync.work.addParticipant', fallback: 'Added someone to a conversation' },
     { method: 'POST', test: /^chat-channels$/, labelKey: 'sync.work.newConversation', fallback: 'New conversation' },

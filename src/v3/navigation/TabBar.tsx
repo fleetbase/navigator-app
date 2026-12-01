@@ -29,6 +29,8 @@ export interface TabBadges {
     /** Unread conversations + unread notifications. */
     Inbox?: number;
     Route?: number;
+    /** Me: the driver's issues with a new reply from dispatch. */
+    Account?: number;
 }
 
 /** Height of the floating bar itself. */

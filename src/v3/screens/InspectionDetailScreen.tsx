@@ -25,6 +25,10 @@ import { Eyebrow, FactRow, GUTTER, InspectIcon, LevelMark, Panel, StatusChip, le
 export interface InspectionDetailScreenProps {
     submissionId: string;
     seed?: InspectionSubmissionRecord | null;
+    /** A problem found here, reported as an issue (Issues A, filled in from it). */
+    onReportIssue?: (prefill: { type: string; priority: 'critical' | 'high' | 'low'; report: string }) => void;
+    /** The issue the server opened from the problems. */
+    onOpenIssue?: (issueId: string) => void;
 }
 
 const statusWords = (status?: string | null) => {
@@ -32,7 +36,7 @@ const statusWords = (status?: string | null) => {
     return plain ? plain[0].toUpperCase() + plain.slice(1) : '';
 };
 
-export function InspectionDetailScreen({ submissionId, seed }: InspectionDetailScreenProps) {
+export function InspectionDetailScreen({ submissionId, seed, onReportIssue, onOpenIssue }: InspectionDetailScreenProps) {
     const { t } = useTranslation();
     const ink = useInk();
     const screen = useScreenStyle();
@@ -148,7 +152,14 @@ export function InspectionDetailScreen({ submissionId, seed }: InspectionDetailS
                         </YStack>
                     ) : null}
                     {submission.issue?.id ? (
-                        <XStack alignItems="center" gap={12} testID="inspection-detail-issue">
+                        <XStack
+                            alignItems="center"
+                            gap={12}
+                            onPress={onOpenIssue && submission.issue.id ? () => onOpenIssue(submission.issue?.id as string) : undefined}
+                            pressStyle={onOpenIssue ? { opacity: 0.7 } : undefined}
+                            accessibilityRole={onOpenIssue ? 'button' : undefined}
+                            testID="inspection-detail-issue"
+                        >
                             <YStack flex={1} gap={2}>
                                 <Eyebrow>{t('inspection.detail.linkedIssue')}</Eyebrow>
                                 <Body fontFamily="$mono" fontSize={15} lineHeight={20} fontWeight="600">
@@ -200,6 +211,20 @@ export function InspectionDetailScreen({ submissionId, seed }: InspectionDetailS
                                         {r.comments ? (
                                             <Body fontSize={14} lineHeight={20} marginTop={4}>
                                                 {r.comments}
+                                            </Body>
+                                        ) : null}
+                                        {onReportIssue ? (
+                                            <Body
+                                                marginTop={8}
+                                                fontSize={14}
+                                                lineHeight={20}
+                                                fontWeight="800"
+                                                tone="brand"
+                                                onPress={() => onReportIssue({ type: 'vehicle', priority: level === 'unsafe' ? 'critical' : level === 'repair' ? 'high' : 'low', report: [r.label, r.comments].filter(Boolean).join(': ') })}
+                                                accessibilityRole="button"
+                                                testID={`inspection-detail-report-${i}`}
+                                            >
+                                                {t('issues.reportThis')}
                                             </Body>
                                         ) : null}
                                     </YStack>

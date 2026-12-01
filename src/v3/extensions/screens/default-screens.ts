@@ -66,6 +66,11 @@ export const defaultScreens: ScreenRegistryDefinition = {
     'vehicle.mine': { load: pick(vehicle, 'MyVehicle') },
     'vehicle.trailer': { load: pick(vehicle, 'TrailerDetail') },
     'vehicle.change': { load: pick(vehicle, 'ChangeVehicle') },
+    'vehicle.repairs': { load: pick(vehicle, 'VehicleRepairs') },
+    'vehicle.papers': { load: pick(vehicle, 'VehiclePapers') },
+    'vehicle.papersShow': { load: pick(vehicle, 'VehiclePapersShow') },
+    'vehicle.history': { load: pick(vehicle, 'VehicleHistory') },
+    'vehicle.trailers': { load: pick(vehicle, 'VehicleTrailer') },
 
     'inspection.start': { load: pick(inspections, 'Inspection') },
     'inspection.checklist': { load: pick(inspections, 'InspectionChecklist') },

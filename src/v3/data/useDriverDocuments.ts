@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useFleetbase, isQueuedAck } from '../api';
 import type { ApiError } from '../api/NavigatorAdapter';
 import { cachedGet, peekCache, putCache } from './responseCache';
+import { useDocumentsRefresh } from '../realtime/driverSignals';
 
 export type DocumentStatus = 'missing' | 'submitted' | 'approved' | 'rejected';
 
@@ -87,9 +88,11 @@ export function useDriverDocuments(driverId?: string | null, reloadToken?: unkno
         }
     }, [adapter, apply, driverId]);
 
+    // A review from dispatch (socket or push) is asked about at once, not at the next visit.
+    const reviewed = useDocumentsRefresh();
     useEffect(() => {
         void reload();
-    }, [reload, reloadToken]);
+    }, [reload, reloadToken, reviewed]);
 
     const send = useCallback(
         async (documentKey: string, file: { base64: string; contentType?: string; fileName?: string }): Promise<SendDocumentOutcome> => {

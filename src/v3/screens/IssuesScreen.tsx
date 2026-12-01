@@ -1,92 +1,128 @@
 /**
- * Issues — design round 3 (`IssueList.dc.html`).
+ * Issues — design round 3, Issues B ("the list").
  *
- * What the driver has reported and what became of it. Open ones first, because
- * those are the ones still waiting on somebody; resolved ones a tap away.
+ * Me › Issues. Four tabs in the driver's words — Open, In progress, Resolved,
+ * Closed — that fold the console's nineteen statuses (states board I). Open
+ * lists what is waiting first and what is being worked on under it; the other
+ * tabs list their own.
  *
- * The filter works on what is loaded (the newest fifty of this driver's
- * issues); the server has no "open" filter, since open is every status that is
- * not one of the closing ones — see `isOpenIssue`.
+ * Each row carries the newest thing dispatch said or did (the list's
+ * `latest_update`, FleetOps 0.7.4), so most follow-up needs no tap. "New
+ * reply" stays until the issue is opened (remembered on the phone: the server
+ * keeps no read mark), and "Needs you" while dispatch has asked for more.
+ * Without a word from dispatch, the row shows the issue number and the order.
  *
- * Each card says how urgent it is with the server's own word for the priority
- * (low, medium, high, critical) and a mark whose shape changes with it, the
- * status as dispatch last set it, and what it is about.
- *
- * Not shown: the order an issue is about. `POST /v1/issues` validates `order`
- * and then drops it, and the public resource only returns the order to the
- * console, so an issue cannot be tied to a tracking number from here.
+ * The list is the driver's newest hundred issues, grouped on the phone.
  */
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { RefreshControl } from 'react-native';
 import { XStack, YStack } from 'tamagui';
-import { FlatList } from '../ui/Scroll';
-import { Body, Secondary } from '../ui/Text';
+import { ScrollView } from '../ui/Scroll';
+import { Body } from '../ui/Text';
 import { EmptyState, Skeleton } from '../ui/Banner';
 import { FailureState } from '../ui/FailureState';
-import { space } from '../theme/tokens';
 import { useTranslation } from '../i18n/useTranslation';
 import { useSync } from '../shell';
-import { useIssues, headingOf, type IssueRecord } from '../data';
+import { useIssues, headingOf, type IssueRecord } from '../data/useIssues';
+import { hasNewReply, useIssueSeenVersion } from '../data/issueFollow';
 import { useScreenStyle } from '../ui/useScreenStyle';
 import { BigButton } from '../onboarding/AuthScaffold';
-import { BottomBar, Card, Chip, Icon, Tag } from './me/parts';
-import { isOpenIssue, typeOf } from './me/issueTaxonomy';
-import { PriorityChip, statusLabel, typeLabel, whenFiled } from './me/issueParts';
+import { BottomBar, Icon, SectionLabel } from './me/parts';
+import { groupOf, isUntouchedStatus, needsYou, type IssueGroup } from './me/issueTaxonomy';
+import { IssueHeader, IssueIcon, NeedsYouChip, NewReplyChip, PriorityChip, StatusChip, Sx, TabPill, clockOf, dispatchName, groupLabel, whenFiled } from './me/issueParts';
 
-type Filter = 'open' | 'resolved' | 'all';
+type T = (key: string, options?: Record<string, unknown>) => string;
 
-function IssueCard({ issue, onPress, t }: { issue: IssueRecord; onPress?: () => void; t: (key: string, options?: Record<string, unknown>) => string }) {
-    const { heading, usedReport } = headingOf(issue);
-    // The vehicle by name when the issue is about one; otherwise the kind of issue.
-    const about = issue.vehicle_name ?? typeLabel(issue.type, t);
+/** What dispatch last said or did, in a line: their note, or the status they moved it to. */
+export function latestWord(issue: IssueRecord, t: T): { who: string; text: string } | undefined {
+    const update = issue.latest_update;
+    if (!update || update.by_you) return undefined;
+    const who = `${dispatchName(update.actor_name, t)} · ${clockOf(update.created_at)}`;
+    if (update.type === 'note' && update.text) return { who, text: update.text };
+    if (update.type === 'status' && update.to) return { who, text: t('issues.thread.movedTo', { status: groupLabel(groupOf(update.to), t) }) };
+    return undefined;
+}
+
+function IssueRow({ issue, onPress, t }: { issue: IssueRecord; onPress?: () => void; t: T }) {
+    const { heading } = headingOf(issue);
+    const fresh = hasNewReply(issue);
+    const word = latestWord(issue, t);
+    const seen = !isUntouchedStatus(issue.status) || !!issue.latest_update;
+    const reference = [issue.issue_id, issue.order_tracking_number].filter(Boolean).join(' · ');
     return (
-        <Card gap={10} onPress={onPress} pressStyle={onPress ? { opacity: 0.8 } : undefined} accessibilityRole={onPress ? 'button' : 'text'} testID={`issue-${issue.id}`}>
-            <XStack alignItems="flex-start" gap={space[3]}>
-                <YStack width={40} height={40} borderRadius={12} backgroundColor="$surfaceRaised" alignItems="center" justifyContent="center">
-                    <Icon name={typeOf(issue.type)?.icon ?? 'issue'} size={20} />
-                </YStack>
-                <YStack flex={1} gap={2} minWidth={0}>
-                    <Body fontSize={16} fontWeight="800" numberOfLines={2}>
-                        {heading || t('issues.untitled')}
-                    </Body>
-                    {issue.issue_id ? (
-                        <Body fontFamily="$mono" fontSize={13} fontWeight="500" tone="secondary" selectable>
-                            {issue.issue_id}
-                        </Body>
-                    ) : null}
-                </YStack>
-                <Secondary fontSize={13} tabular numberOfLines={1}>
+        <YStack
+            gap={8}
+            paddingVertical={12}
+            paddingHorizontal={14}
+            borderRadius={18}
+            borderWidth={fresh ? 1.5 : 1}
+            borderColor={fresh ? '$primary' : '$border'}
+            backgroundColor="$surface"
+            onPress={onPress}
+            pressStyle={onPress ? { opacity: 0.8 } : undefined}
+            accessibilityRole={onPress ? 'button' : 'text'}
+            testID={`issue-${issue.id}`}
+        >
+            <XStack alignItems="flex-start" gap={10}>
+                <Body flex={1} fontSize={16} lineHeight={20} fontWeight="800" numberOfLines={2}>
+                    {heading || t('issues.untitled')}
+                </Body>
+                <Body fontSize={13} lineHeight={20} tone="secondary" numberOfLines={1}>
                     {whenFiled(issue.created_at, t)}
-                </Secondary>
+                </Body>
             </XStack>
-            {/* Omitted when the heading already is the report. */}
-            {issue.report && !usedReport ? (
-                <Secondary fontSize={14} lineHeight={20} numberOfLines={2}>
-                    {issue.report}
-                </Secondary>
+            {word ? (
+                <XStack gap={8} paddingVertical={8} paddingHorizontal={10} borderRadius={12} backgroundColor="$surfaceRaised" testID={`issue-word-${issue.id}`}>
+                    <YStack marginTop={1}>
+                        <IssueIcon name="chat" size={16} strokeWidth={2.4} color="infoText" />
+                    </YStack>
+                    <YStack flex={1} minWidth={0}>
+                        <Body fontSize={13} lineHeight={18} fontWeight="700">
+                            {word.who}
+                        </Body>
+                        <Body fontSize={13} lineHeight={18} color="$textSecondary" numberOfLines={3}>
+                            {word.text}
+                        </Body>
+                    </YStack>
+                </XStack>
+            ) : reference ? (
+                <Body fontFamily="$mono" fontSize={13} lineHeight={17} tone="secondary" numberOfLines={1}>
+                    {reference}
+                </Body>
             ) : null}
             <XStack gap={6} flexWrap="wrap">
-                <PriorityChip priority={issue.priority} t={t} testID={`priority-${issue.id}`} />
-                {/*
-                  * A freshly filed issue can come back with no status until the
-                  * record is read again; it says so in words rather than
-                  * showing an empty pill.
-                  */}
-                <Tag testID={issue.status ? `status-${issue.id}` : `untriaged-${issue.id}`}>{statusLabel(issue.status, t)}</Tag>
-                {about ? <Tag>{about}</Tag> : null}
+                {fresh || needsYou(issue.status) ? (
+                    // Something to act on: that comes first, with what it is about.
+                    <>
+                        {fresh ? <NewReplyChip t={t} testID={`new-reply-${issue.id}`} /> : null}
+                        {needsYou(issue.status) ? <NeedsYouChip t={t} testID={`needs-you-${issue.id}`} /> : null}
+                        {issue.vehicle_name ? <Sx>{issue.vehicle_name}</Sx> : <PriorityChip priority={issue.priority} t={t} testID={`priority-${issue.id}`} />}
+                    </>
+                ) : (
+                    // Otherwise where it stands, and how urgent it was.
+                    <>
+                        <StatusChip status={issue.status} seen={seen} t={t} testID={`status-${issue.id}`} />
+                        <PriorityChip priority={issue.priority} t={t} testID={`priority-${issue.id}`} />
+                    </>
+                )}
             </XStack>
-        </Card>
+        </YStack>
     );
 }
 
 export function IssuesScreen({
     driverId,
     reloadToken,
+    onBack,
     onOpenIssue,
     onCreate,
+    vehicleId,
 }: {
     driverId?: string;
     reloadToken?: number;
+    /** From My vehicle: only the issues raised on this vehicle. */
+    vehicleId?: string;
+    onBack?: () => void;
     onOpenIssue?: (issue: IssueRecord) => void;
     onCreate?: () => void;
 }) {
@@ -94,14 +130,18 @@ export function IssuesScreen({
     const { isOnline } = useSync();
     const screen = useScreenStyle();
     const { issues, isLoading, isRefreshing, failed, error, refresh, retry } = useIssues(driverId, reloadToken);
-    const [filter, setFilter] = useState<Filter>('open');
+    // "New reply" goes as soon as an issue is opened.
+    useIssueSeenVersion();
+    const [tab, setTab] = useState<IssueGroup>('open');
 
-    const all = issues ?? [];
-    const openCount = useMemo(() => all.filter(isOpenIssue).length, [all]);
-    const shown = useMemo(() => (filter === 'all' ? all : all.filter((issue) => isOpenIssue(issue) === (filter === 'open'))), [all, filter]);
+    const all = useMemo(() => (issues ?? []).filter((issue) => !vehicleId || issue.vehicle_id === vehicleId), [issues, vehicleId]);
+    const byGroup = useMemo(() => {
+        const out: Record<IssueGroup, IssueRecord[]> = { open: [], in_progress: [], resolved: [], closed: [] };
+        for (const issue of all) out[groupOf(issue.status)].push(issue);
+        return out;
+    }, [all]);
 
-    const renderItem = useCallback(({ item }: { item: IssueRecord }) => <IssueCard issue={item} t={t} onPress={onOpenIssue ? () => onOpenIssue(item) : undefined} />, [onOpenIssue, t]);
-
+    const header = <IssueHeader title={t('issues.listTitle')} onBack={onBack} backLabel={t('common.back')} testID="issues-header" />;
     const action = onCreate ? (
         <BottomBar>
             <BigButton onPress={onCreate} icon={<Icon name="plus" size={20} color="onPrimary" strokeWidth={2.8} />} testID="issue-add">
@@ -112,24 +152,23 @@ export function IssuesScreen({
 
     if (isLoading) {
         return (
-            <YStack flex={1} backgroundColor="$background" padding={space[4]} gap={space[2]} testID="issues-loading">
-                <Skeleton height={36} width={220} borderRadius={18} />
-                <Skeleton height={118} borderRadius={18} />
-                <Skeleton height={118} borderRadius={18} />
+            <YStack flex={1} backgroundColor="$background" testID="issues-loading">
+                {header}
+                <YStack paddingHorizontal={16} gap={8}>
+                    <Skeleton height={36} width={300} borderRadius={18} />
+                    <Skeleton height={130} borderRadius={18} />
+                    <Skeleton height={100} borderRadius={18} />
+                </YStack>
             </YStack>
         );
     }
 
     if (failed && !issues) {
-        /*
-         * A failed *read* must not take away an unrelated *write*. Filing this
-         * is queueable — that is the whole point of the offline layer — and a
-         * driver who cannot see the list is often exactly the one who needs to
-         * record something now and let it send later.
-         */
+        // A failed read must not take away reporting: that works offline.
         return (
             <YStack flex={1} backgroundColor="$background" testID="issues-error">
-                <YStack flex={1} padding={space[4]} justifyContent="center">
+                {header}
+                <YStack flex={1} padding={16} justifyContent="center">
                     <FailureState error={error} isOnline={isOnline} onRetry={retry} t={t} testID="issues-error" />
                 </YStack>
                 {action}
@@ -137,36 +176,53 @@ export function IssuesScreen({
         );
     }
 
+    const row = (issue: IssueRecord) => <IssueRow key={issue.id} issue={issue} t={t} onPress={onOpenIssue ? () => onOpenIssue(issue) : undefined} />;
+    const shown = tab === 'open' ? byGroup.open : byGroup[tab];
+    const underneath = tab === 'open' ? byGroup.in_progress : [];
+
     return (
         <YStack flex={1} backgroundColor="$background" testID="issues-screen">
+            {header}
             {all.length ? (
-                <XStack gap={space[2]} paddingHorizontal={space[4]} paddingBottom={space[3]} paddingTop={space[1]} accessibilityRole="tablist" testID="issue-filters">
-                    <Chip label={openCount > 0 ? t('me.issue.filterOpenCount', { count: openCount }) : t('me.issue.filterOpen')} selected={filter === 'open'} onPress={() => setFilter('open')} testID="issue-filter-open" />
-                    <Chip label={t('me.issue.filterResolved')} selected={filter === 'resolved'} onPress={() => setFilter('resolved')} testID="issue-filter-resolved" />
-                    <Chip label={t('me.issue.filterAll')} selected={filter === 'all'} onPress={() => setFilter('all')} testID="issue-filter-all" />
+                <XStack gap={6} paddingHorizontal={16} paddingBottom={12} accessibilityRole="tablist" accessibilityLabel={t('issues.tabsLabel')} testID="issue-tabs">
+                    {(['open', 'in_progress', 'resolved', 'closed'] as IssueGroup[]).map((group) => (
+                        <TabPill
+                            key={group}
+                            label={groupLabel(group, t)}
+                            // The closed ones are not counted: nothing more will happen to them.
+                            count={group === 'closed' ? undefined : byGroup[group].length || undefined}
+                            selected={tab === group}
+                            onPress={() => setTab(group)}
+                            testID={`issue-tab-${group}`}
+                        />
+                    ))}
                 </XStack>
             ) : null}
-            <FlatList
+            <ScrollView
                 style={screen}
-                data={shown}
-                keyExtractor={(i) => i.id}
-                renderItem={renderItem}
-                ItemSeparatorComponent={() => <YStack height={space[2]} />}
-                contentContainerStyle={{ flexGrow: 1, paddingHorizontal: space[4], paddingBottom: space[3] }}
+                contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingBottom: 12, gap: 8 }}
                 refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />}
-                ListEmptyComponent={
+                testID="issues-list"
+            >
+                {shown.map(row)}
+                {underneath.length ? (
+                    <YStack paddingTop={8} paddingHorizontal={2}>
+                        <SectionLabel>{t('issues.group.in_progress')}</SectionLabel>
+                    </YStack>
+                ) : null}
+                {underneath.map(row)}
+                {!shown.length && !underneath.length ? (
                     <YStack flex={1} justifyContent="center">
                         {all.length ? (
-                            // There are issues, just none under this filter.
-                            <Secondary center testID="issues-none-in-filter">
-                                {filter === 'open' ? t('me.issue.noneOpen') : t('me.issue.noneResolved')}
-                            </Secondary>
+                            <Body center tone="secondary" testID="issues-none-in-tab">
+                                {t(`issues.none.${tab}`)}
+                            </Body>
                         ) : (
                             <EmptyState testID="issues-empty" title={t('issues.emptyTitle')} body={t('issues.emptyBody')} />
                         )}
                     </YStack>
-                }
-            />
+                ) : null}
+            </ScrollView>
             {action}
         </YStack>
     );

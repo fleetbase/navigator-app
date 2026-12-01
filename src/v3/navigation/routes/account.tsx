@@ -11,6 +11,7 @@ import EarningsScreen from '../../screens/EarningsScreen';
 import DocumentsScreen from '../../screens/DocumentsScreen';
 import { useFleetbase } from '../../api';
 import { useCurrentOrganization, useDriver } from '../../data';
+import { useTrackingStatus } from '../../shell/LocationContext';
 import { useDriverId, useFeatures, useFocusCount, useOrganization, useSignOut, type Nav } from '../session';
 
 /** The native build's version, not package.json's — a bug report has to name the binary the driver is actually running. */
@@ -19,14 +20,20 @@ const buildVersion = () => `${getVersion()} (${getBuildNumber()})`;
 export function Settings({ navigation }: { navigation: Nav }) {
     const signOut = useSignOut();
     const driverId = useDriverId();
+    // On duty with background tracking not running: Settings shows the banner, and its button turns tracking on.
+    const tracking = useTrackingStatus();
     return (
         <SettingsScreen
             driverId={driverId}
+            trackingEnabled={tracking.enabled}
+            onEnableTracking={tracking.onEnable}
             appVersion={buildVersion()}
             // The diagnostics go out with a written report, from Help, where the
             // driver can read what is attached before sending it.
             onSendDiagnostics={() => navigation.navigate('Help', {})}
             onSignOut={signOut}
+            // The account is gone on the server; signing out clears it from the phone.
+            onAccountDeleted={signOut}
         />
     );
 }

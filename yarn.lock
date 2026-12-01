@@ -1675,6 +1675,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@dariyd/react-native-text-recognition@npm:2.0.21":
+  version: 2.0.21
+  resolution: "@dariyd/react-native-text-recognition@npm:2.0.21"
+  peerDependencies:
+    react: ">=18.2.0"
+    react-native: ">=0.77.3"
+  checksum: 25fbaa996e64014ea4fc2b76ccee23bb79f3f793fa0b036f5a352a229c2f7f4e81282036b0214ac61855e83fd937ad648c58032c2fbae7b2c353e43508c7db0d
+  languageName: node
+  linkType: hard
+
 "@discoveryjs/json-ext@npm:^0.6.1":
   version: 0.6.3
   resolution: "@discoveryjs/json-ext@npm:0.6.3"
@@ -2395,6 +2405,7 @@ __metadata:
     "@babel/runtime": ^7.25.0
     "@backpackapp-io/react-native-toast": ^0.12.1
     "@bam.tech/react-native-image-resizer": ^3.0.11
+    "@dariyd/react-native-text-recognition": 2.0.21
     "@fleetbase/sdk": ^1.2.13
     "@fleetbase/storefront": ^1.1.13
     "@fortawesome/fontawesome-svg-core": ^6.5.1

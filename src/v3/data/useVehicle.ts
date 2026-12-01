@@ -37,6 +37,9 @@ export interface VehicleRecord {
     payload_capacity?: number | string | null;
     /** Vehicle resource: who holds it now (public id), null when nobody does. */
     driver_id?: string | null;
+    /** Their name (FleetOps 0.7.4): "In use by Sam Okafor". */
+    driver_name?: string | null;
+    updated_at?: string | null;
     /** Set only when the organisation uploaded a real photograph. */
     photo_id?: string | null;
     serial_number?: string | null;
@@ -50,7 +53,14 @@ export interface VehicleRecord {
     telematics?: {
         last_event_at?: string | null;
         last_provider?: string | null;
-        last_telemetry_data?: { odometer?: number | null; speed?: number | null; ignition?: boolean | null } | null;
+        last_telemetry_data?: {
+            odometer?: number | null;
+            speed?: number | null;
+            ignition?: boolean | null;
+            /** Present only when the tracker reports them; nothing is shown in their place when it does not. */
+            engine_hours?: number | string | null;
+            fuel_level?: number | string | null;
+        } | null;
     } | null;
 }
 

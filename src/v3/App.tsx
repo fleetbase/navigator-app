@@ -23,7 +23,7 @@ import { PreAuthFlow } from './onboarding/PreAuthFlow';
 import { OnboardingFlow } from './onboarding/OnboardingFlow';
 import type { InstanceLink } from './connection/instanceLink';
 import { DriverShell } from './navigation';
-import { DutyProvider, SyncProvider, LocationProvider } from './shell';
+import { DutyProvider, SyncProvider, LocationProvider, type TrackingStatus } from './shell';
 import type { TabBadges } from './navigation/TabBar';
 import type { Features } from './navigation/DriverTabs';
 import { FleetbaseProvider, mutationQueue, useQueue, useReachable, type MutationQueue } from './api';
@@ -181,6 +181,8 @@ export interface V3AppProps {
      * the screens must be able to tell whether there is a fix.
      */
     location?: unknown;
+    /** Whether background tracking is running while the driver is online, and how to turn it on (Settings' banner). */
+    tracking?: TrackingStatus;
     /** Resolves on success, rejects with a message to show inline. */
     onSignIn?: (identity: string, password: string) => Promise<void>;
     /** Per-organisation auth alternates. */
@@ -266,6 +268,7 @@ export function V3App({
     driverId,
     driverUserId,
     location,
+    tracking,
     onSignIn,
     authMethods,
     defaultAuthMethod = 'phone',
@@ -316,7 +319,7 @@ export function V3App({
                                     <QueueBoundSync isConnected={isConnected} queue={queue}>
                                         <PushRegistration driverId={isAuthenticated ? driverId : undefined} deviceToken={deviceToken} />
                                         <DutyProvider isOnline={isOnline} onToggleOnline={onToggleOnline} breakSupported={breakSupported}>
-                                            <LocationProvider location={location}>
+                                            <LocationProvider location={location} tracking={tracking}>
                                             <NavigationContainer ref={navigationRef} onReady={flushPendingNavigation} documentTitle={{ enabled: false }} linking={linking}>
                                                 {isAuthenticated && !linkWaiting ? (
                                                     onboardingComplete ? (

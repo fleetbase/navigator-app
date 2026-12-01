@@ -45,15 +45,22 @@ export type ScreenParamMap = {
     'account.syncQueue': None;
     'account.documents': None;
     'account.earnings': None;
-    'fuel.log': None;
+    'fuel.log': { vehicleId?: string } | undefined;
     'fuel.report': { report?: FuelReportRecord; previous?: FuelReportRecord };
-    'fuel.create': { last?: FuelReportRecord; currency?: string };
-    'issues.list': None;
-    'issues.detail': { issue?: IssueRecord };
+    /** `scan`: the receipt camera's photo and reading, kept under an id (screens/fuel/session); `editing`: Edit on a fill-up. */
+    'fuel.create': { scan?: string; fromScan?: boolean; vehicleId?: string; editing?: FuelReportRecord; currency?: string } | undefined;
+    /** `vehicleId`: My vehicle's Issues row asks for this vehicle's issues only. */
+    'issues.list': { vehicleId?: string } | undefined;
+    'issues.detail': { issueId?: string; issue?: IssueRecord };
     'issues.create': None;
     'vehicle.mine': None;
     'vehicle.trailer': { trailerId?: string; trailer?: TrailerRecord };
     'vehicle.change': { currentVehicleId?: string };
+    'vehicle.repairs': None;
+    'vehicle.papers': None;
+    'vehicle.papersShow': { startAt?: string };
+    'vehicle.history': None;
+    'vehicle.trailers': None;
     'inspection.start': InspectionRouteParams;
     'inspection.checklist': InspectionRouteParams;
     'inspection.review': InspectionRouteParams;

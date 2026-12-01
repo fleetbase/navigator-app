@@ -29,6 +29,18 @@ export interface GeoPoint {
 
 const LocationContext = createContext<Coordinates | null>(null);
 
+/**
+ * Whether background tracking is doing its job: off duty it need not run;
+ * on duty it must, and when it is not (permission refused, or the tracker did
+ * not start) Settings says so and offers to turn it on.
+ */
+export interface TrackingStatus {
+    enabled: boolean;
+    onEnable?: () => void;
+}
+
+const TrackingContext = createContext<TrackingStatus>({ enabled: true });
+
 /** Accepts a geolocation position, a bare coords object, or nothing. */
 export function normalizeCoordinates(value: unknown): Coordinates | null {
     if (!value || typeof value !== 'object') return null;
@@ -48,9 +60,21 @@ export function normalizeCoordinates(value: unknown): Coordinates | null {
     return Number.isFinite(heading) && heading >= 0 ? { latitude, longitude, heading } : { latitude, longitude };
 }
 
-export function LocationProvider({ location, children }: { location?: unknown; children: React.ReactNode }) {
+export function LocationProvider({ location, tracking, children }: { location?: unknown; tracking?: TrackingStatus; children: React.ReactNode }) {
     const value = useMemo(() => normalizeCoordinates(location), [location]);
-    return <LocationContext.Provider value={value}>{children}</LocationContext.Provider>;
+    const enabled = tracking?.enabled ?? true;
+    const onEnable = tracking?.onEnable;
+    const trackingValue = useMemo<TrackingStatus>(() => ({ enabled, onEnable }), [enabled, onEnable]);
+    return (
+        <TrackingContext.Provider value={trackingValue}>
+            <LocationContext.Provider value={value}>{children}</LocationContext.Provider>
+        </TrackingContext.Provider>
+    );
+}
+
+/** Background tracking's state, from the host's location tracker. */
+export function useTrackingStatus(): TrackingStatus {
+    return useContext(TrackingContext);
 }
 
 /** Null when there is no usable fix — callers must handle that, not assume. */

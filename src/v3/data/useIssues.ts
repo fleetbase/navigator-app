@@ -24,6 +24,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFleetbase, isQueuedAck } from '../api';
 import type { ApiError } from '../api/NavigatorAdapter';
 import type { GeoPoint } from '../shell/LocationContext';
+import { bumpIssueRefresh, primeIssueSeen, useIssueRefresh } from './issueFollow';
 
 export interface IssueRecord {
     id: string;
@@ -47,9 +48,25 @@ export interface IssueRecord {
     order_tracking_number?: string | null;
     /** Photos attached to the issue; only on a single read, not in the list. */
     files?: IssueFile[] | null;
+    /**
+     * The newest note (internal ones excepted) or status change, with who and
+     * when (FleetOps 0.7.4): what the list shows as dispatch's latest word.
+     */
+    latest_update?: IssueLatestUpdate | null;
     resolved_at?: string | null;
     created_at?: string;
     updated_at?: string;
+}
+
+export interface IssueLatestUpdate {
+    type?: 'note' | 'status' | string;
+    text?: string | null;
+    from?: string | null;
+    to?: string | null;
+    actor_name?: string | null;
+    /** The driver did it themselves. */
+    by_you?: boolean;
+    created_at?: string | null;
 }
 
 export interface IssueFile {
@@ -68,7 +85,18 @@ export interface IssueTimelineEvent {
     description?: string | null;
     actor_name?: string | null;
     created_at?: string | null;
-    meta?: { field?: string; from?: unknown; to?: unknown; file_name?: string; file_url?: string } | null;
+    meta?: {
+        field?: string;
+        from?: unknown;
+        to?: unknown;
+        file_name?: string;
+        file_url?: string;
+        file_content_type?: string;
+        /** The note's comment id. */
+        comment_id?: string;
+        /** The driver did it themselves (FleetOps 0.7.4). */
+        by_you?: boolean;
+    } | null;
 }
 
 export type IssueLoadState = 'idle' | 'loading' | 'refreshing' | 'ready' | 'error';
@@ -109,6 +137,8 @@ export function headingOf(issue?: IssueRecord | null): { heading: string; usedRe
 
 export function useIssues(driverId?: string, reloadToken = 0) {
     const { adapter } = useFleetbase();
+    // An issue changed on the server (a push or the socket): ask again.
+    const live = useIssueRefresh();
     const [issues, setIssues] = useState<IssueRecord[] | null>(null);
     const [state, setState] = useState<IssueLoadState>('idle');
     const [error, setError] = useState<ApiError | null>(null);
@@ -122,13 +152,12 @@ export function useIssues(driverId?: string, reloadToken = 0) {
             setError(null);
             try {
                 // `driver`, never `driver_uuid` — see the note at the top.
-                const raw = (await adapter.get('issues', { driver: driverId, sort: '-created_at', limit: 50 })) as unknown;
+                const raw = (await adapter.get('issues', { driver: driverId, sort: '-created_at', limit: 100 })) as unknown;
                 const rows = Array.isArray(raw) ? raw : ((raw as { data?: unknown[] })?.data ?? []);
-                setIssues(
-                    [...(rows as IssueRecord[])].sort((a, b) =>
-                        String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))
-                    )
-                );
+                const sorted = [...(rows as IssueRecord[])].sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')));
+                setIssues(sorted);
+                // The first list on this phone: what is already there has been read.
+                primeIssueSeen(sorted.map((issue) => ({ id: issue.id, when: issue.latest_update?.created_at })));
                 setState('ready');
             } catch (err) {
                 setError(err as ApiError);
@@ -138,7 +167,7 @@ export function useIssues(driverId?: string, reloadToken = 0) {
             }
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [adapter, driverId, reloadToken]
+        [adapter, driverId, reloadToken, live]
     );
 
     useEffect(() => {
@@ -166,6 +195,12 @@ export interface NewIssue {
     location: GeoPoint;
     /** Public id of the order the issue is about. */
     order?: string;
+    /**
+     * Photos, bare base64. They travel in the report's own body (FleetOps
+     * 0.7.4 files them on the issue), so a report kept on the phone for want
+     * of signal still arrives with them.
+     */
+    photos?: string[];
 }
 
 export function useCreateIssue(driverId?: string) {
@@ -193,6 +228,7 @@ export function useCreateIssue(driverId?: string) {
                 if (draft.category) body.category = toApiTerm(draft.category);
                 if (draft.priority) body.priority = toApiTerm(draft.priority);
                 if (draft.order) body.order = draft.order;
+                if (draft.photos?.length) body.photos = draft.photos.slice(0, 5);
 
                 const result = await adapter.post('issues', body);
                 if (isQueuedAck(result)) {
@@ -225,37 +261,45 @@ export function useCreateIssue(driverId?: string) {
  * `subject_id`, not `subject_uuid`: the latter is written to the column as
  * given, and a public id there matches nothing.
  *
- * Needs the issue's id, so it cannot run for a report that was queued offline —
- * the screen says photos need a connection rather than pretending to keep them.
- * Returns how many did not upload.
+ * For photos added to an issue after it was reported (the thread's camera,
+ * the update sheet's Photo). Photos sent with the report itself travel in its
+ * body instead (`useCreateIssue`).
  */
 export function useAttachIssuePhotos() {
     const { adapter } = useFleetbase();
     const [isUploading, setIsUploading] = useState(false);
 
+    /**
+     * Sends each photo in turn, saying how far it has got. A photo the queue
+     * kept for want of signal counts as on its way, not as failed: the issue
+     * exists, so it reaches it later. Returns the photos that did not.
+     */
     const attach = useCallback(
-        async (issueId: string, photos: string[]): Promise<number> => {
-            if (!issueId || !photos.length) return 0;
+        async (issueId: string, photos: string[], onProgress?: (sent: number, total: number) => void): Promise<string[]> => {
+            if (!issueId || !photos.length) return [];
             setIsUploading(true);
-            let failed = 0;
+            const failed: string[] = [];
             try {
                 for (let i = 0; i < photos.length; i += 1) {
+                    onProgress?.(i, photos.length);
                     try {
                         const result = await adapter.post('files/base64', {
                             data: photos[i],
-                            file_name: `issue-${issueId}-${i + 1}.jpg`,
+                            file_name: `issue-${issueId}-${Date.now()}-${i + 1}.jpg`,
                             file_type: 'image',
                             content_type: 'image/jpeg',
                             subject_type: 'fleet-ops:issue',
                             subject_id: issueId,
                         });
-                        if (isQueuedAck(result) || !((result as { data?: { id?: string } })?.data ?? (result as { id?: string }))?.id) failed += 1;
+                        if (!isQueuedAck(result) && !((result as { data?: { id?: string } })?.data ?? (result as { id?: string }))?.id) failed.push(photos[i]);
                     } catch {
-                        failed += 1;
+                        failed.push(photos[i]);
                     }
                 }
+                onProgress?.(photos.length, photos.length);
             } finally {
                 setIsUploading(false);
+                bumpIssueRefresh();
             }
             return failed;
         },
@@ -272,38 +316,106 @@ export function useAttachIssuePhotos() {
  * the detail screen reads both. Neither read is allowed to cost the screen
  * anything: the row it was opened with is shown meanwhile and stays if a read
  * fails, and a server with no public timeline simply yields no events.
+ *
+ * The history is oldest first: the thread reads down to the newest, as a
+ * conversation does. Read again whenever the issue changes on the server.
  */
-export function useIssueDetail(id?: string, seed?: IssueRecord | null) {
+export function useIssueDetail(id?: string, seed?: IssueRecord | null, reloadToken = 0) {
     const { adapter } = useFleetbase();
+    const live = useIssueRefresh();
     const [issue, setIssue] = useState<IssueRecord | null>(seed ?? null);
     const [events, setEvents] = useState<IssueTimelineEvent[]>([]);
+    const [loaded, setLoaded] = useState(false);
+    const [failed, setFailed] = useState(false);
 
     useEffect(() => {
         if (!id) return;
-        let live = true;
+        let alive = true;
         (async () => {
             try {
                 const raw = (await adapter.get(`issues/${id}`)) as unknown;
                 const body = ((raw as { data?: unknown })?.data ?? raw) as IssueRecord | null;
-                if (live && body && typeof body === 'object' && !Array.isArray(body) && body.id) setIssue(body);
+                if (alive && body && typeof body === 'object' && !Array.isArray(body) && body.id) {
+                    setIssue(body);
+                    setFailed(false);
+                }
             } catch {
                 // The row passed in is still true.
+                if (alive) setFailed(true);
             }
         })();
         (async () => {
             try {
                 const raw = (await adapter.get(`issues/${id}/timeline`)) as { events?: unknown } | null;
                 const rows = Array.isArray(raw?.events) ? (raw.events as IssueTimelineEvent[]) : [];
-                // Newest first, as the console shows it.
-                if (live) setEvents([...rows].filter((e) => !!e?.id).sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))));
+                if (alive) setEvents([...rows].filter((e) => !!e?.id).sort((a, b) => String(a.created_at ?? '').localeCompare(String(b.created_at ?? ''))));
             } catch {
                 // An older server has no public timeline; the two dates on the record are shown instead.
+            } finally {
+                if (alive) setLoaded(true);
             }
         })();
         return () => {
-            live = false;
+            alive = false;
         };
-    }, [adapter, id]);
+    }, [adapter, id, reloadToken, live]);
 
-    return { issue: issue ?? seed ?? null, events };
+    return { issue: issue ?? seed ?? null, events, loaded, failed };
+}
+
+export type IssueSendOutcome = 'sent' | 'queued' | 'failed';
+
+/**
+ * What the driver can do to an issue they reported: write a note (a comment on
+ * the issue, which dispatch reads in the console), and close or reopen it.
+ * Both go through the queue when there is no signal.
+ */
+export function useIssueActions(issueId?: string) {
+    const { adapter } = useFleetbase();
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const addNote = useCallback(
+        async (text: string): Promise<IssueSendOutcome> => {
+            const content = text.trim();
+            if (!issueId || !content) return 'failed';
+            setBusy(true);
+            setError(null);
+            try {
+                const result = await adapter.post('comments', { subject: { type: 'fleet-ops:issue', id: issueId }, content });
+                if (isQueuedAck(result)) return 'queued';
+                bumpIssueRefresh();
+                return 'sent';
+            } catch (err) {
+                setError((err as Error).message);
+                return 'failed';
+            } finally {
+                setBusy(false);
+            }
+        },
+        [adapter, issueId]
+    );
+
+    /** `closed` or `re_opened`; the server refuses anything else from a driver, and says why. */
+    const setStatus = useCallback(
+        async (status: 'closed' | 're_opened'): Promise<IssueSendOutcome> => {
+            if (!issueId) return 'failed';
+            setBusy(true);
+            setError(null);
+            try {
+                const result = await adapter.put(`issues/${issueId}`, { status });
+                if (isQueuedAck(result)) return 'queued';
+                bumpIssueRefresh();
+                return 'sent';
+            } catch (err) {
+                setError((err as Error).message);
+                return 'failed';
+            } finally {
+                setBusy(false);
+            }
+        },
+        [adapter, issueId]
+    );
+
+    return { addNote, setStatus, busy, error };
 }

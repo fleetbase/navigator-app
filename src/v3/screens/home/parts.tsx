@@ -104,13 +104,13 @@ export function SectionLabel({ children, tone = 'muted', weight = '800', testID 
 }
 
 /** A card in the round 3 shape: radius 18, 1px border, 14 inside. */
-export function Card({ children, onPress, tone, testID, label, padded = true }: { children: React.ReactNode; onPress?: () => void; tone?: 'warning'; testID?: string; label?: string; padded?: boolean }) {
+export function Card({ children, onPress, tone, testID, label, padded = true }: { children: React.ReactNode; onPress?: () => void; tone?: 'warning' | 'danger'; testID?: string; label?: string; padded?: boolean }) {
     return (
         <YStack
             borderRadius={CARD_RADIUS}
             borderWidth={1}
-            borderColor={tone === 'warning' ? '$warningBorder' : '$border'}
-            backgroundColor={tone === 'warning' ? '$warningFill' : '$surface'}
+            borderColor={tone === 'warning' ? '$warningBorder' : tone === 'danger' ? '$dangerBorder' : '$border'}
+            backgroundColor={tone === 'warning' ? '$warningFill' : tone === 'danger' ? '$dangerFill' : '$surface'}
             padding={padded ? 14 : 0}
             overflow="hidden"
             onPress={onPress}
@@ -352,19 +352,20 @@ export function EntryCard({
     /** An identifier (a plate) at the row's right edge, monospaced and in full. */
     mono?: string;
     count?: number;
-    tone?: 'warning';
+    /** `danger`: a paper of the vehicle has ended (Vehicle states board G). */
+    tone?: 'warning' | 'danger';
     /** Colours the glyph alone, on a plain card: the offers row's amber bolt. */
     accent?: 'warning';
     onPress?: () => void;
     testID?: string;
 }) {
     const theme = useTheme();
-    const accent = (tone === 'warning' || accentTone === 'warning' ? theme.warningText?.val : theme.textSecondary?.val) as string;
-    const chevron = (tone === 'warning' ? theme.warningText?.val : theme.textSecondary?.val) as string;
+    const accent = (tone === 'danger' ? theme.dangerText?.val : tone === 'warning' || accentTone === 'warning' ? theme.warningText?.val : theme.textSecondary?.val) as string;
+    const chevron = (tone === 'danger' ? theme.dangerText?.val : tone === 'warning' ? theme.warningText?.val : theme.textSecondary?.val) as string;
     return (
         <Card onPress={onPress} tone={tone} testID={testID} label={[title, body].filter(Boolean).join('. ')}>
             <XStack alignItems="center" gap={space[3]}>
-                <YStack width={36} height={36} borderRadius={10} flexShrink={0} backgroundColor={tone === 'warning' ? '$warningFill' : '$surfaceRaised'} alignItems="center" justifyContent="center">
+                <YStack width={36} height={36} borderRadius={10} flexShrink={0} backgroundColor={tone === 'warning' ? '$warningFill' : tone === 'danger' ? '$dangerFill' : '$surfaceRaised'} alignItems="center" justifyContent="center">
                     <HomeIcon name={icon} color={accent} size={18} />
                 </YStack>
                 <YStack flex={1} gap={1} minWidth={0}>

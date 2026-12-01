@@ -12,15 +12,13 @@ import useStorage from './src/hooks/use-storage';
 import { clearResponseCache } from './src/v3/data/responseCache';
 
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
-import { ChatProvider } from './src/contexts/ChatContext';
 import { ConfigProvider, useConfig } from './src/contexts/ConfigContext';
 import useFleetbaseV2 from './src/hooks/use-fleetbase';
 import { LanguageProvider } from './src/contexts/LanguageContext';
 import { LocationProvider, useLocation } from './src/contexts/LocationContext';
 import { NotificationProvider, useNotification } from './src/contexts/NotificationContext';
-import { SocketClusterProvider } from './src/contexts/SocketClusterContext';
-import { TempStoreProvider } from './src/contexts/TempStoreContext';
 import { navigatorConfig } from './src/utils/navigator-config';
+import { openSettings, requestPermission } from './src/v3/permissions/permissions';
 
 /**
  * OrderManagerProvider is intentionally absent from the v3 branch: it reads
@@ -35,7 +33,30 @@ function DriverBridge(): React.JSX.Element {
     const { addNotificationListener, removeNotificationListener, deviceToken } = useNotification();
     // v2 already runs background geolocation for the whole app; v3 reads its
     // last fix rather than starting a second consumer of the same hardware.
-    const { location } = useLocation();
+    const { location, isTracking, hasLocationPermission, permissionStatus, refreshPermissionStatus, startTracking } = useLocation();
+
+    /*
+     * Background tracking, for Settings' "tracking is off" banner: it only has
+     * to run while the driver is on duty, and then it is off when the location
+     * permission is missing or the tracker has not started. Turning it on asks
+     * for the permission (or opens Settings once it can no longer be asked);
+     * with the permission in place the provider starts tracking by itself.
+     */
+    const trackingEnabled = !isAuthenticated || !isOnline || (!!hasLocationPermission && !!isTracking);
+    const enableTracking = React.useCallback(async () => {
+        if (permissionStatus === 'blocked') {
+            await openSettings().catch(() => {});
+            return;
+        }
+        if (!hasLocationPermission) {
+            const outcome = await requestPermission('location');
+            await refreshPermissionStatus?.();
+            if (outcome.state === 'blocked') await openSettings().catch(() => {});
+            return;
+        }
+        startTracking?.();
+    }, [permissionStatus, hasLocationPermission, refreshPermissionStatus, startTracking]);
+    const tracking = useMemo(() => ({ enabled: trackingEnabled, onEnable: enableTracking }), [trackingEnabled, enableTracking]);
 
     const organizationName = useMemo(() => {
         const current = Array.isArray(organizations) ? organizations[0] : undefined;
@@ -196,6 +217,7 @@ function DriverBridge(): React.JSX.Element {
             // silently undefined, which read as "I am in no conversation".
             driverUserId={(driver as { getAttribute?: (k: string) => unknown })?.getAttribute?.('user') as string | undefined}
             location={location}
+            tracking={tracking}
             isOnline={!!isOnline}
             onToggleOnline={(next) => toggleOnline(next)}
             breakSupported={false}
@@ -208,21 +230,21 @@ function DriverBridge(): React.JSX.Element {
     );
 }
 
+/*
+ * Only the v2 providers v3 still reads from. ChatProvider (it fetched the chat
+ * channels v3 fetches for itself), TempStoreProvider and v2's
+ * SocketClusterProvider (v3 runs its own SocketProvider) are not mounted.
+ * `askOnLaunch={false}`: the notification prompt belongs to v3's onboarding.
+ */
 function AppV3(): React.JSX.Element {
     return (
         <ConfigProvider>
-            <NotificationProvider>
+            <NotificationProvider askOnLaunch={false}>
                 <LanguageProvider>
                     <AuthProvider>
-                        <SocketClusterProvider>
-                            <LocationProvider>
-                                <TempStoreProvider>
-                                    <ChatProvider>
-                                        <DriverBridge />
-                                    </ChatProvider>
-                                </TempStoreProvider>
-                            </LocationProvider>
-                        </SocketClusterProvider>
+                        <LocationProvider>
+                            <DriverBridge />
+                        </LocationProvider>
                     </AuthProvider>
                 </LanguageProvider>
             </NotificationProvider>
