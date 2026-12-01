@@ -272,10 +272,17 @@ export class MutationQueue {
     amend(id: string, body: unknown): boolean {
         const item = this.items.find((i) => i.id === id);
         if (!item || item.status === 'syncing') return false;
+        // Tried and still pending: an earlier send may have landed, and the
+        // server answers a repeat of its key with that first response, so a
+        // changed body would never apply. Leave it to finish first.
+        if (item.status === 'pending' && item.attempts > 0) return false;
         item.body = body;
         if (item.status === 'failed') {
+            // Parked: the server answered with a refusal it keeps for this key,
+            // so the corrected body goes out as a new request.
             item.status = 'pending';
             item.attempts = 0;
+            item.idempotencyKey = makeId();
         }
         this.persist();
         return true;
