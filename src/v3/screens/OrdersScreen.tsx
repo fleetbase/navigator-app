@@ -12,9 +12,12 @@
  *     optimise it;
  *   - **Schedule** — the orders by time: a date strip, a day, a week, a month.
  *
- * The day's sequence comes from today's manifest when dispatch built one.
- * Without a manifest there is still work to show, so Route and Map fall back
- * to the active orders' own waypoints, one order after another.
+ * The day's sequence always comes from today's manifest: the server keeps one
+ * for every driver-day (built from the orders the driver holds, one stop per
+ * pickup, waypoint and drop-off), and the list read asks it to make sure of
+ * today's (`ensure=today`). Only when there is none to read — offline before it
+ * was ever loaded, or a server too old to build one — do Route and Map fall
+ * back to the active orders' own waypoints, one order after another.
  *
  * The file keeps its old name because the screen slot (`orders.list`) and the
  * route (`OrdersHome`) did not change; only what it shows did.
@@ -63,8 +66,11 @@ function useOnDuty(): boolean {
     }
 }
 
-/** Running first, then ready to run, then still being built. Finished and cancelled routes are not today's work. */
-const MANIFEST_RANK: Record<string, number> = { in_progress: 0, active: 1, draft: 2 };
+/**
+ * Running first, then ready to run, then still being built, then today's finished
+ * route (every waypoint done is still the day's route). Cancelled routes are not today's work.
+ */
+const MANIFEST_RANK: Record<string, number> = { in_progress: 0, active: 1, draft: 2, completed: 3 };
 
 /** One array for "no manifest", so the waypoint list is not rebuilt on every render. */
 const NO_STOPS: ManifestStopRecord[] = [];

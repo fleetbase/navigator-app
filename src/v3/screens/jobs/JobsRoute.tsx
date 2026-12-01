@@ -41,7 +41,9 @@ import type { JobWaypoint, RouteCounts } from './model';
 type T = (key: string, options?: Record<string, unknown>) => string;
 
 /** "Dropoff", "Waypoint 1 of 2" — what this place is to its order, when known. */
-export function roleLabel(waypoint: Pick<JobWaypoint, 'role' | 'waypointNumber' | 'waypointTotal' | 'isReturn'>, t: T, numbered = false): string | undefined {
+export function roleLabel(waypoint: Pick<JobWaypoint, 'role' | 'waypointNumber' | 'waypointTotal' | 'isReturn'> & Partial<Pick<JobWaypoint, 'kind'>>, t: T, numbered = false): string | undefined {
+    // A stop of no order says what it is: fuel, a break, the depot.
+    if (waypoint.kind) return t(`routePlan.kind.${waypoint.kind}`);
     if (waypoint.isReturn) return t('jobs.kind.return');
     if (waypoint.role === 'pickup') return t('jobs.kind.pickup');
     if (waypoint.role === 'dropoff') return t('jobs.kind.dropoff');

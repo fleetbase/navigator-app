@@ -3,7 +3,10 @@
  *
  * What the driver-facing API carries, verified in `routes.php` at v0.6.65:
  *
- *   GET   /v1/drivers/{id}/manifests      list, no stops, newest date first
+ *   GET   /v1/drivers/{id}/manifests      list, no stops, newest date first;
+ *                                         `ensure=today` builds today's from the driver's
+ *                                         orders when it has not been yet (FleetOps 0.7.4+;
+ *                                         an older server ignores it)
  *   GET   /v1/manifests/{id}              with stops in driving order, place inline
  *   PATCH /v1/manifest-stops/{id}         { status: arrived|completed|skipped, meta? }
  *   POST  /v1/manifests/{id}/optimize     { latitude?, longitude? } — applies at once
@@ -154,7 +157,8 @@ export function useManifests(driverId?: string, reloadToken = 0) {
             setState(mode);
             setError(null);
             try {
-                const raw = await adapter.get(`drivers/${driverId}/manifests`, { limit: 30 });
+                // Every driver-day has a manifest: today's is made sure of on each read.
+                const raw = await adapter.get(`drivers/${driverId}/manifests`, { limit: 30, ensure: 'today' });
                 manifestStore.upsertMany(rowsOf(raw) as ManifestRecord[]);
                 loaded.current = true;
                 setState('ready');
@@ -226,6 +230,8 @@ export function useManifest(manifestId?: string, reloadToken = 0) {
 
     return {
         manifest,
+        /** The server's revision of the stops, for a change that must not overwrite a newer one. */
+        revision: typeof manifest?.revision === 'number' ? manifest.revision : undefined,
         stops: manifest?.stops ?? [],
         state,
         error,

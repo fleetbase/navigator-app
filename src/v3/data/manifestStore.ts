@@ -74,6 +74,20 @@ export interface ManifestStopRecord {
     notes?: string | null;
     pod_required?: boolean | null;
     pod_method?: string | null;
+    /**
+     * One stop per point of an order (`order_point`), or a stop of no order: fuel, break,
+     * depot, custom. FleetOps 0.7.4 and later; older servers send only order stops.
+     */
+    kind?: 'order_point' | 'fuel' | 'break' | 'depot' | 'custom' | string | null;
+    /** The point of its order this stop stands for; the same as `type` on newer servers. */
+    role?: 'pickup' | 'waypoint' | 'dropoff' | 'return' | string | null;
+    /** Pinned in place: an optimiser leaves it where it is. */
+    locked?: boolean | null;
+    /** Who put it on the route: driver, dispatch, orchestrator, system. */
+    added_by?: string | null;
+    /** What to call a stop that has no order. */
+    label?: string | null;
+    planned_duration_s?: number | null;
     meta?: Record<string, unknown> | null;
     updated_at?: string;
     created_at?: string;
@@ -83,9 +97,15 @@ export interface ManifestStopRecord {
 export interface ManifestRecord {
     id: string;
     status?: ManifestStatus | string;
+    /**
+     * Bumped by the server whenever stops are added, removed or re-sequenced. A change
+     * sent against an older revision is refused, so it is kept with the route.
+     */
+    revision?: number | null;
     scheduled_date?: string | null;
     started_at?: string | null;
     completed_at?: string | null;
+    optimized_at?: string | null;
     total_distance_m?: number | null;
     total_duration_s?: number | null;
     stop_count?: number | null;

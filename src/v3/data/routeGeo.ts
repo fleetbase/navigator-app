@@ -59,28 +59,48 @@ export function isStopDone(stop: ManifestStopRecord): boolean {
     return DONE_STOP_STATUSES.has(String(stop.status ?? ''));
 }
 
+/** A stop's place among its order's points: pickup first, drop-off after its waypoints, a return last. */
+function pointRank(stop: ManifestStopRecord): number {
+    if (stop.role === 'return' || stop.type === 'return') return 1000;
+    const position = Number(stop.position);
+    return Number.isFinite(position) && position > 0 ? position : 500;
+}
+
+/** No stop of the same order with an earlier point is still waiting to be placed. */
+function isFree(stop: ManifestStopRecord, remaining: ManifestStopRecord[]): boolean {
+    const orderId = stop.order?.id;
+    if (!orderId) return true;
+    const rank = pointRank(stop);
+    return !remaining.some((other) => other !== stop && other.order?.id === orderId && pointRank(other) < rank);
+}
+
 /**
  * The server's optimise, reproduced: done stops keep the front of the
- * sequence; the rest are walked nearest-first from `from` (the driver's
- * position, or the first pending stop when there is none). Fewer than three
- * pending stops is left alone, exactly as the server leaves it.
+ * sequence, then the one the driver has arrived at; the rest are walked
+ * nearest-first from `from` (the driver's position, or the first pending stop
+ * when there is none), and an order's points keep their own order — a
+ * drop-off is never put before its pickup. Fewer than three pending stops is
+ * left alone, exactly as the server leaves it.
  *
  * Returns the stops in their proposed order with a dense `sequence`, so it can
  * be rendered by the same list as the current order.
  */
 export function nearestFirst(stops: ManifestStopRecord[], from?: LatLng): ManifestStopRecord[] {
-    const done = stops.filter(isStopDone);
-    const pending = stops.filter((s) => !isStopDone(s));
-    if (pending.length < 3) return stops;
+    const pendingAll = stops.filter((s) => !isStopDone(s));
+    if (pendingAll.length < 3) return stops;
+    const done = [...stops.filter(isStopDone), ...pendingAll.filter((s) => s.status === 'arrived')];
+    const pending = pendingAll.filter((s) => s.status !== 'arrived');
 
-    let cursor = from ?? coordsOfStop(pending[0]);
+    let cursor = from ?? coordsOfStop(pendingAll[0]);
     const remaining = [...pending];
     const ordered: ManifestStopRecord[] = [];
 
     while (remaining.length) {
-        let closestIndex = 0;
+        let closestIndex = -1;
         let closestCost: number | null = null;
         remaining.forEach((stop, index) => {
+            if (!isFree(stop, remaining)) return;
+            if (closestIndex < 0) closestIndex = index;
             const to = coordsOfStop(stop);
             if (!cursor || !to) return;
             const cost = haversineM(cursor, to);
@@ -89,7 +109,7 @@ export function nearestFirst(stops: ManifestStopRecord[], from?: LatLng): Manife
                 closestIndex = index;
             }
         });
-        const next = remaining.splice(closestIndex, 1)[0];
+        const next = remaining.splice(Math.max(0, closestIndex), 1)[0];
         ordered.push(next);
         cursor = coordsOfStop(next) ?? cursor;
     }

@@ -6,8 +6,9 @@
  *   - an order's **points** — its pickup, waypoints and drop-off in the order a
  *     driver works through them, each done, being headed to, or still to do;
  *   - the day's **waypoints** — every place in driving order across orders,
- *     from the manifest when dispatch built one, otherwise from the active
- *     orders one after another.
+ *     from the day's manifest (the server keeps one for every driver-day, one
+ *     stop per point of each order), otherwise — offline before it was ever
+ *     loaded, or an older server — from the active orders one after another.
  *
  * An order comes in four shapes and all of them go through the same list
  * (Payload.php / Waypoint.php on the server): pickup + drop-off, pickup +
@@ -288,6 +289,8 @@ export interface JobWaypoint {
     role?: PointRole;
     /** The leg back to base. It is worked like a drop-off (`role`), but the map marks it R as the console does. */
     isReturn?: boolean;
+    /** A manifest stop that belongs to no order: fuel, break, depot or custom. Order points leave it unset. */
+    kind?: 'fuel' | 'break' | 'depot' | 'custom';
     waypointNumber?: number;
     waypointTotal?: number;
     name?: string;
@@ -322,34 +325,52 @@ function serverRole(type: unknown): PointRole | undefined {
     return undefined;
 }
 
+/** A stop of no order, by what the server says it is. */
+function standaloneKind(kind: unknown): JobWaypoint['kind'] {
+    return kind === 'fuel' || kind === 'break' || kind === 'depot' || kind === 'custom' ? kind : undefined;
+}
+
 /**
  * The manifest's stops as waypoints.
  *
- * The stop resource says where, when and for which order, but not what the
- * place *is* to that order only from FleetOps 0.7.4 on. For an older server the role is
- * found by matching the stop's place against the order's own pickup, waypoints
- * and drop-off — possible only for an order this device has loaded. Otherwise
- * the row simply has no role, rather than a guessed one.
+ * From FleetOps 0.7.4 the server keeps one stop per point of each order and
+ * says which point it is (`role`, also sent as `type`), and a stop may belong
+ * to no order at all — fuel, a break, the depot, a place of the driver's own —
+ * which comes with a `kind` and a `label` instead.
+ *
+ * For an older server the role is found by matching the stop's place against
+ * the order's own pickup, waypoints and drop-off — possible only for an order
+ * this device has loaded. Otherwise the row simply has no role, rather than a
+ * guessed one.
  */
 export function fromManifest(manifestId: string, stops: ManifestStopRecord[], orderOf: (id: string) => OrderRecord | undefined): JobWaypoint[] {
     const current = currentManifestStop(stops);
     return stops.map((stop, index) => {
         const order = stop.order?.id ? orderOf(stop.order.id) : undefined;
         const place = stop.place;
-        const match = order && place?.id ? orderPoints(order).find((p) => p.id === place.id) : undefined;
+        const kind = stop.order?.id ? undefined : standaloneKind(stop.kind);
+        const said = serverRole(stop.role) ?? serverRole(stop.type);
+        const match = order && place?.id ? orderPoints(order).find((p) => p.id === place.id && (!said || p.role === said)) : undefined;
         const state: PointState = stop.status === 'skipped' ? 'skipped' : stop.status === 'completed' ? 'done' : stop.id === current?.id ? 'current' : 'later';
-        const cash = (serverRole(stop.type) ?? match?.role) === 'dropoff' || (match && !orderShape(orderPoints(order)).hasDropoff) ? cashOnDeliveryOf(order) : undefined;
+        // Cash changes hands at the drop-off, or at the last waypoint of an order without one.
+        const role = said ?? match?.role;
+        const isReturn = stop.role === 'return' || stop.type === 'return';
+        const cash = !isReturn && (role === 'dropoff' || (match && !orderShape(orderPoints(order)).hasDropoff)) ? cashOnDeliveryOf(order) : undefined;
+        const named = placeText(place);
         return {
             key: stop.id,
             sequence: num(stop.sequence) ?? index + 1,
             state,
             arrived: stop.status === 'arrived',
             // The server's word first; the match against the order covers an older server.
-            role: serverRole(stop.type) ?? match?.role,
-            isReturn: stop.type === 'return' || undefined,
+            role,
+            isReturn: isReturn || undefined,
+            kind,
             waypointNumber: num(stop.waypoint_index) ?? match?.waypointNumber,
             waypointTotal: num(stop.waypoint_total) ?? match?.waypointTotal,
-            ...placeText(place),
+            ...named,
+            // A stop of no order is called what the driver or dispatch called it.
+            name: named.name ?? text(stop.label),
             point: coordsOfPoint(place?.location),
             eta: text(stop.estimated_arrival),
             arrivedAt: text(stop.actual_arrival),
