@@ -3724,6 +3724,25 @@
         "worse": "This order is longer than the current one.",
         "failed": "The route could not be re-ordered. The current order is unchanged."
     },
+    "routeReorder": {
+        "hint": "Hold a waypoint to move it. Swipe left for Do this one next.",
+        "doNext": "Do this one next",
+        "unpin": "Unpin",
+        "pinned": "Pinned",
+        "lockedByDispatch": "Locked by dispatch",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "pickupFirst": "Pickup must come before drop-off",
+        "mustComeFirst": "%{name} must come first",
+        "pinnedNext": "%{name} is next",
+        "pinnedNextShort": "This waypoint is next",
+        "unpinned": "Unpinned. It stays where it is.",
+        "savedOnPhone": "Saved on phone. Sent when you have signal.",
+        "sentForApproval": "Sent to dispatch for approval",
+        "notAllowed": "Dispatch plans your route",
+        "failed": "Couldn't save that. Your route is unchanged.",
+        "syncPin": "Waypoint pinned"
+    },
     "routeOptimise": {
         "entry": "Optimise",
         "entryHint": "Work out a better order for the waypoints still to do",

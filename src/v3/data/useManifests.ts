@@ -544,8 +544,16 @@ export function useQueuedResequenceConflict(manifestId?: string): { conflict: bo
     const snapshot = useQueue();
     const { adapter } = useFleetbase();
     const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
+    // A pin ("Do this one next") on one of this route's waypoints, refused the same way, counts too.
+    const stopIds = new Set((manifestId ? manifestStore.get(manifestId)?.stops ?? [] : []).map((s) => `manifest-stops/${s.id}`));
     const refused = manifestId
-        ? snapshot.items.find((item) => item.status === 'failed' && item.lastStatus === 409 && item.path === `manifests/${manifestId}/sequence` && !dismissed.has(item.id))
+        ? snapshot.items.find(
+              (item) =>
+                  item.status === 'failed' &&
+                  item.lastStatus === 409 &&
+                  (item.path === `manifests/${manifestId}/sequence` || (item.method === 'POST' && stopIds.has(item.path))) &&
+                  !dismissed.has(item.id)
+          )
         : undefined;
 
     const refusedId = refused?.id;

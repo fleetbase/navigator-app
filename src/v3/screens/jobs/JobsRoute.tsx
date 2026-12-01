@@ -15,7 +15,7 @@
  *   - one row for several orders at the same place: the manifest has one stop
  *     per order and place, so each is its own row.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl } from 'react-native';
 import { XStack, YStack, useTheme } from 'tamagui';
 import { ScrollView } from '../../ui/Scroll';
@@ -27,6 +27,7 @@ import { formatClock, formatDuration, formatMeters } from '../../format';
 import {
     useAutoArrive,
     useQueuedResequenceConflict,
+    useResequence,
     useStopUpdate,
     type ManifestRecord,
     type ManifestStopRecord,
@@ -36,8 +37,11 @@ import { toGeoPoint, useDeviceLocation } from '../../shell';
 import { StopBadge } from '../../ui/RouteMap';
 import { ROUTE_COLOR_PALETTE, colorForId, describeWaypoint } from '../../ui/routeColors';
 import { DottedRail } from '../home/parts';
+import { haptic } from '../../ui/haptics';
 import { CARD_RADIUS, Glyph, GUTTER, ListHeading, Rise, SmallMark } from './parts';
 import type { JobWaypoint, RouteCounts } from './model';
+import { pendingIds, usePinStop } from '../../data/useRouteReorder';
+import { RouteReorderList, RowHandle, type ReorderRowExtras } from './RouteReorder';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -82,6 +86,7 @@ function WaypointCard({
     units,
     onOpen,
     onOpenOrder,
+    extras,
     t,
 }: {
     waypoint: JobWaypoint;
@@ -89,6 +94,8 @@ function WaypointCard({
     units: 'metric' | 'imperial';
     onOpen?: () => void;
     onOpenOrder?: () => void;
+    /** While the route can be reordered: the grab handle or lock, and the lifted look. */
+    extras?: ReorderRowExtras;
     t: T;
 }) {
     const theme = useTheme();
@@ -96,7 +103,8 @@ function WaypointCard({
     const current = waypoint.state === 'current';
     const time = done ? waypoint.arrivedAt : waypoint.eta;
     const leg = done ? '' : legOf(waypoint, units, current);
-    const tag = waypointTag(waypoint, t, last);
+    const tag = [waypointTag(waypoint, t, last), extras?.lockNote].filter(Boolean).join(' · ');
+    const lifted = Boolean(extras?.lifted);
     const title = waypoint.name ?? waypoint.address ?? t('jobs.unnamed', { sequence: waypoint.sequence });
     const orderColor = waypoint.orderId ? colorForId(waypoint.orderId) : undefined;
 
@@ -118,8 +126,10 @@ function WaypointCard({
                 borderRadius={CARD_RADIUS}
                 backgroundColor={current ? '$primaryFill' : '$surface'}
                 borderWidth={current ? 1.5 : 1}
-                borderColor={current ? '$primary' : '$border'}
+                borderColor={current || lifted ? '$primary' : '$border'}
                 opacity={done ? 0.7 : 1}
+                // Held to be moved: lifted off the list.
+                {...(lifted ? { shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 8 } : null)}
             >
                 <XStack
                     alignItems="flex-start"
@@ -128,6 +138,8 @@ function WaypointCard({
                     pressStyle={onOpen ? { opacity: 0.7 } : undefined}
                     accessibilityRole={onOpen ? 'button' : undefined}
                     accessibilityLabel={`${waypoint.sequence}. ${tag}. ${title}`}
+                    accessibilityActions={extras?.accessibilityActions}
+                    onAccessibilityAction={extras?.onAccessibilityAction}
                     testID={`route-stop-${waypoint.stopId ?? waypoint.key}`}
                 >
                     <YStack flex={1} minWidth={0} gap={2}>
@@ -152,6 +164,7 @@ function WaypointCard({
                             ) : null}
                         </YStack>
                     ) : null}
+                    {extras?.handle ? <RowHandle handle={extras.handle} /> : null}
                 </XStack>
 
                 {waypoint.orderId && waypoint.trackingNumber ? (
@@ -244,6 +257,11 @@ export interface JobsRouteProps {
     onOpenOrder?: (orderId: string) => void;
     /** Opens the optimise preview. Given only when the organisation lets drivers optimise today's route. */
     onOptimise?: () => void;
+    /**
+     * Whether the driver may drag waypoints into a new order and pin one ("Do this one next"):
+     * today's route, and the organisation allows it (allowDriverReorder).
+     */
+    canReorder?: boolean;
     /** Room for the floating tab bar. */
     bottomSpace: number;
 }
@@ -263,6 +281,7 @@ export function JobsRoute({
     onOpenWaypoint,
     onOpenOrder,
     onOptimise,
+    canReorder,
     bottomSpace,
 }: JobsRouteProps) {
     const { t } = useTranslation();
@@ -300,12 +319,89 @@ export function JobsRoute({
 
     // A new order saved on the phone that the server refused because the route had moved on.
     const resequenceConflict = useQueuedResequenceConflict(manifest?.id);
+    /*
+     * Reordering by hand, and "Do this one next". Only on a route the server keeps a
+     * revision for (FleetOps 0.7.4+), with two or more waypoints still to do.
+     */
+    const revision = typeof manifest?.revision === 'number' ? manifest.revision : undefined;
+    const reorderable = Boolean(canReorder && manifest && revision !== undefined && manifest.status !== 'cancelled' && manifest.status !== 'completed' && counts.left >= 2);
+    const { resequence, conflict: liveConflict, clearConflict } = useResequence(manifest?.id);
+    const { setPinned } = usePinStop(manifest?.id);
+    const [pinConflict, setPinConflict] = useState(false);
+    const [dragging, setDragging] = useState(false);
+    const [toast, setToast] = useState<string | null>(null);
+    useEffect(() => {
+        if (!toast) return;
+        const id = setTimeout(() => setToast(null), 3500);
+        return () => clearTimeout(id);
+    }, [toast]);
+    const stopById = useMemo(() => new Map(stops.map((s) => [s.id, s])), [stops]);
+    const nameOf = useCallback(
+        (stopId: string) => {
+            const w = waypoints.find((x) => x.stopId === stopId);
+            return w?.name ?? w?.address ?? roleLabel(w ?? {}, t, true) ?? t('jobs.kind.waypoint');
+        },
+        [t, waypoints]
+    );
+    const refusedMessage = useCallback(
+        (first: string, ahead: string) => {
+            const a = stopById.get(first);
+            const b = stopById.get(ahead);
+            const role = (s?: ManifestStopRecord) => s?.role ?? s?.type;
+            return role(a) === 'pickup' && (role(b) === 'dropoff' || role(b) === 'return') ? t('routeReorder.pickupFirst') : t('routeReorder.mustComeFirst', { name: nameOf(first) });
+        },
+        [nameOf, stopById, t]
+    );
+    const commitOrder = useCallback(
+        async (keys: string[]) => {
+            if (revision === undefined) return;
+            const ordered = keys.map((k) => stopById.get(k)).filter(Boolean) as ManifestStopRecord[];
+            const outcome = await resequence({ stopIds: pendingIds(ordered), revision, source: 'manual' });
+            if (outcome === 'queued') setToast(t('routeReorder.savedOnPhone'));
+            else if (outcome === 'pending') setToast(t('routeReorder.sentForApproval'));
+            else if (outcome === 'failed') setToast(t('routeReorder.failed'));
+        },
+        [resequence, revision, stopById, t]
+    );
+    const pin = useCallback(
+        async (stopId: string, pinned: boolean) => {
+            const stop = stopById.get(stopId);
+            if (!stop) return;
+            const outcome = await setPinned(stop, pinned, revision);
+            if (outcome.kind === 'queued') setToast(t('routeReorder.savedOnPhone'));
+            else if (outcome.kind === 'pending') setToast(t('routeReorder.sentForApproval'));
+            else if (outcome.kind === 'conflict') setPinConflict(true);
+            else if (outcome.kind === 'refused') {
+                haptic('rejected');
+                setToast(
+                    outcome.code === 'precedence'
+                        ? outcome.mustComeFirst
+                            ? refusedMessage(outcome.mustComeFirst, stopId)
+                            : t('routeReorder.pickupFirst')
+                        : outcome.code === 'locked_by_dispatch'
+                          ? t('routeReorder.lockedByDispatch')
+                          : outcome.code === 'reorder_not_allowed'
+                            ? t('routeReorder.notAllowed')
+                            : t('routeReorder.failed')
+                );
+            } else if (outcome.kind === 'failed') setToast(t('routeReorder.failed'));
+            else if (pinned) setToast(t('routeReorder.pinnedNext', { name: nameOf(stopId) }));
+        },
+        [nameOf, refusedMessage, revision, setPinned, stopById, t]
+    );
+    const dispatchChanged = resequenceConflict.conflict || liveConflict || pinConflict;
+    const dismissDispatchChanged = useCallback(() => {
+        resequenceConflict.dismiss();
+        clearConflict();
+        setPinConflict(false);
+    }, [clearConflict, resequenceConflict]);
+
     // Worth offering only with three or more waypoints still to do.
     const canOptimise = Boolean(manifest && onOptimise) && counts.left >= 3 && manifest?.status !== 'cancelled';
 
     const banners = [
-        resequenceConflict.conflict ? (
-            <Banner key="dispatch-changed" tone="warning" message={t('routeOptimise.dispatchChanged')} action={{ label: t('common.ok'), onPress: resequenceConflict.dismiss }} testID="route-dispatch-changed" />
+        dispatchChanged ? (
+            <Banner key="dispatch-changed" tone="warning" message={t('routeOptimise.dispatchChanged')} action={{ label: t('common.ok'), onPress: dismissDispatchChanged }} testID="route-dispatch-changed" />
         ) : null,
         manifest?.status === 'draft' ? <Banner key="draft" tone="neutral" message={t('jobs.route.draft')} testID="route-draft" /> : null,
         manifest?.status === 'cancelled' ? <Banner key="cancelled" tone="neutral" message={t('jobs.route.cancelled')} testID="route-cancelled" /> : null,
@@ -334,9 +430,25 @@ export function JobsRoute({
         );
     }
 
+    const renderCard = (waypoint: JobWaypoint, index: number, extras?: ReorderRowExtras) => (
+        <Rise key={waypoint.key} index={index}>
+            <WaypointCard
+                waypoint={waypoint}
+                last={index === waypoints.length - 1}
+                units={units}
+                onOpen={onOpenWaypoint ? () => onOpenWaypoint(waypoint) : undefined}
+                onOpenOrder={onOpenOrder && waypoint.orderId ? () => onOpenOrder(waypoint.orderId as string) : undefined}
+                extras={extras}
+                t={t}
+            />
+        </Rise>
+    );
+
     return (
+        <YStack flex={1}>
         <ScrollView
             style={{ flex: 1 }}
+            scrollEnabled={!dragging}
             contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: bottomSpace, flexGrow: 1 }}
             refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={theme.primary?.val as string} />}
             showsVerticalScrollIndicator={false}
@@ -385,19 +497,28 @@ export function JobsRoute({
                         </YStack>
                     ) : null}
 
+                    {reorderable ? (
+                        <Secondary paddingBottom={10} fontSize={14} lineHeight={20} testID="jobs-route-reorder-hint">
+                            {t('routeReorder.hint')}
+                        </Secondary>
+                    ) : null}
+
                     <YStack accessibilityLabel={t('jobs.route.listLabel', { count: counts.total })}>
-                        {waypoints.map((waypoint, index) => (
-                            <Rise key={waypoint.key} index={index}>
-                                <WaypointCard
-                                    waypoint={waypoint}
-                                    last={index === waypoints.length - 1}
-                                    units={units}
-                                    onOpen={onOpenWaypoint ? () => onOpenWaypoint(waypoint) : undefined}
-                                    onOpenOrder={onOpenOrder && waypoint.orderId ? () => onOpenOrder(waypoint.orderId as string) : undefined}
-                                    t={t}
-                                />
-                            </Rise>
-                        ))}
+                        {reorderable ? (
+                            <RouteReorderList
+                                waypoints={waypoints}
+                                stops={stops}
+                                enabled
+                                renderCard={renderCard}
+                                onCommit={commitOrder}
+                                onRefused={(first, ahead) => setToast(refusedMessage(first, ahead))}
+                                onPin={(stopId, pinned) => void pin(stopId, pinned)}
+                                onDragging={setDragging}
+                                t={t}
+                            />
+                        ) : (
+                            waypoints.map((waypoint, index) => renderCard(waypoint, index))
+                        )}
                     </YStack>
 
                     <MarkerKey t={t} />
@@ -410,6 +531,28 @@ export function JobsRoute({
                 </YStack>
             )}
         </ScrollView>
+        {toast ? (
+            // Over the list, above the tab bar, for a few seconds: what happened to a move or a pin.
+            <XStack
+                position="absolute"
+                left={GUTTER}
+                right={GUTTER}
+                bottom={bottomSpace + 8}
+                minHeight={52}
+                alignItems="center"
+                paddingHorizontal={16}
+                paddingVertical={10}
+                borderRadius={16}
+                backgroundColor="$textPrimary"
+                accessibilityLiveRegion="polite"
+                testID="route-reorder-toast"
+            >
+                <Body flex={1} fontSize={15} lineHeight={20} fontWeight="700" color="$background" numberOfLines={2}>
+                    {toast}
+                </Body>
+            </XStack>
+        ) : null}
+        </YStack>
     );
 }
 

@@ -36,6 +36,8 @@ export interface NavigatorSettings {
     showDriverPay?: boolean;
     /** Whether the app offers "Optimise route". On unless the organisation turned it off. */
     allowDriverOptimise?: boolean;
+    /** Whether the driver may drag today's waypoints into a new order and pin one ("Do this one next"). */
+    allowDriverReorder?: boolean;
     /** Whether a new order the driver chooses for their route waits for dispatch to approve it. */
     routeChangesNeedApproval?: boolean;
 }
@@ -93,6 +95,8 @@ export function useNavigatorSettings(organizationId?: string): NavigatorSettings
                     showDriverPay: (body as Record<string, unknown>)?.show_driver_pay === true,
                     // Optimising unless the organisation said no: older servers had the optimise endpoint for everyone.
                     allowDriverOptimise: (body as Record<string, unknown>)?.allow_driver_optimise !== false,
+                    // Only when the server says so: an older one cannot pin, and checks no order the driver chose.
+                    allowDriverReorder: (body as Record<string, unknown>)?.allow_driver_reorder === true,
                     routeChangesNeedApproval: (body as Record<string, unknown>)?.driver_route_changes_need_approval === true,
                 };
                 cached = { key, settings: next, at: Date.now() };

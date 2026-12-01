@@ -28,6 +28,8 @@ const RULES: Rule[] = [
     { method: 'POST', test: /^orders\/[^/]+\/update-activity$/, labelKey: 'sync.work.advanceOrder', fallback: 'Order progress' },
     // A new order for the route's waypoints, saved on the phone with the route's revision.
     { method: 'POST', test: /^manifests\/[^/]+\/sequence$/, labelKey: 'routeOptimise.sync', fallback: 'New waypoint order' },
+    // "Do this one next" (or unpinning it), sent as POST so it is told apart from an arrival (PATCH).
+    { method: 'POST', test: /^manifest-stops\/[^/]+$/, labelKey: 'routeReorder.syncPin', fallback: 'Waypoint pinned' },
     { method: 'POST', test: /^orders\/[^/]+\/work-orders$/, labelKey: 'workOrderStep.sync', fallback: 'Work order' },
     // A failed delivery, and its parcel handed in at the depot.
     { method: 'POST', test: /^orders\/[^/]+\/fail$/, labelKey: 'failedDelivery.sync.fail', fallback: "Can't deliver" },

@@ -254,7 +254,7 @@ export function FilterChip({ label, on, onPress, testID }: { label: string; on: 
 
 /* -- Icons. ------------------------------------------------------------------ */
 
-export type GlyphName = 'chevron' | 'chevronLeft' | 'chevronDown' | 'search' | 'locate' | 'fit' | 'reorder' | 'navigate' | 'call' | 'message' | 'share' | 'send' | 'cash' | 'box' | 'list' | 'close' | 'bolt' | 'play' | 'check' | 'clock';
+export type GlyphName = 'chevron' | 'chevronLeft' | 'chevronDown' | 'search' | 'locate' | 'fit' | 'reorder' | 'navigate' | 'call' | 'message' | 'share' | 'send' | 'cash' | 'box' | 'list' | 'close' | 'bolt' | 'play' | 'check' | 'clock' | 'grip' | 'lock' | 'pin';
 
 /** Drawn filled, not stroked. */
 const FILLED: ReadonlySet<GlyphName> = new Set<GlyphName>(['navigate', 'bolt', 'play']);
@@ -275,6 +275,10 @@ const GLYPHS: Record<Exclude<GlyphName, 'search' | 'locate' | 'cash' | 'share' |
     box: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9',
     list: 'M5 6h9M5 12h14M5 18h7M18 6h.01M16 18h.01',
     close: 'M6 6l12 12M18 6L6 18',
+    // Route reordering: the grab handle (six dots), a lock, and a pin for "Do this one next".
+    grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
+    lock: 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z',
+    pin: 'M9 4h6l-1 5 3 3H7l3-3zM12 15v5',
 };
 
 /** Line icons from the mockups, stroked in a theme colour. */

@@ -13,7 +13,7 @@
  */
 import { Platform, Vibration } from 'react-native';
 
-export type HapticKind = 'success' | 'rejected';
+export type HapticKind = 'success' | 'rejected' | 'light';
 
 type Trigger = (type: string, options?: { enableVibrateFallback?: boolean; ignoreAndroidSystemSettings?: boolean }) => void;
 
@@ -31,18 +31,19 @@ function loadTrigger(): Trigger | null {
     return trigger;
 }
 
-/** `success`: one short tap. `rejected`: two. Never throws. */
+/** `success`: one short tap. `rejected`: two. `light`: the lightest tap (a row lifted or dropped). Never throws. */
 export function haptic(kind: HapticKind): void {
     try {
         const fire = loadTrigger();
         if (fire) {
             // The module's single tap, and its two-beat warning.
-            fire(kind === 'success' ? 'impactMedium' : 'notificationWarning', { enableVibrateFallback: false, ignoreAndroidSystemSettings: false });
+            fire(kind === 'success' ? 'impactMedium' : kind === 'light' ? 'impactLight' : 'notificationWarning', { enableVibrateFallback: false, ignoreAndroidSystemSettings: false });
             return;
         }
         // iOS has one length of vibration, a long one: better none than that for every label.
         if (Platform.OS !== 'android') return;
-        if (kind === 'success') Vibration.vibrate(40);
+        if (kind === 'light') Vibration.vibrate(15);
+        else if (kind === 'success') Vibration.vibrate(40);
         else Vibration.vibrate([0, 45, 90, 45]);
     } catch {
         // A phone that cannot vibrate still scans.

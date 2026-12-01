@@ -54,6 +54,7 @@ import {
 import { formatClock, formatDuration, formatMeters } from '../format';
 import { useScreenStyle } from '../ui/useScreenStyle';
 import { chevron } from '../i18n/direction';
+import { StopPinAction } from './jobs/RouteReorder';
 
 export interface StopDetailScreenProps {
     manifestId: string;
@@ -383,6 +384,8 @@ export function StopDetailScreen({ manifestId, stopId, onNavigate, onOpenOrder, 
                             <Button variant={point && onNavigate ? 'secondary' : 'primary'} onPress={arrive} loading={isSaving} testID="stop-arrive">
                                 {t('stopDetail.arrive')}
                             </Button>
+                            {/* "Do this one next" / "Unpin" / "Locked by dispatch" (route optimisation phase 2). */}
+                            <StopPinAction manifest={manifest} stop={stop} t={t} />
                             {cantDeliver ? (
                                 <Button variant="ghost" onPress={cantDeliver} testID="stop-cant-deliver">
                                     {t('failedDelivery.order.cantDeliver')}
