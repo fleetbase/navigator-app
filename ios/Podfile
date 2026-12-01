@@ -16,14 +16,11 @@ prepare_react_native_project!
 # Permissions handlers
 setup_permissions([
   'Camera',
-  'FaceID',
-  'LocationAccuracy',
   'LocationAlways',
   'LocationWhenInUse',
   'Microphone',
   'Notifications',
   'PhotoLibrary',
-  'PhotoLibraryAddOnly',
 ])
 
 linkage = ENV['USE_FRAMEWORKS']
@@ -35,8 +32,6 @@ end
 target 'NavigatorApp' do
   config = use_native_modules!
 
-  # React Native Maps Google provider
-  pod 'react-native-maps/Google', :path => '../node_modules/react-native-maps'
   pod 'GoogleUtilities', :modular_headers => true
   pod 'RecaptchaInterop', :modular_headers => true
 
@@ -54,5 +49,19 @@ target 'NavigatorApp' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    # Release builds read .env.prod (TestFlight / App Store); Debug keeps .env.
+    # This feeds react-native-config's own codegen phase (the JS `Config`
+    # values); the scheme pre-action does the same for tmp.xcconfig (the
+    # Info.plist values). ENVFILE set when running `pod install` picks another
+    # file, and a checkout without .env.prod falls back to .env
+    # (react-native-config's own fallback), so CI that writes .env still works.
+    installer.pods_project.targets.each do |target|
+      next unless target.name == 'react-native-config'
+      target.build_configurations.each do |build_config|
+        next unless build_config.name == 'Release'
+        build_config.build_settings['ENVFILE'] = ENV['ENVFILE'] || '.env.prod'
+      end
+    end
   end
 end

@@ -48,7 +48,7 @@
         "@react-native-camera-roll/camera-roll": "^7.10.0",
         "@react-native-community/blur": "^4.4.1",
         "@react-native-community/datetimepicker": "^8.2.0",
-        "@react-native-google-signin/google-signin": "latest",
+        "@react-native-google-signin/google-signin": "16.1.2",
         "@react-navigation/bottom-tabs": "^7.0.1",
         "@react-navigation/elements": "^2.0.0",
         "@react-navigation/native": "^7.0.0",

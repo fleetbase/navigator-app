@@ -1,6 +1,14 @@
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
+
+// Release builds (bundleRelease / assembleRelease, the fastlane lanes) read
+// .env.prod; debug builds read .env. ENVFILE in the environment still wins, and
+// a checkout without .env.prod (CI writes .env) falls back to .env.
+project.ext.envConfigFiles = [
+    release: file("$rootDir/../.env.prod").exists() ? ".env.prod" : ".env",
+    debug: ".env",
+]
 apply from: project(':react-native-config').projectDir.getPath() + "/dotenv.gradle"
 
 def resolveNodeExecutable() {
@@ -116,10 +124,15 @@ android {
     }
     signingConfigs {
         release {
-            def uploadStoreFile = project.env.get("ANDROID_NAVIGATOR_APP_UPLOAD_STORE_FILE")
-            def uploadStorePassword = project.env.get("ANDROID_NAVIGATOR_APP_UPLOAD_STORE_PASSWORD")
-            def uploadKeyAlias = project.env.get("ANDROID_NAVIGATOR_APP_UPLOAD_KEY_ALIAS")
-            def uploadKeyPassword = project.env.get("ANDROID_NAVIGATOR_APP_UPLOAD_KEY_PASSWORD")
+            // The env file first (as before), then the shell environment or a
+            // Gradle property (~/.gradle/gradle.properties), so a release env file
+            // need not carry signing secrets: everything in it is compiled into
+            // BuildConfig and the string resources.
+            def signingValue = { String key -> project.env.get(key) ?: System.getenv(key) ?: project.findProperty(key) }
+            def uploadStoreFile = signingValue("ANDROID_NAVIGATOR_APP_UPLOAD_STORE_FILE")
+            def uploadStorePassword = signingValue("ANDROID_NAVIGATOR_APP_UPLOAD_STORE_PASSWORD")
+            def uploadKeyAlias = signingValue("ANDROID_NAVIGATOR_APP_UPLOAD_KEY_ALIAS")
+            def uploadKeyPassword = signingValue("ANDROID_NAVIGATOR_APP_UPLOAD_KEY_PASSWORD")
             def hasReleaseSigning = [uploadStoreFile, uploadStorePassword, uploadKeyAlias, uploadKeyPassword].every { it }
             def isReleaseBuild = gradle.startParameter.taskNames.any { it.toLowerCase().contains("release") }
 

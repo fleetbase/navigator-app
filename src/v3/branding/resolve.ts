@@ -36,7 +36,7 @@ export type ResolvedBranding = {
     assets: { logo?: AssetReference | null };
     boot: { background: string };
     navigation: { tabs: string[]; defaultTab: string; tabOverrides: Partial<Record<string, { icon?: string; labelKey?: string }>> };
-    account: { hiddenLinks: string[] };
+    account: { hiddenLinks: string[]; privacyPolicyUrl: string; termsUrl: string | null };
     features: { earnings: boolean };
     statuses: Record<string, { tone: StatusTone; labelKey?: string }>;
     screens: BrandingScreens;
@@ -282,7 +282,7 @@ export function resolveBranding(sources: BrandingSource[], { fonts = [] as strin
         assets: merged.assets,
         boot: merged.boot,
         navigation: { tabs, defaultTab: merged.navigation.defaultTab, tabOverrides: merged.navigation.tabOverrides },
-        account: { hiddenLinks },
+        account: { hiddenLinks, privacyPolicyUrl: merged.account.privacyPolicyUrl, termsUrl: merged.account.termsUrl },
         features: merged.features,
         statuses: merged.statuses,
         screens: merged.screens,

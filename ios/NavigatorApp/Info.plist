@@ -45,27 +45,11 @@
 	<false/>
 	<key>GIDClientID</key>
 	<string>$(GOOGLE_IOS_CLIENT_ID)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
-		<string>qpaywallet</string>
-		<string>khanbank</string>
-		<string>statebankmongolia</string>
-		<string>xacbank</string>
-		<string>tdbbank</string>
-		<string>socialpay-payment</string>
-		<string>most</string>
-		<string>nibank</string>
-		<string>ckbank</string>
-		<string>capitronbank</string>
-		<string>bogdbank</string>
-		<string>transbank</string>
-		<string>mbank</string>
-		<string>ard</string>
-		<string>arig</string>
-		<string>Monpay</string>
-		<string>fbapi</string>
-		<string>fbauth2</string>
-		<string>fb-messenger-share-api</string>
+		<string>maps</string>
 		<string>comgooglemaps</string>
 		<string>citymapper</string>
 		<string>uber</string>
@@ -121,8 +105,8 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Navigator uses the camera to take proof-of-delivery photos and to scan package barcodes when you complete a stop.</string>
-	<key>NSLocalUsageDescription</key>
-	<string>This app requires access to send you notifications about order status updates and other important information.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Navigator connects to your organization's Fleetbase server, which may run on your local network.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Navigator uses your location even when the app is in the background to keep your navigation and task data up-to-date.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
@@ -133,8 +117,6 @@
 	<string>Navigator uses the microphone to record voice messages you send in chat.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Navigator uses motion data to enhance navigation and track physical activity for improved task management.</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Navigator saves proof-of-delivery photos to your photo library so you keep a copy of what you captured.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Navigator attaches photos from your library as proof of delivery or evidence on an issue you report.</string>
 	<key>NSUserAuthenticationUsageDescription</key>
@@ -159,8 +141,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>

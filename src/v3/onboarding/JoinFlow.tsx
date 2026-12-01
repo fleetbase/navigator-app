@@ -21,6 +21,7 @@ import { looksLikePhone, normalizePhone } from '../data';
 import { useDriverJoin, type JoinInfo } from '../data/useDriverJoin';
 import { formatJoinCode, normalizeJoinCode } from '../connection/instanceLink';
 import { AuthScaffold, BigButton, CARD_RADIUS, LinkButton, StepTitle } from './AuthScaffold';
+import { legalLinks, openLegalLink } from '../screens/me/LegalLinks';
 
 const CODE_LENGTH = 6;
 const RESEND_AFTER = 45;
@@ -157,6 +158,7 @@ export function JoinFlow({ initialCode, host, onBack, onScan, onSignIn, onCreate
 
     if (step === 'details' && info) {
         const ready = name.trim().length >= 2 && looksLikePhone(phone);
+        const { privacyPolicyUrl, termsUrl } = legalLinks();
         return (
             <AuthScaffold
                 onBack={() => {
@@ -166,11 +168,29 @@ export function JoinFlow({ initialCode, host, onBack, onScan, onSignIn, onCreate
                 headerRight={<StepMeter step={2} />}
                 testID="join-details"
                 footer={
-                    <BigButton disabled={!ready || !isOnline} loading={busy === 'code'} onPress={send} testID="join-send-code">
-                        <Body fontSize={18} fontWeight="800" tone="onPrimary">
-                            {t('otp.send')}
-                        </Body>
-                    </BigButton>
+                    <YStack gap={space[2]}>
+                        {/* What the driver agrees to, said before the step that sends their name and number. */}
+                        <YStack gap={2} testID="join-consent">
+                            <Caption tone="secondary" textAlign="center">
+                                {termsUrl ? t('join.consent') : t('join.consentNoTerms')}
+                            </Caption>
+                            <XStack justifyContent="center" gap={space[4]}>
+                                <LinkButton onPress={() => openLegalLink(privacyPolicyUrl)} testID="join-privacy">
+                                    {t('legal.privacyPolicy')}
+                                </LinkButton>
+                                {termsUrl ? (
+                                    <LinkButton onPress={() => openLegalLink(termsUrl)} testID="join-terms">
+                                        {t('legal.terms')}
+                                    </LinkButton>
+                                ) : null}
+                            </XStack>
+                        </YStack>
+                        <BigButton disabled={!ready || !isOnline} loading={busy === 'code'} onPress={send} testID="join-send-code">
+                            <Body fontSize={18} fontWeight="800" tone="onPrimary">
+                                {t('otp.send')}
+                            </Body>
+                        </BigButton>
+                    </YStack>
                 }
             >
                 <StepTitle title={t('join.detailsTitle')} body={t('join.detailsBody', { organization: info.organization.name })} />

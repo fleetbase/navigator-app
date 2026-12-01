@@ -16,7 +16,7 @@ import { defineBranding } from './src/v3/branding/define';
  *       appearance: { defaultScheme: 'dark', schemes: ['dark', 'light', 'sunlight', 'night'] },
  *       typography: { body: { faces: { '400': 'Inter-Regular', '600': 'Inter-SemiBold', '700': 'Inter-Bold' } } },
  *       navigation: { tabs: ['Today', 'Orders', 'Inbox', 'Account'], defaultTab: 'Orders' },
- *       account: { hiddenLinks: ['FuelLog'] },
+ *       account: { hiddenLinks: ['FuelLog'], privacyPolicyUrl: 'https://purbeck.example/privacy', termsUrl: 'https://purbeck.example/terms' },
  *       features: { earnings: true },
  *       statuses: { awaiting_customs: { tone: 'on_hold', labelKey: 'Brand.status.awaitingCustoms' } },
  *   });

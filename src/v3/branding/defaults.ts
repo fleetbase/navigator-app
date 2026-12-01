@@ -16,7 +16,8 @@ export const DEFAULT_BRANDING = {
     boot: { background: '#0B1017' },
     // Four tabs: Home, Jobs, Chat, Me. The route lives inside Jobs; a build may still give it a tab of its own.
     navigation: { tabs: CORE_TABS.filter((tab) => tab !== 'Route') as string[], defaultTab: 'Today', tabOverrides: {} },
-    account: { hiddenLinks: [] as string[] },
+    // Legal links shown in Settings, Help and on sign-up. A white-label build points them at its own.
+    account: { hiddenLinks: [] as string[], privacyPolicyUrl: 'https://fleetbase.io/privacy', termsUrl: 'https://fleetbase.io/terms' as string | null },
     features: { earnings: false },
     statuses: {},
     screens: {},

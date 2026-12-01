@@ -158,6 +158,10 @@ export const AccountSchema = z
     .object({
         /** Account menu entries to hide, by route name. Settings and Help cannot be hidden. */
         hiddenLinks: z.array(RouteName).max(20),
+        /** The privacy policy Settings, Help and sign-up link to. Defaults to Fleetbase's. */
+        privacyPolicyUrl: z.string().url().max(2048).startsWith('https://'),
+        /** The terms Settings, Help and sign-up link to. Defaults to Fleetbase's; null shows no terms link. */
+        termsUrl: z.string().url().max(2048).startsWith('https://').nullable(),
     })
     .partial()
     .strict();

@@ -61,6 +61,8 @@ export default defineBranding({
 | `navigation.defaultTab` | a tab name | `Today` |
 | `navigation.tabOverrides.<CoreTab>` | `{ icon?: <one of the five tab icons>, labelKey?: string }` | — |
 | `account.hiddenLinks` | Account menu route names, e.g. `FuelLog`, `Issues`, `Inspection`. Settings and Help can't be hidden | — |
+| `account.privacyPolicyUrl` | The privacy policy linked from Settings, Help and the sign-up step (`https://` only) | `https://fleetbase.io/privacy` |
+| `account.termsUrl` | The terms linked beside it; `null` shows no terms link | `https://fleetbase.io/terms` |
 | `features.earnings` | driver wallet earnings; off shows the honest "not enabled" state | `false` (or `FEATURE_EARNINGS`) |
 | `statuses.<status>` | `{ tone, labelKey? }` — a custom FleetOps order-config status (snake_case) shown as one of the design's 11 tones, so it keeps that tone's glyph and marker shape | — |
 | `screens.<screenId>.variant` | selects a compiled-in screen variant ([extensibility.md](extensibility.md)) | — |

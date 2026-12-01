@@ -2421,7 +2421,7 @@ __metadata:
     "@react-native-community/cli-platform-android": 20.2.0
     "@react-native-community/cli-platform-ios": 20.2.0
     "@react-native-community/datetimepicker": ^8.2.0
-    "@react-native-google-signin/google-signin": latest
+    "@react-native-google-signin/google-signin": 16.1.2
     "@react-native/babel-preset": 0.86.0
     "@react-native/eslint-config": 0.86.0
     "@react-native/jest-preset": 0.86.0
@@ -3916,7 +3916,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@react-native-google-signin/google-signin@latest":
+"@react-native-google-signin/google-signin@npm:16.1.2":
   version: 16.1.2
   resolution: "@react-native-google-signin/google-signin@npm:16.1.2"
   peerDependencies:

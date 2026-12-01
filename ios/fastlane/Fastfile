@@ -85,7 +85,26 @@ def install_signing_assets_with_match_s3(api_key:)
   )
 end
 
+# Build number: one past the newest build App Store Connect has for this app
+# (any version), so every upload is accepted without editing the project.
+# Needs the API key set up first (api_key_from_env), as every lane does.
+def set_build_number_from_testflight
+  latest = latest_testflight_build_number(
+    app_identifier: ENV["APP_IDENTIFIER"],
+    initial_build_number: 0
+  )
+  next_build = latest.to_i + 1
+  UI.message("Latest TestFlight build is #{latest}; building #{next_build}")
+  increment_build_number(build_number: next_build.to_s, xcodeproj: "NavigatorApp.xcodeproj")
+end
+
 def build_with_gym
+  # Release builds read the app's .env.prod (react-native-config); the scheme
+  # pre-action and the Podfile pick it for the Release configuration too.
+  ENV["ENVFILE"] ||= ".env.prod"
+
+  set_build_number_from_testflight
+
   # Determine workspace or project file
   workspace_path = "NavigatorApp.xcworkspace"
   project_path = "NavigatorApp.xcodeproj"

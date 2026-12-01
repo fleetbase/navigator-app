@@ -36,6 +36,8 @@ import { Button } from '../ui/Button';
 import { useQueue, useFleetbase } from '../api';
 import { useNotificationPreferences } from '../data';
 import { Card, CARD_PAD, Chevron, Icon, MenuRow, RadioMark, Rule, Screen, Section } from './me/parts';
+import { LegalLinks } from './me/LegalLinks';
+import { DeleteAccountSheet } from './me/DeleteAccountSheet';
 
 const appearance = getBuildBranding().branding.appearance;
 
@@ -151,9 +153,14 @@ export interface SettingsScreenProps {
     probe?: (url: string) => Promise<boolean>;
     /** The signed-in driver; with it the alert switches are shown. */
     driverId?: string;
+    /**
+     * Called once the server has deleted the driver's account; the host signs
+     * out. With it, Settings offers "Delete account" (App Store 5.1.1(v)).
+     */
+    onAccountDeleted?: () => void;
 }
 
-export function SettingsScreen({ trackingEnabled = true, onEnableTracking, onSendDiagnostics, onSignOut, appVersion, organizationName, probe, driverId }: SettingsScreenProps) {
+export function SettingsScreen({ trackingEnabled = true, onEnableTracking, onSendDiagnostics, onSignOut, appVersion, organizationName, probe, driverId, onAccountDeleted }: SettingsScreenProps) {
     const alerts = useNotificationPreferences(driverId);
     const settings = useSettings();
     const set = useSetSetting();
@@ -163,6 +170,7 @@ export function SettingsScreen({ trackingEnabled = true, onEnableTracking, onSen
     const [pickingLanguage, setPickingLanguage] = useState(false);
     const [installed, setInstalled] = useState<NavigationAppId[] | null>(null);
     const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+    const [deletingAccount, setDeletingAccount] = useState(false);
     const { queue } = useFleetbase();
     const { pendingCount, failedCount } = useQueue(queue);
     const waiting = pendingCount + failedCount;
@@ -406,6 +414,48 @@ export function SettingsScreen({ trackingEnabled = true, onEnableTracking, onSen
                     ) : null}
                 </Card>
             </Section>
+            ) : null}
+
+            <Section title={t('settings.legal')}>
+                <LegalLinks testID="settings-legal" />
+            </Section>
+
+            {/* Last, away from everything else, and red: it cannot be undone. */}
+            {onAccountDeleted && driverId ? (
+                <Card flush testID="settings-delete-account">
+                    <XStack
+                        alignItems="center"
+                        gap={space[3]}
+                        minHeight={60}
+                        paddingHorizontal={CARD_PAD}
+                        paddingVertical={space[2]}
+                        onPress={() => setDeletingAccount(true)}
+                        pressStyle={{ backgroundColor: '$surfaceRaised' }}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('account.deleteAccount')}
+                        testID="settings-delete-account-row"
+                    >
+                        <YStack flex={1} gap={1}>
+                            <Body fontSize={15} fontWeight="800" tone="danger">
+                                {t('account.deleteAccount')}
+                            </Body>
+                            <Secondary fontSize={13}>{t('account.deleteAccountHint')}</Secondary>
+                        </YStack>
+                        <Chevron />
+                    </XStack>
+                </Card>
+            ) : null}
+            {onAccountDeleted && driverId ? (
+                <DeleteAccountSheet
+                    visible={deletingAccount}
+                    onClose={() => setDeletingAccount(false)}
+                    onDeleted={() => {
+                        setDeletingAccount(false);
+                        onAccountDeleted();
+                    }}
+                    driverId={driverId}
+                    organizationName={organizationName}
+                />
             ) : null}
         </Screen>
     );

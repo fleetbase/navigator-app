@@ -35,6 +35,7 @@ import { useSync } from '../shell';
 import { useQueue, useFleetbase } from '../api';
 import { useCreateIssue } from '../data';
 import { describeDiagnostics, type Diagnostics } from '../data/diagnostics';
+import { LegalLinks } from './me/LegalLinks';
 
 /**
  * The one type and category in the console's taxonomy that mean "the app is
@@ -168,6 +169,10 @@ export function HelpScreen({
                 ) : sent ? (
                     <Banner tone="success" message={t('help.reportSent')} testID="help-sent" />
                 ) : null}
+            </Section>
+
+            <Section title={t('settings.legal')}>
+                <LegalLinks testID="help-legal" />
             </Section>
         </Screen>
     );

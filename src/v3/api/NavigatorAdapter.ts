@@ -97,6 +97,8 @@ const NEVER_QUEUE = [
     /files\/base64\b/,
     // Opening an order's chat with dispatch answers with the channel to show now; later it is no use.
     /orders\/[^/]+\/chat-channel\b/,
+    // Deleting the account happens now, with the driver watching, or not at all.
+    /(^|\/)drivers\/me$/,
 ];
 
 function isQueueable(path: string): boolean {
