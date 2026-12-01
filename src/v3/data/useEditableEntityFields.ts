@@ -34,12 +34,14 @@ export function useEditableEntityFields(orderId?: string) {
             const raw = await adapter.get(`orders/${orderId}/editable-entity-fields`);
             const data = ((raw as { data?: unknown })?.data ?? raw) as
                 | string[]
-                | { fields?: string[]; editable?: string[]; config_name?: string };
+                | { fields?: string[]; editable_entity_fields?: string[]; editable?: string[]; is_editable?: boolean; config_name?: string };
 
             if (Array.isArray(data)) {
                 setEditable(data.map(String));
             } else {
-                setEditable((data?.fields ?? data?.editable ?? []).map(String));
+                // `editable_entity_fields` is the console's own name for the list; `is_editable: false` locks the type.
+                const list = data?.is_editable === false ? [] : (data?.fields ?? data?.editable_entity_fields ?? data?.editable ?? []);
+                setEditable(list.map(String));
                 setConfigName(data?.config_name);
             }
         } catch {
