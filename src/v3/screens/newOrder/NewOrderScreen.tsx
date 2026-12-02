@@ -24,13 +24,14 @@ import { usePlaceSearch } from '../../data/useRouteStops';
 import { useDeviceLocation, useSync } from '../../shell';
 import { useSettings } from '../../settings';
 import { formatMoney } from '../../format';
-import { CustomerStep, ItemsStep, proofLine, TypeStep, WaypointsStep, WhenStep } from './Steps';
+import { CustomerStep, dropoffsOf, ItemsStep, proofLine, TypeStep, WaypointsStep, WhenStep } from './Steps';
 import { PlaceSheet } from './PlaceSheet';
 import { MapPicker } from './MapPicker';
+import { ItemDestinationSheet, WaypointCustomerSheet, customerLine } from './CustomerPicker';
 import { ItemScan } from './ItemScan';
 import { ResultView, type Result } from './ResultView';
 import { FootButton, NewOrderHeader, Note, PillButton, RoundBack, StateCard, StepBars } from './parts';
-import { draftStore, emptyDraft, hasContent, minorOf, missingFieldsOf, proofsOf, STEPS, draftText, type DraftPlace, type NewOrderDraft } from './model';
+import { draftStore, emptyDraft, hasContent, hasCustomer, minorOf, missingFieldsOf, newWaypointKey, proofsOf, STEPS, draftText, type DraftPlace, type NewOrderDraft, type WaypointRole } from './model';
 import { hereOf, useBestOrder, useCreateOrder, useDrafts, useOrderTypes, useRoutePreview } from './useNewOrder';
 import { useTopInset } from '../../navigation/useTopInset';
 
@@ -74,6 +75,10 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
     const [placeSheet, setPlaceSheet] = useState<{ index: number | 'new' } | null>(null);
     // Pick on the map: the place sheet closes first, then the map opens (one modal at a time on iOS).
     const [mapStage, setMapStage] = useState<'off' | 'closing' | 'open'>('off');
+    // A waypoint between the first and last collects or delivers; chosen in the place sheet.
+    const [sheetRole, setSheetRole] = useState<WaypointRole>('dropoff');
+    const [whereItem, setWhereItem] = useState<string | null>(null);
+    const [customerAt, setCustomerAt] = useState<number | null>(null);
     const [scanning, setScanning] = useState(false);
     const [dragging, setDragging] = useState(false);
 
@@ -94,6 +99,11 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
         if (!here?.name) return;
         setDraft((d) => (d.waypoints[0]?.source === 'here' && !d.waypoints[0]?.name ? { ...d, waypoints: [here, ...d.waypoints.slice(1)] } : d));
     }, [here]);
+    // Every placed waypoint has a key (items going to it name it); drafts from before keys get theirs.
+    useEffect(() => {
+        if (draft.waypoints.every((p) => !p || p.key)) return;
+        setDraft((d) => ({ ...d, waypoints: d.waypoints.map((p) => (p && !p.key ? { ...p, key: newWaypointKey() } : p)) }));
+    }, [draft.waypoints]);
     // A draft carried on with keeps its place in the drafts list as it changes.
     useEffect(() => {
         if (draftStore.get(draft.id)) draftStore.save(draft);
@@ -128,7 +138,7 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
             case 'items':
                 return draft.items.length > 0;
             case 'customer':
-                return Boolean(draft.customer.name.trim() || draft.customer.phone.trim()) && !overLimit;
+                return hasCustomer(draft.customer) && !overLimit;
             default:
                 return false;
         }
@@ -142,15 +152,28 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
             list.splice(to, 0, row);
             return { ...d, waypoints: list };
         });
+    const openPlace = (index: number | 'new') => {
+        const at = index === 'new' ? null : draft.waypoints[index];
+        setSheetRole(at?.role ?? 'dropoff');
+        setPlaceSheet({ index });
+    };
+    // Whether the sheet asks pickup or drop-off: a waypoint between the first and last, or a new one that will be.
+    const sheetAsksRole = placeSheet !== null && (placeSheet.index === 'new' ? Boolean(draft.waypoints[draft.waypoints.length - 1]) : placeSheet.index > 0 && placeSheet.index < draft.waypoints.length - 1);
     const pickPlace = (place: DraftPlace) => {
         if (!placeSheet) return;
         setDraft((d) => {
             const list = [...d.waypoints];
             if (placeSheet.index === 'new') {
-                // A new waypoint goes before the last drop-off when the last one is filled; else it fills the last.
-                if (list[list.length - 1]) list.push(place);
-                else list[list.length - 1] = place;
-            } else list[placeSheet.index] = place;
+                const added: DraftPlace = { ...place, key: newWaypointKey(), role: sheetAsksRole ? sheetRole : undefined };
+                // A new waypoint fills an empty last row; else a drop-off becomes the last and a pickup goes before it.
+                if (!list[list.length - 1]) list[list.length - 1] = { ...added, role: undefined };
+                else if (sheetRole === 'pickup') list.splice(list.length - 1, 0, added);
+                else list.push(added);
+            } else {
+                // A new place for a waypoint keeps what it is: its key (items name it), its role and its customer.
+                const was = list[placeSheet.index];
+                list[placeSheet.index] = { ...place, key: was?.key ?? newWaypointKey(), role: sheetAsksRole ? sheetRole : was?.role, customer: was?.customer ?? null };
+            }
             return { ...d, waypoints: list };
         });
         setPlaceSheet(null);
@@ -163,7 +186,8 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
                 list[index] = null;
                 return { ...d, waypoints: list };
             }
-            return { ...d, waypoints: d.waypoints.filter((_, i) => i !== index) };
+            const gone = d.waypoints[index]?.key;
+            return { ...d, waypoints: d.waypoints.filter((_, i) => i !== index), items: gone ? d.items.map((i) => (i.to === gone ? { ...i, to: null } : i)) : d.items };
         });
         setPlaceSheet(null);
     };
@@ -304,16 +328,16 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
             canBestOrder={isOnline && points.length >= 3}
             isSolving={isSolving}
             onMove={move}
-            onOpen={(index) => setPlaceSheet({ index })}
-            onAdd={() => setPlaceSheet({ index: 'new' })}
+            onOpen={openPlace}
+            onAdd={() => openPlace('new')}
             onBestOrder={() => void bestOrder()}
             onDragging={setDragging}
             t={t}
         />
     ) : STEPS[step] === 'items' ? (
-        <ItemsStep draft={draft} onScan={() => setScanning(true)} onAdd={(name) => addItem(name)} onQuantity={setQuantity} t={t} />
+        <ItemsStep draft={draft} onScan={() => setScanning(true)} onAdd={(name) => addItem(name)} onQuantity={setQuantity} onWhere={setWhereItem} t={t} />
     ) : STEPS[step] === 'customer' ? (
-        <CustomerStep draft={draft} onChange={update} trackingText={options?.sendTrackingLink !== false} allowCod={options?.allowCod === true} codLimit={options?.codLimit ?? null} currency={currency} serverCashLimit={serverCashLimit} t={t} />
+        <CustomerStep draft={draft} onChange={update} isOnline={isOnline} onWaypointCustomer={setCustomerAt} trackingText={options?.sendTrackingLink !== false} allowCod={options?.allowCod === true} codLimit={options?.codLimit ?? null} currency={currency} serverCashLimit={serverCashLimit} t={t} />
     ) : (
         <WhenStep
             draft={draft}
@@ -323,7 +347,7 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
                 { key: 'type', label: t('newOrder.steps.type'), value: type?.name ?? '—' },
                 { key: 'waypoints', label: t('newOrder.steps.waypoints'), value: hasDropoff ? t('newOrder.when.waypointCount', { count: points.length }) : t('newOrder.when.required'), tone: hasDropoff ? undefined : 'danger' },
                 { key: 'items', label: t('newOrder.steps.items'), value: draft.items.length ? t('newOrder.when.itemCount', { count: draft.items.reduce((n, i) => n + i.quantity, 0) }) : t('newOrder.when.none'), muted: !draft.items.length },
-                { key: 'customer', label: t('newOrder.steps.customer'), value: draft.customer.name.trim() || draft.customer.phone.trim() || t('newOrder.when.none'), muted: !(draft.customer.name.trim() || draft.customer.phone.trim()) },
+                { key: 'customer', label: t('newOrder.steps.customer'), value: customerLine(draft.customer) || t('newOrder.when.none'), muted: !hasCustomer(draft.customer) },
                 ...(draft.cod && cash ? [{ key: 'cash', label: t('newOrder.when.cash'), value: formatMoney(cash, currency), tone: overLimit ? ('danger' as const) : undefined }] : []),
             ]}
             t={t}
@@ -378,6 +402,13 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
                 onPick={pickPlace}
                 onRemove={placeSheet && placeSheet.index !== 'new' && (draft.waypoints[placeSheet.index] || draft.waypoints.length > 2) ? () => removePlace(placeSheet.index as number) : undefined}
                 onPickOnMap={() => setMapStage('closing')}
+                role={sheetAsksRole ? sheetRole : undefined}
+                onRole={(role) => {
+                    setSheetRole(role);
+                    // A waypoint already placed changes at once; a new one takes it when its place is picked.
+                    const index = placeSheet?.index;
+                    if (typeof index === 'number' && draft.waypoints[index]) setDraft((d) => ({ ...d, waypoints: d.waypoints.map((p, i) => (i === index && p ? { ...p, role } : p)) }));
+                }}
                 onClose={() => setPlaceSheet(null)}
                 onClosed={() => setMapStage((m) => (m === 'closing' ? 'open' : m))}
                 t={t}
@@ -391,6 +422,32 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
                 units={units}
                 onPick={pickPlace}
                 onBack={() => setMapStage('off')}
+                t={t}
+            />
+            <ItemDestinationSheet
+                visible={whereItem !== null}
+                itemName={draft.items.find((i) => i.key === whereItem)?.name ?? ''}
+                stops={dropoffsOf(draft)}
+                value={draft.items.find((i) => i.key === whereItem)?.to}
+                onPick={(to) => {
+                    setDraft((d) => ({ ...d, items: d.items.map((i) => (i.key === whereItem ? { ...i, to } : i)) }));
+                    setWhereItem(null);
+                }}
+                onClose={() => setWhereItem(null)}
+                t={t}
+            />
+            <WaypointCustomerSheet
+                visible={customerAt !== null}
+                place={customerAt !== null ? draft.waypoints[customerAt] : null}
+                orderCustomer={draft.customer}
+                value={customerAt !== null ? draft.waypoints[customerAt]?.customer : null}
+                isOnline={isOnline}
+                onSave={(customer) => {
+                    const index = customerAt;
+                    setDraft((d) => ({ ...d, waypoints: d.waypoints.map((p, i) => (i === index && p ? { ...p, customer } : p)) }));
+                    setCustomerAt(null);
+                }}
+                onClose={() => setCustomerAt(null)}
                 t={t}
             />
         </YStack>

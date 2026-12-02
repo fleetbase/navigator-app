@@ -25,6 +25,39 @@ export interface DraftPlace {
     latitude: number;
     longitude: number;
     source?: 'saved' | 'geocoded' | 'here';
+    /** Which waypoint this is, kept when it is moved or its place changed (an item names it). */
+    key?: string;
+    /** Collect or deliver here. The first is the pickup and the last the drop-off; those between are chosen. */
+    role?: WaypointRole;
+    /** Someone other than the order's customer at this waypoint. */
+    customer?: DraftCustomer | null;
+}
+
+export type WaypointRole = 'pickup' | 'dropoff';
+
+/** One of the organisation's customers (`id`), or a new one by name and number. */
+export interface DraftCustomer {
+    id?: string | null;
+    name: string;
+    phone: string;
+    email: string;
+}
+
+export function hasCustomer(c?: DraftCustomer | null): boolean {
+    return Boolean(c && (c.id || c.name.trim() || c.phone.trim() || c.email.trim()));
+}
+
+/** A waypoint's role: the first collects, the last delivers, those between as chosen (deliver by default). */
+export function roleOf(waypoints: (DraftPlace | null)[], index: number): WaypointRole {
+    if (index === 0) return 'pickup';
+    if (index === waypoints.length - 1) return 'dropoff';
+    return waypoints[index]?.role ?? 'dropoff';
+}
+
+let waypointCounter = 0;
+export function newWaypointKey(): string {
+    waypointCounter += 1;
+    return `w${Date.now().toString(36)}${waypointCounter.toString(36)}`;
 }
 
 export interface DraftItem {
@@ -33,6 +66,8 @@ export interface DraftItem {
     /** A scanned barcode: kept as the item's SKU and barcode, in full. */
     code?: string;
     quantity: number;
+    /** The waypoint (its key) it is delivered to; none means the order's drop-off. */
+    to?: string | null;
 }
 
 export interface NewOrderDraft {
@@ -44,7 +79,7 @@ export interface NewOrderDraft {
     /** The pickup first, the order's drop-off last, anything between numbered. */
     waypoints: (DraftPlace | null)[];
     items: DraftItem[];
-    customer: { name: string; phone: string; email: string };
+    customer: DraftCustomer;
     textTracking: boolean;
     cod: boolean;
     /** What the driver typed, in the currency's major unit ("36.50"). */
@@ -124,7 +159,7 @@ export function emptyDraft(options: { typeId?: string; pickup?: DraftPlace | nul
 
 /** Whether the driver has put anything in it beyond what the form starts with. */
 export function hasContent(draft: NewOrderDraft): boolean {
-    return Boolean(draft.waypoints.slice(1).some(Boolean) || draft.items.length || draft.customer.name.trim() || draft.customer.phone.trim() || Object.values(draft.fields).some((v) => v.trim()));
+    return Boolean(draft.waypoints.slice(1).some(Boolean) || draft.items.length || hasCustomer(draft.customer) || Object.values(draft.fields).some((v) => v.trim()));
 }
 
 /* -- Order types -------------------------------------------------------------------------- */
@@ -231,6 +266,17 @@ function placeBody(place: DraftPlace): Record<string, unknown> | string {
     return body;
 }
 
+/** One of the organisation's customers by id, or a new one by what was typed. */
+function customerBody(c?: DraftCustomer | null): string | Record<string, string> | null {
+    if (!c) return null;
+    if (c.id) return c.id;
+    const name = c.name.trim();
+    const phone = c.phone.trim();
+    const email = c.email.trim();
+    if (!name && !phone && !email) return null;
+    return { ...(name ? { name } : {}), ...(phone ? { phone } : {}), ...(email ? { email } : {}) };
+}
+
 /**
  * POST /v1/orders as a driver (FleetOps DriverOrders): the driver and their vehicle are
  * the server's to set; the body says what, where, for whom and when.
@@ -240,11 +286,18 @@ export function bodyOf(draft: NewOrderDraft, options: { currency?: string; confi
     const body: Record<string, unknown> = {};
 
     // The pickup is the first row; with no pickup chosen, the server starts it where the organisation says.
+    // Several waypoints, or one with its own customer, go as `waypoints`, each with its role and customer.
     const pickup = draft.waypoints[0];
-    if (points.length > 2 || (!pickup && points.length === 2)) {
-        body.waypoints = points.map((p, i) => {
+    const filled = draft.waypoints.map((p, i) => ({ p, role: roleOf(draft.waypoints, i) })).filter((x): x is { p: DraftPlace; role: WaypointRole } => Boolean(x.p));
+    const asWaypoints = points.length > 2 || (!pickup && points.length === 2) || (points.length === 2 && points.some((p) => hasCustomer(p.customer)));
+    if (asWaypoints) {
+        body.waypoints = filled.map(({ p, role }) => {
             const place = placeBody(p);
-            return typeof place === 'string' ? { place: { id: place }, type: i === 0 && pickup ? 'pickup' : 'dropoff' } : { ...place, type: i === 0 && pickup ? 'pickup' : 'dropoff' };
+            const row: Record<string, unknown> = typeof place === 'string' ? { place: { id: place } } : { ...place };
+            row.type = role;
+            const who = customerBody(p.customer);
+            if (who) row.customer = who;
+            return row;
         });
     } else {
         if (pickup) body.pickup = placeBody(pickup);
@@ -257,17 +310,20 @@ export function bodyOf(draft: NewOrderDraft, options: { currency?: string; confi
     if (Object.keys(fields).length) body.custom_fields = fields;
 
     if (draft.items.length) {
-        body.entities = draft.items.map((item) => ({
-            name: item.name || item.code,
-            ...(item.code ? { sku: item.code, barcode: item.code } : {}),
-            meta: { quantity: item.quantity },
-        }));
+        body.entities = draft.items.map((item) => {
+            // An item for a waypoint other than the order's drop-off names it by its place in the list sent.
+            const at = asWaypoints && item.to ? filled.findIndex(({ p }) => p.key === item.to) : -1;
+            return {
+                name: item.name || item.code,
+                ...(item.code ? { sku: item.code, barcode: item.code } : {}),
+                ...(at >= 0 ? { destination: at } : {}),
+                meta: { quantity: item.quantity },
+            };
+        });
     }
 
-    const name = draft.customer.name.trim();
-    const phone = draft.customer.phone.trim();
-    const email = draft.customer.email.trim();
-    if (name || phone || email) body.customer = { ...(name ? { name } : {}), ...(phone ? { phone } : {}), ...(email ? { email } : {}) };
+    const customer = customerBody(draft.customer);
+    if (customer) body.customer = customer;
     body.notify_customer = Boolean(options.textTrackingAllowed && draft.textTracking);
 
     const cash = draft.cod ? minorOf(draft.codAmount, options.currency) : null;
@@ -298,12 +354,17 @@ export function bodyOf(draft: NewOrderDraft, options: { currency?: string; confi
 export function draftText(draft: NewOrderDraft, typeName?: string): string {
     const lines: string[] = [];
     if (typeName) lines.push(`New order: ${typeName}`);
+    const nameOf = (p: DraftPlace) => [p.name, p.address].filter(Boolean).join(', ') || `${p.latitude.toFixed(5)}, ${p.longitude.toFixed(5)}`;
     draft.waypoints.forEach((p, i) => {
         if (!p) return;
-        const role = i === 0 ? 'Pickup' : i === draft.waypoints.length - 1 ? 'Drop-off' : `Drop-off ${i}`;
-        lines.push(`${role}: ${[p.name, p.address].filter(Boolean).join(', ') || `${p.latitude.toFixed(5)}, ${p.longitude.toFixed(5)}`}`);
+        const role = roleOf(draft.waypoints, i) === 'pickup' ? 'Pickup' : 'Drop-off';
+        const who = p.customer && hasCustomer(p.customer) ? ` (${[p.customer.name, p.customer.phone].filter(Boolean).join(', ')})` : '';
+        lines.push(`${role} ${i + 1}: ${nameOf(p)}${who}`);
     });
-    for (const item of draft.items) lines.push(`Item: ${item.name || item.code} x ${item.quantity}`);
+    for (const item of draft.items) {
+        const to = item.to ? draft.waypoints.find((p) => p?.key === item.to) : null;
+        lines.push(`Item: ${item.name || item.code} x ${item.quantity}${to ? ` to ${nameOf(to)}` : ''}`);
+    }
     const c = draft.customer;
     if (c.name || c.phone) lines.push(`Customer: ${[c.name, c.phone, c.email].filter(Boolean).join(', ')}`);
     if (draft.cod && draft.codAmount) lines.push(`Cash on delivery: ${draft.codAmount}`);

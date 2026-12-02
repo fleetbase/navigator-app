@@ -12,7 +12,7 @@ import { Spinner, XStack, YStack, useTheme } from 'tamagui';
 import { Body } from '../../ui/Text';
 import { ROUTE_COLOR_PALETTE, WAYPOINT_COLORS } from '../../ui/routeColors';
 
-export type NewOrderIconName = 'back' | 'close' | 'plus' | 'route' | 'tick' | 'noSignal' | 'cash' | 'copy' | 'alert' | 'scan' | 'minus' | 'calendar';
+export type NewOrderIconName = 'back' | 'close' | 'plus' | 'route' | 'tick' | 'noSignal' | 'cash' | 'copy' | 'alert' | 'scan' | 'minus' | 'calendar' | 'person' | 'pin';
 
 const PATHS: Record<NewOrderIconName, ReactNode> = {
     back: <Path d="M15 5l-7 7 7 7" />,
@@ -51,6 +51,18 @@ const PATHS: Record<NewOrderIconName, ReactNode> = {
         <>
             <Rect x={4} y={5} width={16} height={15} rx={2} />
             <Path d="M4 10h16M9 3v4M15 3v4" />
+        </>
+    ),
+    person: (
+        <>
+            <Circle cx={12} cy={8} r={3.6} />
+            <Path d="M5 20a7 7 0 0 1 14 0" />
+        </>
+    ),
+    pin: (
+        <>
+            <Path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z" />
+            <Circle cx={12} cy={10} r={2.3} />
         </>
     ),
 };

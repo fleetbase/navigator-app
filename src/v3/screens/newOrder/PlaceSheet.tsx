@@ -14,9 +14,9 @@ import { formatLatLng } from '../../data';
 import { usePlaceSearch } from '../../data/useRouteStops';
 import { formatMeters } from '../../format';
 import { FuelSheet } from '../fuel/parts';
-import { FootButton } from './parts';
+import { FootButton, Segments } from './parts';
 import { Glyph } from '../jobs/parts';
-import type { DraftPlace } from './model';
+import type { DraftPlace, WaypointRole } from './model';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -30,6 +30,8 @@ export function PlaceSheet({
     onPick,
     onRemove,
     onPickOnMap,
+    role,
+    onRole,
     onClose,
     onClosed,
     t,
@@ -44,6 +46,9 @@ export function PlaceSheet({
     onRemove?: () => void;
     /** Opens the map with a pin to choose the place on. */
     onPickOnMap?: () => void;
+    /** A waypoint between the first and last: whether it collects or delivers. */
+    role?: WaypointRole;
+    onRole?: (role: WaypointRole) => void;
     onClose: () => void;
     onClosed?: () => void;
     t: T;
@@ -57,6 +62,18 @@ export function PlaceSheet({
     return (
         <FuelSheet visible={visible} onClose={onClose} onClosed={onClosed} title={title} t={t} testID="new-order-place-sheet">
                 <YStack gap={12}>
+                    {role && onRole ? (
+                        <Segments
+                            label={t('newOrder.place.roleLabel')}
+                            value={role}
+                            onChange={onRole}
+                            options={[
+                                { value: 'pickup', label: t('newOrder.place.rolePickup') },
+                                { value: 'dropoff', label: t('newOrder.place.roleDropoff') },
+                            ]}
+                            testID="new-order-place-role"
+                        />
+                    ) : null}
                     <Field value={query} onChangeText={setQuery} placeholder={t('newOrder.place.search')} autoCapitalize="words" testID="new-order-place-search" />
                     <ScrollView style={{ maxHeight: 300 }} keyboardShouldPersistTaps="handled">
                         <YStack borderRadius={16} borderWidth={1} borderColor="$border" overflow="hidden">

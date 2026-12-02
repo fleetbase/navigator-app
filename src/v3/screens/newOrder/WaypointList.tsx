@@ -9,7 +9,7 @@ import { Animated, PanResponder, type LayoutChangeEvent } from 'react-native';
 import { XStack, YStack, useTheme } from 'tamagui';
 import { Body } from '../../ui/Text';
 import { Grip, Marker, type MarkerKind } from './parts';
-import type { DraftPlace } from './model';
+import { hasCustomer, roleOf, type DraftPlace } from './model';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -34,6 +34,7 @@ export function WaypointList({ waypoints, onMove, onOpen, onDragging, t }: { way
                     index={index}
                     place={place}
                     kind={index === 0 ? 'pickup' : index === last ? 'dropoff' : 'between'}
+                    collects={roleOf(waypoints, index) === 'pickup'}
                     isLast={index === last}
                     count={waypoints.length}
                     pitch={pitch}
@@ -64,6 +65,7 @@ function Row({
     index,
     place,
     kind,
+    collects,
     isLast,
     count,
     pitch,
@@ -79,6 +81,8 @@ function Row({
     index: number;
     place: DraftPlace | null;
     kind: MarkerKind;
+    /** A waypoint between the first and last that collects rather than delivers. */
+    collects: boolean;
     isLast: boolean;
     count: number;
     pitch: number;
@@ -109,10 +113,10 @@ function Row({
         [dy]
     );
 
-    const role = kind === 'pickup' ? t('newOrder.waypoints.pickup') : isLast ? (count > 2 ? t('newOrder.waypoints.dropoffLast') : t('newOrder.waypoints.dropoff')) : t('newOrder.waypoints.dropoff');
-    const roleColor = kind === 'pickup' ? '$successText' : kind === 'dropoff' ? '$dangerText' : '$textSecondary';
+    const role = kind === 'pickup' || collects ? t('newOrder.waypoints.pickup') : isLast ? (count > 2 ? t('newOrder.waypoints.dropoffLast') : t('newOrder.waypoints.dropoff')) : t('newOrder.waypoints.dropoff');
+    const roleColor = kind === 'pickup' || collects ? '$successText' : kind === 'dropoff' ? '$dangerText' : '$textSecondary';
     const title = place ? (place.name ?? place.address ?? `${place.latitude.toFixed(5)}, ${place.longitude.toFixed(5)}`) : kind === 'pickup' ? t('newOrder.waypoints.choosePickup') : t('newOrder.waypoints.chooseDropoff');
-    const line = place ? [place.name ? place.address : null, place.source === 'here' ? t('newOrder.place.youAreHere') : null].filter(Boolean).join(' · ') : t('newOrder.waypoints.tapToChoose');
+    const line = place ? [place.name ? place.address : null, place.source === 'here' ? t('newOrder.place.youAreHere') : null, place.customer && hasCustomer(place.customer) ? place.customer.name || place.customer.phone : null].filter(Boolean).join(' · ') : t('newOrder.waypoints.tapToChoose');
     const name = place?.name ?? place?.address ?? role;
 
     return (

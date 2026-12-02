@@ -70,20 +70,28 @@
             "none": "Nothing found. Try the street and number.",
             "remove": "Remove this waypoint",
             "onMap": "Pick on the map",
-            "onMapLine": "Move the map until the pin is on the place"
+            "onMapLine": "Move the map until the pin is on the place",
+            "roleLabel": "What happens here",
+            "rolePickup": "Collect (pickup)",
+            "roleDropoff": "Deliver (drop-off)"
         },
         "items": {
             "question": "What's in it?",
-            "none": "Optional. Scan a label or type what it is.",
+            "none": "Optional. Scan a label or add what it is by name.",
             "namePlaceholder": "What is it? (Hamper, large)",
             "add": "Add",
             "scan": "Scan",
-            "type": "Type",
+            "type": "Add by name",
             "less": "One fewer %{name}",
             "more": "One more %{name}",
             "scanTitle": "Scan items",
             "scanHint": "Point at the barcode. Each scan adds an item.",
-            "scanDone": "Done scanning"
+            "scanDone": "Done scanning",
+            "goesTo": "To %{number} · %{place}",
+            "changeWhere": "%{name} goes %{where}. Change where it goes",
+            "whereTitle": "Where does %{name} go?",
+            "lastDropoff": "Drop-off %{number} · the order's last",
+            "dropoffNumber": "Drop-off %{number}"
         },
         "customer": {
             "question": "Who is it for?",
@@ -93,7 +101,18 @@
             "codLabel": "Cash on delivery",
             "collect": "Collect at the drop-off",
             "amount": "Amount (%{currency})",
-            "upTo": "Up to %{limit} per order."
+            "upTo": "Up to %{limit} per order.",
+            "matches": "Already a customer",
+            "recent": "Your recent customers",
+            "pick": "Pick",
+            "known": "A customer of yours",
+            "change": "Change",
+            "atWaypoints": "Someone else at a waypoint?",
+            "sameAsOrder": "The order's customer",
+            "orderNone": "No customer chosen for the order",
+            "someoneElse": "Someone else",
+            "atTitle": "Who is at %{place}?",
+            "done": "Done"
         },
         "when": {
             "question": "When is it?",
