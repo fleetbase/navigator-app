@@ -602,6 +602,15 @@ export function OrderDetailScreen({
 
     const heading = currentDestination(payload);
     const points = orderPoints(order);
+    // An item bound for one of several places says which one ("To 3 · Durlston Court").
+    const goesToOf = (entity: Record<string, unknown>): string | undefined => {
+        const dest = typeof entity.destination === 'string' ? entity.destination : null;
+        if (!dest || points.length < 3) return undefined;
+        const at = points.findIndex((p) => p.id === dest);
+        if (at < 0) return undefined;
+        const p = points[at];
+        return t('orderDetail.items.goesTo', { number: at + 1, place: p.name ?? p.address ?? '' });
+    };
     const started = isOrderStarted(order);
     /*
      * Counting waypoints alone was wrong, and the device said so: a plain
@@ -1244,6 +1253,7 @@ export function OrderDetailScreen({
                                                         entities={entities}
                                                         t={t}
                                                         testID={`entity-${rowId ?? i}`}
+                                                        goesTo={goesToOf(e)}
                                                         // Opens the item pager over the order, at this item.
                                                         onPress={rowId ? () => setItemIndex(i) : undefined}
                                                     />

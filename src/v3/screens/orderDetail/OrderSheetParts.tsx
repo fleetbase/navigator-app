@@ -446,9 +446,13 @@ export function TripSection({
             ? t('jobs.role.pickup')
             : p.role === 'dropoff'
               ? t('jobs.role.dropoff')
-              : p.waypointNumber && p.waypointTotal && p.waypointTotal > 1
-                ? t('jobs.role.waypointOf', { number: p.waypointNumber, total: p.waypointTotal })
-                : t('jobs.role.waypoint');
+              : [
+                    p.waypointNumber && p.waypointTotal && p.waypointTotal > 1 ? t('jobs.role.waypointOf', { number: p.waypointNumber, total: p.waypointTotal }) : t('jobs.role.waypoint'),
+                    // What happens there: collect or deliver.
+                    p.waypointType ? t(`jobs.role.${p.waypointType}`) : null,
+                ]
+                    .filter(Boolean)
+                    .join(' · ');
     return (
         <Section
             label={t('orderDetail.trip.heading', { count: points.length })}
@@ -511,6 +515,11 @@ export function TripSection({
                                 {lines.address ? (
                                     <Secondary fontSize={13} lineHeight={17}>
                                         {lines.address}
+                                    </Secondary>
+                                ) : null}
+                                {point.customerName ? (
+                                    <Secondary fontSize={13} lineHeight={17} fontWeight="700" testID={`order-waypoint-${index}-customer`}>
+                                        {t('orderDetail.trip.customer', { name: point.customerName })}
                                     </Secondary>
                                 ) : null}
                                 {isFocus && window ? (

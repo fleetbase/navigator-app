@@ -60,6 +60,9 @@ interface RawPlace {
     /** What dispatch or the customer said about this place. */
     instructions?: string | null;
     meta?: { instructions?: unknown } | null;
+    /** A waypoint's job (pickup or dropoff) and its own customer, as the server sends them. */
+    type?: unknown;
+    customer?: unknown;
 }
 
 export interface OrderPoint {
@@ -83,6 +86,10 @@ export interface OrderPoint {
     note?: string;
     /** Items handled here: everything at a pickup, otherwise the entities bound for this place. */
     itemCount?: number;
+    /** A waypoint's own job: collect or deliver (the waypoint's `type`). */
+    waypointType?: 'pickup' | 'dropoff';
+    /** Who is at this waypoint, when it has its own customer. */
+    customerName?: string;
 }
 
 function text(value: unknown): string | undefined {
@@ -166,6 +173,8 @@ export function orderPoints(order?: Partial<OrderRecord> | null): OrderPoint[] {
             windowEnd: text(place.time_window_end),
             note: text(place.meta?.instructions) ?? text(place.instructions),
             itemCount: itemsAt(place, role),
+            ...(role === 'waypoint' && (place.type === 'pickup' || place.type === 'dropoff') ? { waypointType: place.type } : {}),
+            customerName: text((place.customer as { name?: unknown } | null | undefined)?.name),
         };
     });
 }

@@ -115,7 +115,10 @@ export function ItemRow({
     testID,
     scan,
     showPhoto,
+    goesTo,
 }: {
+    /** The waypoint the item is delivered to, when the order has more than one place it could go. */
+    goesTo?: string;
     entity: Record<string, unknown>;
     entities: unknown[];
     t: T;
@@ -174,6 +177,11 @@ export function ItemRow({
                     <Body fontFamily="$mono" fontSize={13} lineHeight={17} fontWeight="500" tone="secondary" selectable>
                         {code}
                     </Body>
+                ) : null}
+                {goesTo ? (
+                    <Micro tone="brand" testID={testID ? `${testID}-goes-to` : undefined}>
+                        {goesTo}
+                    </Micro>
                 ) : null}
                 {scan ? (
                     <Micro tone={scan.queued ? 'warning' : 'success'} testID={testID ? `${testID}-scanned` : undefined}>

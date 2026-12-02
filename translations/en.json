@@ -1659,7 +1659,8 @@
             "note": "Note: %{note}",
             "hint": "Tap for details",
             "scannedAt": "Scanned %{time}",
-            "scanQueued": "Scanned · waiting for signal"
+            "scanQueued": "Scanned · waiting for signal",
+            "goesTo": "To %{number} · %{place}"
         },
         "booking": {
             "jobLabel": "JOB",
@@ -1873,7 +1874,8 @@
             },
             "change": "Change destination",
             "window": "Window %{window}",
-            "then": "then %{leg}"
+            "then": "then %{leg}",
+            "customer": "For %{name}"
         },
         "itemsHeading": "Items",
         "proof": {
