@@ -35,7 +35,7 @@ function useReachDispatch(navigation: Nav) {
     const phone = (organization as { phone?: string | null } | null | undefined)?.phone ?? undefined;
     return {
         canCall: !!phone,
-        reach: () => (phone ? void Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => undefined) : navigation.navigate('Inbox', { screen: 'NewConversation' })),
+        reach: () => (phone ? void Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => undefined) : navigation.navigate('Inbox', { screen: 'NewConversation', initial: false })),
     };
 }
 

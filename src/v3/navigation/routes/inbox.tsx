@@ -41,9 +41,12 @@ export function NewConversation({ navigation }: { navigation: Nav }) {
         <NewConversationScreen
             userId={userId}
             onCancel={navigation.goBack}
-            // Replace, so Back from the new conversation returns to the inbox
-            // rather than to the picker that created it.
-            onCreated={(channel) => navigation.navigate('Conversation', { channel })}
+            // In place of the sheet, so Back from the chat returns to the chat list.
+            onCreated={(channel) => {
+                const nav = navigation as Nav & { replace?: (name: string, params?: object) => void };
+                if (nav.replace) nav.replace('Conversation', { channel });
+                else navigation.navigate('Conversation', { channel });
+            }}
         />
     );
 }

@@ -64,7 +64,7 @@ export function FuelReport({ route, navigation }: { route: { params?: { report?:
             previous={route.params?.previous}
             onEdit={(current) => navigation.navigate('FuelReportCreate', { editing: current })}
             onRemoved={() => navigation.goBack()}
-            onMessageDispatch={() => navigation.navigate('Inbox', { screen: 'NewConversation' })}
+            onMessageDispatch={() => navigation.navigate('Inbox', { screen: 'NewConversation', initial: false })}
         />
     );
 }

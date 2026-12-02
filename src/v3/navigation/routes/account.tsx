@@ -137,7 +137,7 @@ export function Help({ navigation }: { navigation: Nav }) {
             // Dispatch is reached through the Inbox — there is no separate
             // support channel in FleetOps, and inventing one would put driver
             // questions somewhere nobody reads.
-            onMessageDispatch={() => navigation.navigate('Inbox', { screen: 'NewConversation' })}
+            onMessageDispatch={() => navigation.navigate('Inbox', { screen: 'NewConversation', initial: false })}
         />
     );
 }

@@ -186,7 +186,7 @@ export function InspectionResult({
             orderContext={order}
             // From an order the vehicle screens are under Account, not in this stack.
             onChooseVehicle={() => (order ? navigation.navigate('Account', { screen: 'ChangeVehicle', params: {}, initial: false }) : navigation.navigate('ChangeVehicle', {}))}
-            onMessageDispatch={() => navigation.navigate('Inbox', { screen: 'NewConversation' })}
+            onMessageDispatch={() => navigation.navigate('Inbox', { screen: 'NewConversation', initial: false })}
             // Back to the order, which is still in this stack: it takes the step by itself once.
             onDone={() => (order ? backTo(navigation, 'OrderDetail', { orderId: order.orderId }) : backTo(navigation, 'Inspection', {}))}
         />

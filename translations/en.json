@@ -2533,6 +2533,28 @@
         "noneBody": "There is nobody in your organisation to start a conversation with.",
         "createFailed": "Could not start the conversation"
     },
+    "newChat": {
+        "title": "New chat",
+        "search": "Search people",
+        "addSomeone": "Add someone",
+        "newGroup": "New group",
+        "newGroupHint": "Pick two or more people",
+        "groupName": "Group name (optional)",
+        "startGroup": "Start group chat",
+        "back": "Back to people",
+        "remove": "Remove %{name}",
+        "role": {
+            "dispatch": "Dispatch",
+            "driver": "Driver",
+            "customer": "Customer"
+        },
+        "section": {
+            "dispatch": "Dispatch",
+            "driver": "Drivers",
+            "customer": "Customers",
+            "customersOnOrders": "Customers on your orders"
+        }
+    },
     "chat": {
         "title": "Chat",
         "newChat": "Start a new chat",

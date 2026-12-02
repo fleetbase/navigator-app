@@ -19,7 +19,7 @@ export function MyShifts({ navigation, route }: { navigation: Nav; route?: { par
             reloadToken={reloadToken}
             shiftId={route?.params?.shiftId}
             onBack={() => navigation.goBack()}
-            onMessageDispatch={() => navigation.navigate('Inbox', { screen: 'NewConversation' })}
+            onMessageDispatch={() => navigation.navigate('Inbox', { screen: 'NewConversation', initial: false })}
         />
     );
 }

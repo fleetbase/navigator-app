@@ -108,7 +108,8 @@ const optimiseOptions = { animation: 'fade', gestureEnabled: false } as const;
 const OrderDetailH = screenSlot('order.detail');
 // The conversation draws its own header (who the chat is with), so it is not wrapped in a title bar.
 const ConversationH = screenSlot('inbox.conversation');
-const NewConversationH = withHeader('nav.newConversation', screenSlot('inbox.newConversation'));
+// New chat is a sheet over the chat list (s271 in s274's sheet): it draws its own, no title bar.
+const NewConversationH = screenSlot('inbox.newConversation');
 // The fuel log and its form draw their own header (round 3, combined fuel): a round back button, the title, the vehicle.
 const FuelLogH = screenSlot('fuel.log');
 const FuelReportH = withHeader('nav.fuelReport', screenSlot('fuel.report'));
@@ -251,7 +252,7 @@ function InboxStack() {
         <Stack.Navigator screenOptions={screenOptions}>
             <Stack.Screen name="InboxHome" component={InboxHome} />
             <Stack.Screen name="Conversation" component={ConversationH} />
-            <Stack.Screen name="NewConversation" component={NewConversationH} />
+            <Stack.Screen name="NewConversation" component={NewConversationH} options={sheetOverOptions} />
             {INBOX_ROUTES.map((route) => (
                 <Stack.Screen key={route.name} name={route.name} component={route.component} options={route.options} />
             ))}

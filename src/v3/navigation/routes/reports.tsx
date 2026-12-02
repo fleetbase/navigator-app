@@ -92,7 +92,7 @@ export function IssueCreate({ route, navigation }: { route: { params?: { about?:
                 if (nav.replace) nav.replace('IssueDetail', { issueId: issue.id, issue });
                 else nav.navigate('IssueDetail', { issueId: issue.id, issue });
             }}
-            onCallDispatch={() => (phone ? void Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => undefined) : navigation.navigate('Inbox', { screen: 'NewConversation' }))}
+            onCallDispatch={() => (phone ? void Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(() => undefined) : navigation.navigate('Inbox', { screen: 'NewConversation', initial: false }))}
             onDone={() => navigation.goBack()}
         />
     );

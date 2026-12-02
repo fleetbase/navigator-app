@@ -37,7 +37,7 @@ export function NewOrderRoute({ route, navigation }: { route: { params?: NewOrde
             onClose={() => navigation.goBack()}
             onOpenOrder={(orderId) => navigation.navigate('OrderDetail', { orderId })}
             onOpenStop={(manifestId, stopId) => navigation.navigate('StopDetail', { manifestId, stopId })}
-            onMessageDispatch={() => navigation.navigate('Inbox', { screen: 'NewConversation', params: {}, initial: false })}
+            onMessageDispatch={() => navigation.navigate('Inbox', { screen: 'NewConversation', initial: false })}
         />
     );
 }
