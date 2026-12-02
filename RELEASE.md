@@ -1,40 +1,25 @@
-> v2.0.11 ~ "Reliable Android order updates and Google Play policy compliance"
+> v3.0.0 ~ "Navigator, redesigned"
 
 ---
 
 ## Highlights
 
-This release fixes an Android crash when updating an order activity and prepares Navigator for Google Play's current location, media-access, and Android 16 requirements.
+- **A new driver app.** Navigator is rebuilt around the driver's day: a Home screen that adapts to before, during and after a shift; Jobs with today's route and loose orders together; Chat; and Me. Geist type, four themes (dark, light, sunlight, night) and white-label branding throughout.
+- **The whole delivery in a few taps.** Navigate with the driver's own maps app, arrive, then the organization's own steps with proof (photo, signature, scan with multi-scan), cash on delivery, failed deliveries with reasons and evidence, and the hand-over to the next waypoint.
+- **Routes.** Today's manifest with waypoints in order, adding a waypoint (a place, a depot, a fuel or break stop, or a pin on the map), re-optimisation with a before/after, and the road route on the map.
+- **Drivers create orders**, where the organization allows it: waypoints from search or the map, items, and the customer from the organization's contacts and vendors, with a customer per waypoint.
+- **Offers.** Ad-hoc orders arrive as offers with a countdown, from the app, a push or the lock screen.
+- **Chat that works like a chat app**: photos, files, voice messages, quick replies, read state, threads tied to orders.
+- **Vehicle**: inspections with defects, photos and signature, fuel log, issues, vehicle papers.
+- **Money**: earnings with each job's pay worked out line by line, cash hand-ins and the driver's float.
+- **Shifts and hours**, documents, notifications, devices, account deletion.
+- **Works offline.** Actions taken without signal are queued, shown and sent when the phone is back online.
+- **Sign in** by phone with a texted code, by email and password, or with an instance's QR code for self-hosted servers. The new app icon and launch screen.
 
 ---
 
-## Bug Fixes
+## Upgrading
 
-- Order, destination, and loading controls now use an Android-safe activity indicator, preventing the Fabric progress-bar measurement crash during activity updates.
-- Gallery attachments now use Android's system photo picker instead of requesting broad photo and video access.
-- Android release signing reads the established Navigator signing configuration and reports incomplete configuration clearly.
-
----
-
-## Privacy and Platform Compliance
-
-- The location screen now explains precise background-location collection, its operational purpose, authorized dispatcher visibility, and secure transmission before requesting Android permission.
-- Location permission is mandatory before sign-in, with direct retry, settings, and privacy-policy actions when permission is denied.
-- Background tracking and location uploads only run for an authenticated, online driver with permission, and stop after logout, offline mode, or permission revocation.
-- Android now targets API level 36.
-
----
-
-## CI and Release Process
-
-- Pull requests and release branches run behavior tests plus Android and iOS debug builds.
-- Dependency review complements the repository's existing CodeQL scanning on pull requests.
-- Merging a `dev-v*` release branch now validates and creates the matching release tag through Fleetbase's reusable release workflow.
-- The broken Play Store and App Store publishing jobs are disabled; store artifacts remain a controlled manual release step.
-
----
-
-## Need help?
-
-- [GitHub Discussions](https://github.com/fleetbase/fleetbase/discussions)
-- [Discord](https://discord.gg/HnTqQ6zAVn)
+- Needs a Fleetbase server with **fleetbase/fleetops v0.7.4** and **fleetbase/core-api v2.0.6** (Fleetbase v0.9.0). Older servers lack the endpoints the new screens use.
+- The redesign ships when the build sets `NAVIGATOR_V3=true` (the release env does). Without it the v2 app is built, unchanged.
+- From v2.0.12: Android release signing secrets are read from `android/local.properties`, CI environment variables or Gradle properties, not `.env`. Facebook login is gone.

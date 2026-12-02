@@ -132,11 +132,17 @@ android {
     }
     signingConfigs {
         release {
-            // The env file first (as before), then the shell environment or a
-            // Gradle property (~/.gradle/gradle.properties), so a release env file
-            // need not carry signing secrets: everything in it is compiled into
-            // BuildConfig and the string resources.
-            def signingValue = { String key -> project.env.get(key) ?: System.getenv(key) ?: project.findProperty(key) }
+            // Signing secrets must not live in .env: react-native-config compiles every .env key
+            // into BuildConfig and string resources, so they would ship readable in the APK/AAB.
+            // Prefer android/local.properties (gitignored), CI environment variables or a Gradle
+            // property (~/.gradle/gradle.properties). The env file is still read first, for older setups.
+            def localProperties = new Properties()
+            def localPropertiesFile = rootProject.file("local.properties")
+            if (localPropertiesFile.exists()) {
+                localPropertiesFile.withInputStream { localProperties.load(it) }
+            }
+            def signingValue = { String key -> project.env.get(key) ?: localProperties.getProperty(key) ?: System.getenv(key) ?: project.findProperty(key) }
+
             def uploadStoreFile = signingValue("ANDROID_NAVIGATOR_APP_UPLOAD_STORE_FILE")
             def uploadStorePassword = signingValue("ANDROID_NAVIGATOR_APP_UPLOAD_STORE_PASSWORD")
             def uploadKeyAlias = signingValue("ANDROID_NAVIGATOR_APP_UPLOAD_KEY_ALIAS")
@@ -145,7 +151,7 @@ android {
             def isReleaseBuild = gradle.startParameter.taskNames.any { it.toLowerCase().contains("release") }
 
             if (isReleaseBuild && !hasReleaseSigning) {
-                throw new GradleException("Android release signing requires all ANDROID_NAVIGATOR_APP_UPLOAD_* environment values.")
+                throw new GradleException("Android release signing requires ANDROID_NAVIGATOR_APP_UPLOAD_STORE_FILE, _STORE_PASSWORD, _KEY_ALIAS and _KEY_PASSWORD. Set them in android/local.properties or as environment variables, not in .env (react-native-config compiles .env values into the app binary).")
             }
 
             if (hasReleaseSigning) {
