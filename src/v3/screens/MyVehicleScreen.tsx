@@ -39,7 +39,7 @@ import { useVehicle, useUpdateOdometer, odometerOf, vehiclePhotoOf, type Vehicle
 import { isAssignable } from '../data/useVehicles';
 import { useFuelReports, withEconomy } from '../data/useFuelReports';
 import { useInspectionHistory, type InspectionSubmissionRecord } from '../data/useInspections';
-import { useVehicleIssues, useVehiclePapers, useVehicleWorkOrders, useServiceSchedule, paperStanding, worstPaper, vehicleReadAt } from '../data/useVehicleRecords';
+import { useVehicleIssues, useVehiclePapers, useVehicleWorkOrders, useServiceSchedule, paperAttention, vehicleReadAt } from '../data/useVehicleRecords';
 import { formatClock, formatDay, formatMoney, formatNumber } from '../format';
 import { humanizeStatus } from '../theme/status';
 import { currentLocale } from '../i18n';
@@ -49,7 +49,7 @@ import { Card, Screen, useColor } from './me/parts';
 import { economyLabel, monthKey, summariseMonth } from './me/fuelSummary';
 import { isOpenIssue, priorityLook, urgencyOf } from './me/issueTaxonomy';
 import { priorityLabel } from './me/issueParts';
-import { bookedWhen, paperDay, paperShortName, sameDay, serviceLine, whenWords } from './vehicle/words';
+import { bookedWhen, inSentence, paperDay, paperName, sameDay, serviceLine, whenWords } from './vehicle/words';
 import { Marked, PairButton, SummaryRow, VanDrawing, VehicleMessage, VIcon, type Standing } from './vehicle/parts';
 
 
@@ -296,9 +296,8 @@ export function MyVehicleScreen({
     const spend = month && month.amount != null && month.currency ? formatMoney(month.amount, month.currency) : undefined;
     const economy = economyLabel(month?.economy);
 
-    // Papers: the one most in need of attention (C, G).
-    const worst = worstPaper(papers.papers);
-    const worstStanding = worst ? paperStanding(worst) : undefined;
+    // Papers: the one most in need of attention (C, G): ended, then not on file, then ending soon.
+    const paperLead = paperAttention(papers.papers, papers.missing);
 
     // Trailer.
     const coupled = trailers.trailers;
@@ -523,10 +522,12 @@ export function MyVehicleScreen({
                         </Body>
                     </SummaryRow>
                     <SummaryRow icon="paper" label={t('myVehicle.rows.papers')} onPress={onPapers} testID="vehicle-papers">
-                        {worst && worstStanding === 'expired' ? (
-                            <Marked standing="now">{t('myVehicle.papers.ended', { paper: paperShortName(worst, t), date: paperDay(worst.expires_at) })}</Marked>
-                        ) : worst && worstStanding === 'expiring' ? (
-                            <Marked standing="soon">{t('myVehicle.papers.ends', { paper: paperShortName(worst, t), date: paperDay(worst.expires_at) })}</Marked>
+                        {paperLead?.paper && paperLead.standing === 'expired' ? (
+                            <Marked standing="now">{t('myVehicle.papers.ended', { paper: paperName(paperLead.paper, t, { sentence: true }), date: paperDay(paperLead.paper.expires_at) })}</Marked>
+                        ) : paperLead?.missing ? (
+                            <Marked standing="now">{papers.missing.length > 1 ? t('myVehicle.papers.missingCount', { count: papers.missing.length }) : t('myVehicle.papers.missingTitle', { paper: inSentence(paperLead.missing.name) })}</Marked>
+                        ) : paperLead?.paper && paperLead.standing === 'expiring' ? (
+                            <Marked standing="soon">{t('myVehicle.papers.ends', { paper: paperName(paperLead.paper, t, { sentence: true }), date: paperDay(paperLead.paper.expires_at) })}</Marked>
                         ) : papers.papers.length ? (
                             <Marked standing="good">{t('myVehicle.papers.allValid')}</Marked>
                         ) : (

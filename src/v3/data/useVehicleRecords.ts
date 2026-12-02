@@ -38,23 +38,45 @@ const listOf = <T>(raw: unknown): T[] => {
 export type PaperType = 'insurance' | 'registration' | 'roadworthiness' | 'operator_licence' | 'permit' | 'tax' | 'other';
 export type PaperStanding = 'valid' | 'expiring' | 'expired' | 'no_expiry';
 
+/**
+ * A paper on file. Since the organisation sets its own kinds of paper, each
+ * paper also says which kind it is (`kind_id`), what the organisation calls it
+ * (`kind_name`: "Insurance certificate", "Insurance sticker") and what its
+ * number is called (`number_label`: "Policy number", "Certificate no."). An
+ * older server sends none of these, only the fixed `type`.
+ */
 export interface VehiclePaper {
     id: string;
     type: PaperType | string;
     title: string;
+    kind_id?: string | null;
+    kind_name?: string | null;
+    number_label?: string | null;
+    /** Amber from this many days before the end, when the server sends its kind's setting. */
+    warn_days?: number | null;
     number?: string | null;
     issuer?: string | null;
     holder?: string | null;
     issued_at?: string | null;
     /** `YYYY-MM-DD`, or null when the paper does not end. */
     expires_at?: string | null;
-    status?: PaperStanding;
+    /** The server's word when it was read, worked out with the kind's own amber days. */
+    status?: PaperStanding | string | null;
     notes?: string | null;
     updated_at?: string | null;
     file?: { id: string; url?: string | null; original_filename?: string | null; content_type?: string | null; file_size?: number | null } | null;
 }
 
-/** Amber from this many days before a paper ends; red once it has. */
+/** A kind of paper the vehicle needs, and the driver carries, with no paper on file. */
+export interface MissingPaper {
+    kind_id: string;
+    name: string;
+}
+
+/** Whether the paper came from a server that knows kinds of paper (it names the kind itself). */
+export const hasKind = (paper: VehiclePaper) => !!(paper.kind_id || paper.kind_name);
+
+/** Amber from this many days before a paper ends, when the server gives neither its kind's days nor its word. */
 export const PAPER_WARNING_DAYS = 30;
 
 const dayStart = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
@@ -75,14 +97,23 @@ export function paperDaysLeft(paper: Pick<VehiclePaper, 'expires_at'>, now = new
 }
 
 /**
- * Worked out on the phone from the end date, not taken from the server's word:
- * papers are read once and shown for weeks without signal, and a paper that
- * was "valid" when it was read can have ended since.
+ * Ended is worked out on the phone from the end date, not taken from the
+ * server's word: papers are read once and shown for weeks without signal, and
+ * a paper that was "valid" when it was read can have ended since.
+ *
+ * Amber is the organisation's: each kind has its own days before the end. With
+ * the kind's days on the paper the phone works it out; otherwise it takes the
+ * server's word for it. Only an answer with neither (an older server) falls
+ * back to 30 days.
  */
-export function paperStanding(paper: Pick<VehiclePaper, 'expires_at'>, now = new Date()): PaperStanding {
+export function paperStanding(paper: Pick<VehiclePaper, 'expires_at' | 'status' | 'warn_days'>, now = new Date()): PaperStanding {
     const days = paperDaysLeft(paper, now);
     if (days === undefined) return 'no_expiry';
     if (days < 0) return 'expired';
+    if (typeof paper.warn_days === 'number' && paper.warn_days >= 0) return days <= paper.warn_days ? 'expiring' : 'valid';
+    // The server's "expired" on a paper that ends today by the phone's calendar: it ends soon, not yet.
+    if (paper.status === 'expiring' || paper.status === 'expired') return 'expiring';
+    if (paper.status === 'valid') return 'valid';
     return days <= PAPER_WARNING_DAYS ? 'expiring' : 'valid';
 }
 
@@ -90,6 +121,18 @@ export function paperStanding(paper: Pick<VehiclePaper, 'expires_at'>, now = new
 export function worstPaper(papers: VehiclePaper[], now = new Date()): VehiclePaper | undefined {
     const rank = (p: VehiclePaper) => ({ expired: 0, expiring: 1, valid: 2, no_expiry: 3 })[paperStanding(p, now)];
     return [...papers].sort((a, b) => rank(a) - rank(b) || (paperDaysLeft(a, now) ?? 1e9) - (paperDaysLeft(b, now) ?? 1e9))[0];
+}
+
+/** What a summary leads with: an ended paper, then a missing one, then the rest by the worst paper. */
+export type PaperAttention = { standing: 'expired' | 'expiring' | 'valid' | 'no_expiry'; paper: VehiclePaper; missing?: undefined } | { standing: 'missing'; missing: MissingPaper; paper?: undefined };
+
+/** The one thing a summary of the papers says first: ended, missing, ends soon, then all in order. */
+export function paperAttention(papers: VehiclePaper[], missing: MissingPaper[], now = new Date()): PaperAttention | undefined {
+    const worst = worstPaper(papers, now);
+    const standing = worst ? paperStanding(worst, now) : undefined;
+    if (worst && standing === 'expired') return { standing, paper: worst };
+    if (missing[0]) return { standing: 'missing', missing: missing[0] };
+    return worst && standing ? { standing, paper: worst } : undefined;
 }
 
 /** Papers are shown for this long after they were read: at a roadside, an old copy beats none. */
@@ -173,15 +216,25 @@ async function keepPapers(papers: VehiclePaper[]): Promise<void> {
     writeJSON(HELD_KEY, next);
 }
 
-const papersOf = (raw: unknown): VehiclePaper[] | null => {
-    const body = unwrap(raw) as { documents?: unknown } | null;
-    return Array.isArray(body?.documents) ? (body!.documents as VehiclePaper[]) : null;
+type PapersOnFile = { papers: VehiclePaper[]; missing: MissingPaper[] };
+
+const papersOf = (raw: unknown): PapersOnFile | null => {
+    const body = unwrap(raw) as { documents?: unknown; missing?: unknown } | null;
+    if (!Array.isArray(body?.documents)) return null;
+    const papers = body!.documents as VehiclePaper[];
+    // A kind with a paper on file is never missing, whatever an answer says.
+    const onFile = new Set(papers.map((paper) => paper.kind_id).filter(Boolean));
+    const missing = (Array.isArray(body!.missing) ? (body!.missing as Partial<MissingPaper>[]) : []).filter((entry): entry is MissingPaper => !!entry && typeof entry.name === 'string' && !!entry.name.trim() && !onFile.has(entry.kind_id));
+    return { papers, missing };
 };
+
+const NOTHING: MissingPaper[] = [];
 
 export function useVehiclePapers(vehicleId?: string, reloadToken = 0) {
     const { adapter } = useFleetbase();
     const path = vehicleId ? `vehicles/${vehicleId}/documents` : undefined;
-    const [papers, setPapers] = useCachedState<VehiclePaper[]>(path, undefined, papersOf, { maxAgeMs: PAPERS_MAX_AGE_MS });
+    // The whole answer is held, so a missing paper stays missing with no signal too.
+    const [onFile, setOnFile] = useCachedState<PapersOnFile>(path, undefined, papersOf, { maxAgeMs: PAPERS_MAX_AGE_MS });
     const [state, setState] = useState<LoadState>('idle');
     const [error, setError] = useState<ApiError | null>(null);
     const [heldVersion, setHeldVersion] = useState(0);
@@ -192,15 +245,15 @@ export function useVehiclePapers(vehicleId?: string, reloadToken = 0) {
         setError(null);
         try {
             const raw = await cachedGet(adapter, `vehicles/${vehicleId}/documents`);
-            const next = papersOf(raw) ?? [];
-            setPapers(next);
+            const next = papersOf(raw) ?? { papers: [], missing: [] };
+            setOnFile(next);
             setState('ready');
-            void keepPapers(next).then(() => setHeldVersion((n) => n + 1));
+            void keepPapers(next.papers).then(() => setHeldVersion((n) => n + 1));
         } catch (err) {
             setError(err as ApiError);
             setState('error');
         }
-    }, [adapter, vehicleId, setPapers]);
+    }, [adapter, vehicleId, setOnFile]);
 
     useEffect(() => {
         void load();
@@ -209,17 +262,19 @@ export function useVehiclePapers(vehicleId?: string, reloadToken = 0) {
     const readAt = path ? peekCacheEntry(path, undefined, { maxAgeMs: PAPERS_MAX_AGE_MS })?.at : undefined;
 
     return {
-        papers: papers ?? [],
+        papers: onFile?.papers ?? [],
+        /** Kinds the vehicle needs, that the driver carries, with no paper on file (`[]` from an older server). */
+        missing: onFile?.missing ?? NOTHING,
         /** Whether the list has ever been read on this phone. */
-        known: papers !== null,
+        known: onFile !== null,
         /** When the list on screen was read, for "as of" when it could not be read again. */
         readAt,
         heldVersion,
         state,
         error,
-        isLoading: state === 'loading' && papers === null,
+        isLoading: state === 'loading' && onFile === null,
         /** The server has no papers endpoint (an older FleetOps): say nothing rather than "none". */
-        notSupported: (error as ApiError | null)?.status === 404 && papers === null,
+        notSupported: (error as ApiError | null)?.status === 404 && onFile === null,
         failed: state === 'error',
         retry: load,
     };

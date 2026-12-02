@@ -91,7 +91,16 @@ export function VehicleRepairs({ navigation }: { navigation: Nav }) {
 
 export function VehiclePapers({ navigation }: { navigation: Nav }) {
     const { vehicleId, reloadToken } = useMyVehicle();
-    return <VehiclePapersScreen vehicleId={vehicleId} reloadToken={reloadToken} onBack={() => navigation.goBack()} onShow={(startAt) => navigation.navigate('VehiclePapersShow', { startAt })} />;
+    return (
+        <VehiclePapersScreen
+            vehicleId={vehicleId}
+            reloadToken={reloadToken}
+            onBack={() => navigation.goBack()}
+            onShow={(startAt) => navigation.navigate('VehiclePapersShow', { startAt })}
+            // A paper not on file: a new message to dispatch, as the app's other "Message dispatch" buttons.
+            onMessageDispatch={() => navigation.navigate('Inbox', { screen: 'NewConversation', initial: false })}
+        />
+    );
 }
 
 /** Show to an officer: full screen, to the top edge (the shell gives up its padding while it is in front). */

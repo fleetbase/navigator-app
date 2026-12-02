@@ -38,6 +38,8 @@ export const VEHICLE_ICONS = {
     back: 'M15 5l-7 7 7 7',
     search: 'M11 17.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM16 16l4 4',
     close: 'M6 6l12 12M18 6L6 18',
+    chat: 'M4 5h16v11H9l-5 4z',
+    noEnd: 'M5 12h14',
 } as const;
 
 export type VehicleIconName = keyof typeof VEHICLE_ICONS;
@@ -342,9 +344,10 @@ export function UnitRow({
     );
 }
 
-/** A paper drawn small: a light page with a coloured first line, in the paper's standing. */
-export function PaperThumb({ accent }: { accent: string }) {
+/** A paper drawn small: a light page with a coloured first line, in the paper's standing; a dashed outline for one not on file. */
+export function PaperThumb({ accent, missing }: { accent?: string; missing?: boolean }) {
     const line = useColor('textMuted');
+    if (missing) return <YStack width={44} height={56} borderRadius={8} borderWidth={2} borderStyle="dashed" borderColor="$border" flexShrink={0} testID="paper-thumb-missing" />;
     return (
         <YStack width={44} height={56} borderRadius={8} backgroundColor="#E6EBF2" gap={4} paddingVertical={8} paddingHorizontal={6} flexShrink={0}>
             <YStack height={3} width="70%" backgroundColor={accent as never} />
@@ -352,5 +355,65 @@ export function PaperThumb({ accent }: { accent: string }) {
             <YStack height={3} width="80%" backgroundColor={line} />
             <YStack height={3} backgroundColor={line} />
         </YStack>
+    );
+}
+
+/** Missing's own glyph: a dashed ring with a bar, where nothing is. */
+export function MissingGlyph({ size = 12, color = 'dangerText' }: { size?: number; color?: string }) {
+    const stroke = useColor(color);
+    return (
+        <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round">
+            <Circle cx={12} cy={12} r={8.5} strokeDasharray="3 2.6" />
+            <Path d="M8 12h8" />
+        </Svg>
+    );
+}
+
+/** A sentence with an identifier in it (a plate), the identifier monospaced and in full. */
+export function WithMono({ text, value, size = 14, lineHeight, color = '$textSecondary' }: { text: string; value?: string | null; size?: number; lineHeight?: number; color?: string }) {
+    const at = value ? text.indexOf(value) : -1;
+    return (
+        <Body fontSize={size} lineHeight={lineHeight} color={color as never}>
+            {at < 0 || !value ? (
+                text
+            ) : (
+                <>
+                    {text.slice(0, at)}
+                    <Body fontFamily="$mono" fontSize={size} lineHeight={lineHeight} fontWeight="500" color={color as never}>
+                        {value}
+                    </Body>
+                    {text.slice(at + value.length)}
+                </>
+            )}
+        </Body>
+    );
+}
+
+/** The design's small secondary button inside a message: 44 high, as wide as its label, which never wraps. */
+export function MessageButton({ label, icon, onPress, testID }: { label: string; icon?: VehicleIconName; onPress?: () => void; testID?: string }) {
+    return (
+        <XStack
+            height={44}
+            paddingHorizontal={16}
+            gap={10}
+            alignItems="center"
+            justifyContent="center"
+            alignSelf="flex-start"
+            flexShrink={0}
+            borderRadius={14}
+            borderWidth={1}
+            borderColor="$border"
+            backgroundColor="$surfaceRaised"
+            onPress={onPress}
+            pressStyle={{ opacity: 0.8 }}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            testID={testID}
+        >
+            {icon ? <VIcon name={icon} size={18} color="textPrimary" /> : null}
+            <Body fontSize={15} fontWeight="800" numberOfLines={1}>
+                {label}
+            </Body>
+        </XStack>
     );
 }

@@ -81,7 +81,7 @@ import {
 } from '../data';
 import { dayKey } from '../data/orderStore';
 import { useVehiclePapers, paperStanding } from '../data/useVehicleRecords';
-import { paperDay, paperShortName } from './vehicle/words';
+import { inSentence, paperDay, paperName } from './vehicle/words';
 import { useOffers as useOpenOffers } from '../data/useOffers';
 import { secondsOnDuty, useDaySummary } from '../data/useDaySummary';
 import { useLiveRefresh } from '../realtime/liveRefresh';
@@ -299,9 +299,10 @@ export function TodayScreen({
      */
     const forms = useInspectionForms(vehicle?.id, reloadToken);
     const history = useInspectionHistory({ vehicle: vehicle?.id }, reloadToken);
-    // A paper of the vehicle past its end date shows before the shift (Vehicle states board G).
+    // A paper of the vehicle past its end date shows before the shift (Vehicle states board G); failing that, a needed paper not on file.
     const papers = useVehiclePapers(vehicle?.id, reloadToken);
     const endedPaper = papers.papers.filter((paper) => paperStanding(paper) === 'expired').sort((a, b) => String(a.expires_at).localeCompare(String(b.expires_at)))[0];
+    const missingPaper = endedPaper ? undefined : papers.missing[0];
     const pendingInspections = usePendingInspections();
     const { inspectionDue, checkedToday } = useMemo(() => {
         // A refresh keeps the last answer on screen; only a first load or a failure is "not known yet".
@@ -439,10 +440,20 @@ export function TodayScreen({
                 key="paper"
                 icon="note"
                 tone="danger"
-                title={t('myVehicle.papers.endedTitle', { paper: paperShortName(endedPaper, t), date: paperDay(endedPaper.expires_at) })}
+                title={t('myVehicle.papers.endedTitle', { paper: paperName(endedPaper, t, { sentence: true }), date: paperDay(endedPaper.expires_at) })}
                 body={t('myVehicle.papers.endedBody', { plate: vehiclePlate ?? vehicleName ?? '' })}
                 onPress={onOpenVehicle}
                 testID="home-attention-paper"
+            />
+        ) : missingPaper ? (
+            <EntryCard
+                key="paper"
+                icon="note"
+                tone="danger"
+                title={t('myVehicle.papers.missingTitle', { paper: inSentence(missingPaper.name) })}
+                body={t('myVehicle.papers.endedBody', { plate: vehiclePlate ?? vehicleName ?? '' })}
+                onPress={onOpenVehicle}
+                testID="home-attention-paper-missing"
             />
         ) : null,
         offersCard,

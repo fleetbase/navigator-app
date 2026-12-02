@@ -220,4 +220,46 @@ describe('TodayScreen', () => {
         expect(testIDs(t)).toContain('today-empty');
         ReactTestRenderer.act(() => t.unmount());
     });
+
+    describe('vehicle papers', () => {
+        const driver = { id: 'driver_1', name: 'Sam', vehicle: { id: 'vehicle_12', name: 'Van 12', plate_number: 'WD68 KXR' } };
+        const day = (days: number) => {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        };
+        function mockPapers(papers: unknown) {
+            fetchMock.mockImplementation((url: string) => {
+                const u = String(url);
+                const body = u.includes('/documents') ? papers : u.includes('/drivers/') ? driver : u.includes('/tracker') ? dispatchedTracker : [order];
+                return Promise.resolve({ ok: true, status: 200, statusText: 'OK', json: () => Promise.resolve(body) });
+            });
+        }
+
+        it('says a needed paper is not on file, by the organisation’s name for it', async () => {
+            mockPapers({ documents: [], missing: [{ kind_id: 'kind_old', name: 'Operator licence disc' }] });
+            const t = await mount(<TodayScreen driverId="driver_1" />);
+            try {
+                expect(testIDs(t)).toContain('home-attention-paper-missing');
+                expect(textOf(t)).toContain('No operator licence disc on file');
+            } finally {
+                ReactTestRenderer.act(() => t.unmount());
+            }
+        });
+
+        it('puts an ended paper before a missing one', async () => {
+            mockPapers({
+                documents: [{ id: 'file_mot', type: 'roadworthiness', title: 'MOT 2026', kind_id: 'kind_mot', kind_name: 'MOT certificate', expires_at: day(-2), status: 'expired' }],
+                missing: [{ kind_id: 'kind_old', name: 'Operator licence disc' }],
+            });
+            const t = await mount(<TodayScreen driverId="driver_1" />);
+            try {
+                expect(testIDs(t)).toContain('home-attention-paper');
+                expect(testIDs(t)).not.toContain('home-attention-paper-missing');
+                expect(textOf(t)).toContain('MOT certificate ended');
+            } finally {
+                ReactTestRenderer.act(() => t.unmount());
+            }
+        });
+    });
 });

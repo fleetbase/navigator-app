@@ -2,11 +2,14 @@
  * Vehicle papers — design round 3, Vehicle idea C (`VehicleC.dc.html`), and
  * the states board's G.
  *
- * The vehicle's papers in one place: insurance, roadworthiness, registration,
- * operator licence. Each says when it ends in words and with a mark — amber
- * from 30 days before, red once past — and the one most in need of attention
- * leads in its own message. Drivers read papers; they do not upload them. The
- * organisation keeps them up to date in the console.
+ * The vehicle's papers in one place, named as the organisation names its kinds
+ * of paper (Papers idea A, `PapersA.dc.html` frames 4–6): "Insurance
+ * certificate", its "Policy number". Each says when it ends in words and with a
+ * mark — amber from the kind's own days before, red once past — and the one
+ * most in need of attention leads in its own message: an ended paper, then a
+ * needed paper not on file ("No operator licence disc on file", with Message
+ * dispatch), then one ending soon. Drivers read papers; they do not upload
+ * them. The organisation keeps them up to date in the console.
  *
  * "Show to an officer" opens them full screen, one at a time. The list and the
  * files are kept on the phone (see `useVehiclePapers`), so this works with no
@@ -25,10 +28,10 @@ import { useScreenStyle } from '../../ui/useScreenStyle';
 import { formatDateTime } from '../../format';
 import { currentLocale } from '../../i18n';
 import { useVehicle } from '../../data/useVehicle';
-import { useVehiclePapers, paperDate, paperStanding, paperDaysLeft, worstPaper, type PaperStanding, type VehiclePaper } from '../../data/useVehicleRecords';
+import { useVehiclePapers, paperDate, paperStanding, paperDaysLeft, worstPaper, type MissingPaper, type PaperStanding, type VehiclePaper } from '../../data/useVehicleRecords';
 import { FootBar } from '../inspection/parts';
-import { Pill, VehicleHeader, VehicleMessage, VIcon, PaperThumb } from './parts';
-import { paperDay, paperShortName } from './words';
+import { MessageButton, MissingGlyph, Pill, VehicleHeader, VehicleMessage, VIcon, PaperThumb, WithMono } from './parts';
+import { inSentence, paperDay, paperName, paperNumberLabel } from './words';
 import { useTopInset } from '../../navigation/useTopInset';
 import { PullRefresh } from '../../ui/PullRefresh';
 
@@ -42,18 +45,18 @@ export function fullDay(day?: string | null): string {
 
 const ACCENT: Record<PaperStanding, string> = { valid: '$successText', expiring: '$warningText', expired: '$dangerText', no_expiry: '$textMuted' };
 
-/** The chip under a paper: "Ends 14 Dec 2026", "Valid to 3 Mar 2027", "Ended …", "No end date". */
+/** The chip under a paper: "Valid to 3 Mar 2027", "Ends 14 Dec 2026", "Ended …", "No end date"; each with its own glyph. */
 export function PaperChip({ paper, t }: { paper: VehiclePaper; t: T }) {
     const standing = paperStanding(paper);
-    if (standing === 'no_expiry') return <Pill>{t('myVehicle.papers.noEnd')}</Pill>;
-    if (standing === 'expired') return <Pill tone="danger" icon="paperGone">{t('myVehicle.papers.endedOn', { date: fullDay(paper.expires_at) })}</Pill>;
-    if (standing === 'expiring') return <Pill tone="warning" icon="history">{t('myVehicle.papers.endsOn', { date: fullDay(paper.expires_at) })}</Pill>;
-    return <Pill tone="success" icon="tick">{t('myVehicle.papers.validTo', { date: fullDay(paper.expires_at) })}</Pill>;
+    if (standing === 'no_expiry') return <Pill icon="noEnd" testID={`paper-chip-${paper.id}`}>{t('myVehicle.papers.noEnd')}</Pill>;
+    if (standing === 'expired') return <Pill tone="danger" icon="paperGone" testID={`paper-chip-${paper.id}`}>{t('myVehicle.papers.endedOn', { date: fullDay(paper.expires_at) })}</Pill>;
+    if (standing === 'expiring') return <Pill tone="warning" icon="history" testID={`paper-chip-${paper.id}`}>{t('myVehicle.papers.endsOn', { date: fullDay(paper.expires_at) })}</Pill>;
+    return <Pill tone="success" icon="tick" testID={`paper-chip-${paper.id}`}>{t('myVehicle.papers.validTo', { date: fullDay(paper.expires_at) })}</Pill>;
 }
 
-/** What is written on it: "Fleetsure · policy FS-22-0091843". */
+/** What is written on it: "Fleetsure · Policy number FS-22-0091843". */
 export function PaperLine({ paper, t, size = 13 }: { paper: VehiclePaper; t: T; size?: number }) {
-    const label = paper.number ? t(`myVehicle.papers.numberLabel.${paper.type}`, { defaultValue: t('myVehicle.papers.numberLabel.other') }) : undefined;
+    const label = paper.number ? paperNumberLabel(paper, t) : undefined;
     const lead = [paper.issuer, paper.holder ? t('myVehicle.papers.holder', { name: paper.holder }) : undefined].filter(Boolean).join(' · ');
     if (!lead && !paper.number) return null;
     return (
@@ -72,15 +75,38 @@ export function PaperLine({ paper, t, size = 13 }: { paper: VehiclePaper; t: T; 
     );
 }
 
+/** A needed paper not on file, in the list: a dashed card, "Needed for this vehicle", Missing. */
+function MissingCard({ missing, t }: { missing: MissingPaper; t: T }) {
+    return (
+        <XStack alignItems="center" gap={12} paddingVertical={12} paddingHorizontal={14} borderRadius={18} borderWidth={1} borderStyle="dashed" borderColor="$dangerBorder" backgroundColor="$surface" accessibilityLabel={`${missing.name}. ${t('myVehicle.papers.missing')}`} testID={`paper-missing-${missing.kind_id}`}>
+            <PaperThumb missing />
+            <YStack flex={1} minWidth={0} gap={3}>
+                <Body fontSize={16} fontWeight="800">
+                    {missing.name}
+                </Body>
+                <Body fontSize={13} color="$textSecondary">
+                    {t('myVehicle.papers.needed')}
+                </Body>
+                <Pill tone="danger" mark={<MissingGlyph />}>
+                    {t('myVehicle.papers.missing')}
+                </Pill>
+            </YStack>
+        </XStack>
+    );
+}
+
 export function VehiclePapersScreen({
     vehicleId,
     reloadToken = 0,
     onBack,
     onShow,
+    onMessageDispatch,
 }: {
     vehicleId?: string;
     reloadToken?: number;
     onBack?: () => void;
+    /** Opens a new message to dispatch: the one thing a driver can do about a paper not on file. */
+    onMessageDispatch?: () => void;
     /** Full screen, starting at this paper (or the first). */
     onShow?: (startAt?: string) => void;
 }) {
@@ -98,6 +124,8 @@ export function VehiclePapersScreen({
     const worst = worstPaper(papers.papers);
     const standing = worst ? paperStanding(worst) : undefined;
     const days = worst ? paperDaysLeft(worst) : undefined;
+    const missing = papers.missing;
+    const driving = plate ?? name;
 
     let body;
     if (papers.isLoading) {
@@ -110,17 +138,28 @@ export function VehiclePapersScreen({
         );
     } else if (!papers.known && papers.failed) {
         body = <FailureState error={papers.error as never} isOnline={isOnline} onRetry={papers.retry} t={t} testID="papers-error" />;
-    } else if (!papers.papers.length) {
+    } else if (!papers.papers.length && !missing.length) {
         body = <EmptyState testID="papers-empty" title={t('myVehicle.papers.emptyTitle')} body={t('myVehicle.papers.emptyBody')} />;
     } else {
+        const tellDispatch = <WithMono text={t('myVehicle.papers.endedBody', { plate: driving })} value={plate} lineHeight={19} />;
         body = (
             <>
+                {/* Worst first: an ended paper, then each needed paper not on file, then one ending soon. */}
                 {worst && standing === 'expired' ? (
-                    <VehicleMessage tone="danger" icon="paperGone" alert title={t('myVehicle.papers.endedTitle', { paper: paperShortName(worst, t), date: paperDay(worst.expires_at) })} body={t('myVehicle.papers.endedBody', { plate: plate ?? name })} testID="papers-expired" />
-                ) : worst && standing === 'expiring' ? (
-                    <VehicleMessage tone="warning" icon="issue" alert title={days === 0 ? t('myVehicle.papers.endsToday', { paper: paperShortName(worst, t) }) : t('myVehicle.papers.endsIn', { paper: paperShortName(worst, t), count: days ?? 0 })} body={t('myVehicle.papers.endsBody')} testID="papers-expiring" />
+                    <VehicleMessage tone="danger" icon="paperGone" alert title={t('myVehicle.papers.endedTitle', { paper: paperName(worst, t, { sentence: true }), date: paperDay(worst.expires_at) })} body={tellDispatch} testID="papers-expired" />
+                ) : null}
+                {missing.map((entry) => (
+                    <VehicleMessage key={entry.kind_id} tone="danger" icon="paperGone" alert title={t('myVehicle.papers.missingTitle', { paper: inSentence(entry.name) })} body={tellDispatch} testID={`papers-missing-${entry.kind_id}`}>
+                        {onMessageDispatch ? <MessageButton label={t('myVehicle.papers.messageDispatch')} icon="chat" onPress={onMessageDispatch} testID={`papers-missing-${entry.kind_id}-message`} /> : null}
+                    </VehicleMessage>
+                ))}
+                {worst && standing === 'expiring' && !missing.length ? (
+                    <VehicleMessage tone="warning" icon="issue" alert title={days === 0 ? t('myVehicle.papers.endsToday', { paper: paperName(worst, t, { sentence: true }) }) : t('myVehicle.papers.endsIn', { paper: paperName(worst, t, { sentence: true }), count: days ?? 0 })} body={t('myVehicle.papers.endsBody')} testID="papers-expiring" />
                 ) : null}
                 {!isOnline && papers.readAt ? <Secondary fontSize={13}>{t('myVehicle.papers.keptAt', { when: formatDateTime(new Date(papers.readAt).toISOString()) })}</Secondary> : null}
+                {missing.map((entry) => (
+                    <MissingCard key={entry.kind_id} missing={entry} t={t} />
+                ))}
                 {papers.papers.map((paper) => (
                     <XStack
                         key={paper.id}
@@ -135,13 +174,13 @@ export function VehiclePapersScreen({
                         onPress={onShow ? () => onShow(paper.id) : undefined}
                         pressStyle={onShow ? { opacity: 0.8 } : undefined}
                         accessibilityRole={onShow ? 'button' : undefined}
-                        accessibilityLabel={paper.title}
+                        accessibilityLabel={paperName(paper, t)}
                         testID={`paper-${paper.id}`}
                     >
                         <PaperThumb accent={ACCENT[paperStanding(paper)]} />
                         <YStack flex={1} minWidth={0} gap={3}>
                             <Body fontSize={16} fontWeight="800" numberOfLines={2}>
-                                {paper.title}
+                                {paperName(paper, t)}
                             </Body>
                             <PaperLine paper={paper} t={t} />
                             <PaperChip paper={paper} t={t} />

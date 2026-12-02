@@ -3725,9 +3725,17 @@
                 "other": "%{paper} vence en %{count} días"
             },
             "endsToday": "%{paper} vence hoy",
-            "endsBody": "Despacho lo sabe. El nuevo certificado aparecerá aquí.",
+            "endsBody": "Despacho lo sabe. El nuevo documento aparecerá aquí.",
             "endedTitle": "%{paper} venció el %{date}",
             "endedBody": "Avisa a despacho antes de conducir %{plate}.",
+            "missingTitle": "No hay registro de %{paper}",
+            "missingCount": {
+                "one": "Falta %{count} documento",
+                "other": "Faltan %{count} documentos"
+            },
+            "missing": "Falta",
+            "needed": "Necesario para este vehículo",
+            "messageDispatch": "Escribir a despacho",
             "endsOn": "Vence el %{date}",
             "endedOn": "Venció el %{date}",
             "validTo": "Vigente hasta el %{date}",

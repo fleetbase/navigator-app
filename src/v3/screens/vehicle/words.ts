@@ -5,7 +5,7 @@
  */
 import { formatClock, formatDay, formatNumber } from '../../format';
 import { currentLocale } from '../../i18n';
-import type { VehiclePaper } from '../../data/useVehicleRecords';
+import { hasKind, type VehiclePaper } from '../../data/useVehicleRecords';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -31,9 +31,36 @@ export function paperDay(day?: string | null): string {
     return d.toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short', ...(thisYear ? {} : { year: 'numeric' }) });
 }
 
-/** A paper's short name for a sentence: "Insurance", "MOT"; the title for anything else. */
-export function paperShortName(paper: VehiclePaper, t: T): string {
+/**
+ * What a paper is called. The organisation names its own kinds of paper
+ * ("Insurance certificate", "Insurance sticker"), and the server sends the name
+ * with each paper; the paper's own title stands in for a kind with no name.
+ * Only an older server, which sends no kind at all, gets the app's own short
+ * names for its fixed types ("Insurance", "MOT") in sentences.
+ */
+export function paperName(paper: VehiclePaper, t: T, { sentence = false }: { sentence?: boolean } = {}): string {
+    const named = paper.kind_name?.trim();
+    if (named) return named;
+    if (hasKind(paper) || !sentence) return paper.title;
     return t(`myVehicle.papers.short.${paper.type}`, { defaultValue: paper.title });
+}
+
+/** What the paper's number is called: the kind's "Policy number", or, from an older server, the app's word for its type. */
+export function paperNumberLabel(paper: VehiclePaper, t: T): string {
+    const label = paper.number_label?.trim();
+    if (label) return label;
+    return t(`myVehicle.papers.numberLabel.${paper.type}`, { defaultValue: t('myVehicle.papers.numberLabel.other') });
+}
+
+/**
+ * A name inside a sentence: "No operator licence disc on file". The first
+ * letter drops to lower case only for an ordinary word, so "MOT certificate"
+ * and "IFTA licence" keep their capitals.
+ */
+export function inSentence(name: string): string {
+    const [first, second] = [name.charAt(0), name.charAt(1)];
+    const ordinary = first !== first.toLowerCase() && second !== '' && second === second.toLowerCase() && second !== second.toUpperCase();
+    return ordinary ? first.toLocaleLowerCase(currentLocale()) + name.slice(1) : name;
 }
 
 /** "Service A due in 388 km", "Service A due 12 Dec", "Service A due now". */

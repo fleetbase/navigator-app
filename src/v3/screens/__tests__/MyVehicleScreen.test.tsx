@@ -225,4 +225,19 @@ describe('MyVehicleScreen', () => {
         expect(testIDs(t)).toContain('vehicle-change');
         ReactTestRenderer.act(() => t.unmount());
     });
+
+    it('leads the papers row with a needed paper not on file', async () => {
+        // The reworked papers answer: the kinds the vehicle needs that the driver carries, with no paper on file.
+        (globalThis as unknown as { fetch: jest.Mock }).fetch = jest.fn().mockImplementation((url: string) =>
+            Promise.resolve({ ok: true, status: 200, statusText: 'OK', json: async () => (String(url).includes('/documents') ? { documents: [], missing: [{ kind_id: 'kind_ins', name: 'Insurance certificate' }] } : vehicle) })
+        );
+        const t = await mount(<MyVehicleScreen vehicleId={vehicle.id} seed={vehicle} />);
+        await ReactTestRenderer.act(async () => {
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+        expect(textOf(t)).toContain('No insurance certificate on file');
+        ReactTestRenderer.act(() => t.unmount());
+    });
 });
+

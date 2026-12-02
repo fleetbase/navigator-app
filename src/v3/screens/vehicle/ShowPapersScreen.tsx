@@ -20,6 +20,7 @@ import { useTranslation } from '../../i18n/useTranslation';
 import { useVehicle } from '../../data/useVehicle';
 import { useVehiclePapers, heldPaperFile, paperStanding, type VehiclePaper } from '../../data/useVehicleRecords';
 import { fullDay } from './VehiclePapersScreen';
+import { paperName, paperNumberLabel } from './words';
 
 /* The page is always paper-white with black type: an officer reads it in sunlight, and a dark page reads as hiding something. */
 const PAGE = '#FFFFFF';
@@ -55,7 +56,14 @@ function PaperPage({ paper, plate, width, t }: { paper: VehiclePaper; plate?: st
     const pdf = isPdf(paper, held);
     const standing = paperStanding(paper);
     const WebView = pdf && Platform.OS === 'ios' ? webView() : null;
-    const ends = paper.expires_at ? (standing === 'expired' ? t('myVehicle.papers.endedOn', { date: fullDay(paper.expires_at) }) : t('myVehicle.papers.validTo', { date: fullDay(paper.expires_at) })) : t('myVehicle.papers.noEnd');
+    const name = paperName(paper, t);
+    const ends = !paper.expires_at
+        ? t('myVehicle.papers.noEnd')
+        : standing === 'expired'
+          ? t('myVehicle.papers.endedOn', { date: fullDay(paper.expires_at) })
+          : standing === 'expiring'
+            ? t('myVehicle.papers.endsOn', { date: fullDay(paper.expires_at) })
+            : t('myVehicle.papers.validTo', { date: fullDay(paper.expires_at) });
 
     const openPdf = () => {
         if (held) {
@@ -72,7 +80,7 @@ function PaperPage({ paper, plate, width, t }: { paper: VehiclePaper; plate?: st
         <YStack width={width} flex={1} paddingHorizontal={20} gap={14} testID={`show-paper-${paper.id}`}>
             <YStack gap={4}>
                 <Body fontSize={26} lineHeight={31} fontWeight="800" color={INK}>
-                    {paper.title}
+                    {name}
                 </Body>
                 {plate ? (
                     <Body fontFamily="$mono" fontSize={22} fontWeight="600" color={INK}>
@@ -81,7 +89,7 @@ function PaperPage({ paper, plate, width, t }: { paper: VehiclePaper; plate?: st
                 ) : null}
                 {paper.number ? (
                     <Body fontSize={17} color={QUIET}>
-                        {t(`myVehicle.papers.numberLabel.${paper.type}`, { defaultValue: t('myVehicle.papers.numberLabel.other') })}{' '}
+                        {paperNumberLabel(paper, t)}{' '}
                         <Body fontFamily="$mono" fontSize={19} fontWeight="600" color={INK} selectable>
                             {paper.number}
                         </Body>
@@ -114,7 +122,7 @@ function PaperPage({ paper, plate, width, t }: { paper: VehiclePaper; plate?: st
                         </XStack>
                     </YStack>
                 ) : (
-                    <Image source={{ uri }} style={{ flex: 1, width: '100%' }} resizeMode="contain" accessibilityLabel={paper.title} accessibilityIgnoresInvertColors />
+                    <Image source={{ uri }} style={{ flex: 1, width: '100%' }} resizeMode="contain" accessibilityLabel={name} accessibilityIgnoresInvertColors />
                 )}
             </YStack>
         </YStack>

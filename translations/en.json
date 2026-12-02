@@ -3725,9 +3725,17 @@
                 "other": "%{paper} ends in %{count} days"
             },
             "endsToday": "%{paper} ends today",
-            "endsBody": "Dispatch knows. The new certificate will appear here.",
+            "endsBody": "Dispatch knows. The new one will appear here.",
             "endedTitle": "%{paper} ended %{date}",
             "endedBody": "Tell dispatch before you drive %{plate}.",
+            "missingTitle": "No %{paper} on file",
+            "missingCount": {
+                "one": "%{count} paper not on file",
+                "other": "%{count} papers not on file"
+            },
+            "missing": "Missing",
+            "needed": "Needed for this vehicle",
+            "messageDispatch": "Message dispatch",
             "endsOn": "Ends %{date}",
             "endedOn": "Ended %{date}",
             "validTo": "Valid to %{date}",
