@@ -118,7 +118,7 @@
         "socketcluster-client": "^19.2.3",
         "tamagui": "1.125.20",
         "yarn": "^1.22.22",
-        "zod": "^3.25.76"
+        "zod": "^4.6.6"
     },
     "devDependencies": {
         "@babel/core": "^7.25.2",

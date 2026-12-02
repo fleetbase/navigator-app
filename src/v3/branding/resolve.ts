@@ -1,5 +1,5 @@
-import { ZodEffects, ZodNullable, ZodObject, ZodOptional, ZodRecord } from 'zod';
-import type { ZodTypeAny } from 'zod';
+import { ZodDefault, ZodNullable, ZodObject, ZodOptional, ZodRecord } from 'zod';
+import type { ZodType as ZodTypeAny } from 'zod';
 import { contrastRatio, mix } from './color';
 import { DEFAULT_BRANDING } from './defaults';
 import { brandPresets, legibleOn, schemePalettes, SCHEMES, type SchemeName, type StatusTone } from '../theme/palette';
@@ -66,8 +66,9 @@ const describe = (error: any) => error.issues.map((issue: any) => `${issue.path.
 
 function unwrap(schema: ZodTypeAny): ZodTypeAny {
     let current: any = schema;
-    while (current instanceof ZodOptional || current instanceof ZodNullable || current instanceof ZodEffects) {
-        current = current instanceof ZodEffects ? current.innerType() : current.unwrap();
+    // zod 4 keeps refinements on the schema itself, so only wrappers need peeling.
+    while (current instanceof ZodOptional || current instanceof ZodNullable || current instanceof ZodDefault) {
+        current = current.unwrap();
     }
     return current;
 }
@@ -93,8 +94,8 @@ function sanitize(schema: ZodTypeAny, value: unknown, path: string, source: stri
         let childSchema: ZodTypeAny | undefined;
         if (inner instanceof ZodObject) {
             childSchema = (inner.shape as Record<string, ZodTypeAny>)[key];
-        } else if (inner.keySchema.safeParse(key).success) {
-            childSchema = inner.valueSchema;
+        } else if ((inner.keyType as ZodTypeAny).safeParse(key).success) {
+            childSchema = inner.valueType as ZodTypeAny;
         }
         if (!childSchema) {
             issues.push({ source, path: childPath, message: 'Unknown or invalid key' });

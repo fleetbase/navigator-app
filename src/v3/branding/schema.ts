@@ -83,7 +83,7 @@ const FontWeight = z.enum(['400', '500', '600', '700', '800']);
 export const FontFamilySchema = z
     .object({
         faces: z
-            .record(FontWeight, z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/, 'Expected a PostScript font name'))
+            .partialRecord(FontWeight, z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/, 'Expected a PostScript font name'))
             .refine((faces) => Object.keys(faces).length > 0, 'At least one face is required'),
     })
     .strict();
@@ -154,7 +154,7 @@ export const NavigationSchema = z
         /** The tab the app opens on. */
         defaultTab: TabName,
         /** Per core tab: another icon from the set, or a label translation key. */
-        tabOverrides: z.record(z.enum(CORE_TABS), z.object({ icon: z.enum(TAB_ICONS), labelKey: z.string().min(1).max(80) }).partial().strict()),
+        tabOverrides: z.partialRecord(z.enum(CORE_TABS), z.object({ icon: z.enum(TAB_ICONS), labelKey: z.string().min(1).max(80) }).partial().strict()),
     })
     .partial()
     .strict();
@@ -191,7 +191,7 @@ export const StatusesSchema = z
     .record(z.string().regex(/^[a-z0-9_]{1,60}$/, 'Expected a snake_case status'), z.object({ tone: z.enum(STATUS_TONES), labelKey: z.string().min(1).max(80) }).partial({ labelKey: true }).strict())
     .refine((value) => Object.keys(value).length <= 100, 'At most 100 statuses');
 
-export const ScreensSchema = z.record(z.enum(SCREEN_IDS), z.object({ variant: z.string().regex(/^[a-zA-Z0-9_-]{1,40}$/) }).strict());
+export const ScreensSchema = z.partialRecord(z.enum(SCREEN_IDS), z.object({ variant: z.string().regex(/^[a-zA-Z0-9_-]{1,40}$/) }).strict());
 
 export const BRANDING_SECTIONS = {
     colors: ColorsSchema,
