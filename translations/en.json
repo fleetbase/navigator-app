@@ -2559,6 +2559,24 @@
             "groups": "Groups",
             "ended": "Ended · %{count}"
         },
+        "shelf": {
+            "finished": "Finished orders",
+            "hidden": "Hidden chats",
+            "finishedHint": "Chats for orders that are done. A new message brings one back.",
+            "hiddenHint": "Chats you swiped away. A new message brings one back.",
+            "thisWeek": "This week",
+            "earlier": "Earlier",
+            "clearAll": "Clear all finished chats",
+            "hide": "Hide",
+            "show": "Show",
+            "hiddenOne": "Chat hidden",
+            "hiddenMany": "%{count} chats hidden",
+            "shownOne": "Chat back in your list",
+            "undo": "Undo",
+            "back": "Chats",
+            "emptyFinished": "No finished chats",
+            "emptyHidden": "No hidden chats"
+        },
         "empty": {
             "title": "No chats yet",
             "body": "Chats with your team and with customers on your orders appear here.",

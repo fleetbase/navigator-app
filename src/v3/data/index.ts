@@ -9,6 +9,7 @@ export * from './useOrderTimeline';
 export * from './useFuelReports';
 export * from './useIssues';
 export * from './useChat';
+export * from './chatShelf';
 export * from './useAccount';
 export * from './useTracker';
 export * from './useOtpSignIn';
