@@ -14,6 +14,9 @@ import { PortalHost, PortalProvider } from '@gorhom/portal';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { NavigationContainer } from '@react-navigation/native';
 import BootSplash from 'react-native-bootsplash';
+import { View } from 'react-native';
+import { LaunchCurtain, showsMoonlit } from './launch/LaunchCurtain';
+import { getBuildBranding } from './branding';
 import { TamaguiProvider, Theme } from 'tamagui';
 
 import waypointConfig, { type SchemeName } from './theme';
@@ -237,18 +240,28 @@ function ThemedRoot({ scheme, children }: { scheme?: SchemeName; children: (s: S
 
     // react-native-bootsplash needs an explicit hide(). v2 did it in BootScreen,
     // which the v3 tree does not mount — without this the app sits on the splash
-    // forever. Runs once the themed tree has committed, so there is no flash of
-    // an unthemed frame.
+    // forever.
     //
     // The first screens, component overrides and custom routes load before the
     // splash goes (they load through `import()`, see src/v3/extensions), so the
     // first frame a driver sees is never a blank loading frame. Capped, so a slow
     // device still leaves the splash.
+    //
+    // Navigator's own build plays its launch (the moonlit road, LaunchCurtain) over
+    // the app while that happens: the phone's launch screen goes as soon as the
+    // curtain is on screen, and the curtain goes when the screens are ready. A
+    // client build with its own launch colour goes straight from the splash to the app.
+    const ready = React.useMemo(() => Promise.race([preloadInitialScreens(), new Promise((resolve) => setTimeout(resolve, 1500))]), []);
+    const [curtain, setCurtain] = React.useState(() => showsMoonlit(getBuildBranding().branding.boot));
     React.useEffect(() => {
-        const cap = new Promise((resolve) => setTimeout(resolve, 1500));
-        void Promise.race([preloadInitialScreens(), cap]).then(() => BootSplash.hide({ fade: true }).catch(() => {}));
-    }, []);
-    return children(scheme ?? resolved);
+        if (!curtain) void ready.then(() => BootSplash.hide({ fade: true }).catch(() => {}));
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    return (
+        <View style={{ flex: 1 }}>
+            {children(scheme ?? resolved)}
+            {curtain ? <LaunchCurtain ready={ready} onShown={() => void BootSplash.hide({ fade: true }).catch(() => {})} onGone={() => setCurtain(false)} /> : null}
+        </View>
+    );
 }
 
 export function V3App({

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="1024" height="1024">
+  <!-- The V8 arrow alone on transparent: the Android 12+ splash, which can only show a centred logo on a colour. -->
+  <defs>
+    <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C4D6FF"/>
+    </linearGradient>
+  </defs>
+  <path d="M60 12 L101 106 L60 89 L19 106 Z" fill="url(#ice)"/>
+  <g fill="#2C5BE6">
+    <rect x="58.4" y="36" width="3.2" height="8" rx="1.6"/>
+    <rect x="57.7" y="52" width="4.6" height="11" rx="2.3"/>
+    <rect x="56.8" y="70" width="6.4" height="14" rx="3.2"/>
+  </g>
+</svg>

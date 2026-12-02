@@ -13,7 +13,7 @@ describe('resolveBranding', () => {
         expect(branding.navigation.tabs).toEqual(['Today', 'Route', 'Orders', 'Inbox', 'Account']);
         expect(branding.shape.radius).toEqual({ compact: 10, hero: 18 });
         expect(branding.typography.scale).toBe(1);
-        expect(branding.boot.background).toBe('#0B1017');
+        expect(branding.boot.background).toBe('#04060B');
         expect(branding.features.earnings).toBe(false);
     });
 

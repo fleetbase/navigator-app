@@ -8,12 +8,16 @@
  * Artwork comes from brand/ (a client build's own folder), falling back to the
  * templates in assets/:
  *
- *   brand/app-icon.png       1024×1024, no transparency
- *   brand/splash-screen.png  the launch screen logo
+ *   brand/app-icon.png           1024×1024, no transparency
+ *   brand/notification-icon.png  optional: Android's notification icon, a white silhouette on transparent
+ *   brand/splash-screen.png      the launch screen logo (all of Android's splash; iOS's when there is no background)
+ *   brand/launch-background.png  optional: the whole iOS launch screen, full bleed, 1290×2796
+ *
+ * Navigator's own PNGs in assets/ are rendered from SVG by scripts/render-brand-art.js.
  *
  * The launch screen's background is `--background`, else branding
  * `boot.background` read from brand/navigator.brand.ts, else Waypoint dark
- * (#0B1017) — the colour the app's first frame paints, so there is no flash
+ * (#04060B, the top of the launch screen's sky) — the colour the app's first frame paints, so there is no flash
  * between the native splash and the app.
  *
  * These write into ios/ and android/. A client build runs them in its release
@@ -25,7 +29,7 @@ const vm = require('vm');
 const { execSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
-const DEFAULT_BACKGROUND = '#0B1017';
+const DEFAULT_BACKGROUND = '#04060B';
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 const firstExisting = (files) => files.find((file) => fs.existsSync(path.join(ROOT, file)));
@@ -81,8 +85,9 @@ const run = (command) => {
 function generateIcon() {
     const icon = firstExisting(['brand/app-icon.png', 'assets/app-icon.png']);
     if (!icon) throw new Error('No app icon: add brand/app-icon.png (1024×1024).');
-    run(`npx app-icon generate -i ./${icon}`);
-    run(`node scripts/fix-android-app-icons.js --input ./${icon}`);
+    run(`node scripts/write-ios-app-icons.js --input ./${icon}`);
+    const notification = firstExisting(['brand/notification-icon.png', 'assets/notification-icon.png']);
+    run(`node scripts/fix-android-app-icons.js --input ./${icon}${notification ? ` --notification ./${notification}` : ''}`);
 }
 
 function generateLaunchScreen() {
@@ -91,6 +96,9 @@ function generateLaunchScreen() {
     const background = launchBackground();
     run(`npx react-native generate-bootsplash ./${splash} --background=${background} --logo-width=100 --flavor=main`);
     run(`node scripts/fix-android-launch-screen.js --input ./${splash}`);
+    // brand/ wins over assets/: a client build with only its own logo keeps the logo, not Navigator's picture.
+    const picture = fs.existsSync(path.join(ROOT, 'brand/splash-screen.png')) ? firstExisting(['brand/launch-background.png']) : firstExisting(['assets/launch-background.png']);
+    if (picture) run(`node scripts/fix-ios-launch-screen.js --input ./${picture} --background ${background}`);
 }
 
 module.exports = { readBrandConfig, launchBackground };

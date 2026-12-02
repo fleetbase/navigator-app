@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="512" height="512">
+  <!-- Android notification icon: a white silhouette (Android tints it), the lane cut out. -->
+  <defs>
+    <mask id="lane">
+      <rect width="120" height="120" fill="#fff"/>
+      <rect x="57.6" y="34" width="4.8" height="10" rx="2.4" fill="#000"/>
+      <rect x="56.9" y="51" width="6.2" height="13" rx="3.1" fill="#000"/>
+      <rect x="56" y="70" width="8" height="15" rx="4" fill="#000"/>
+    </mask>
+  </defs>
+  <path d="M60 10 L103 108 L60 90 L17 108 Z" fill="#FFFFFF" mask="url(#lane)"/>
+</svg>

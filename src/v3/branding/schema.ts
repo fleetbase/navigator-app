@@ -132,6 +132,14 @@ export const BootSchema = z
     .object({
         /** The launch screen's background (scripts/generate-app-assets.js), and the colour behind the app while it starts. */
         background: BrandHex,
+        /**
+         * What the app shows while it starts, after the phone's own launch screen:
+         * 'moonlit' is Navigator's road (src/v3/launch/LaunchCurtain.tsx), 'plain' goes
+         * straight to the app. Unset, a build that keeps Navigator's launch colour gets
+         * 'moonlit' and one with its own colour gets 'plain', so a client's own launch
+         * screen is never followed by Navigator's.
+         */
+        launch: z.enum(['moonlit', 'plain']),
     })
     .partial()
     .strict();
