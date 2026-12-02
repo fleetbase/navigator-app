@@ -9,6 +9,7 @@ import type {
     IssueRecord,
     TrailerRecord,
 } from '../../data';
+import type { EarningsJob, EarningsTarget } from '../../data/money';
 
 type None = Record<string, never> | undefined;
 
@@ -38,7 +39,7 @@ export type ScreenParamMap = {
     'order.workOrder': { orderId?: string; activityCode?: string };
     'offers.list': None;
     'inbox.list': None;
-    'inbox.conversation': { channel?: ChatChannelRecord; channelId?: string };
+    'inbox.conversation': { channel?: ChatChannelRecord; channelId?: string; /** Put in the composer, unsent. */ text?: string };
     'inbox.newConversation': None;
     'account.home': None;
     'account.profile': None;
@@ -52,6 +53,7 @@ export type ScreenParamMap = {
     'money.handIns': None;
     'money.receipt': { handoverId?: string };
     'money.payouts': None;
+    'money.jobPay': { job: EarningsJob; currency?: string | null; target?: EarningsTarget | null };
     'money.collect': { orderId?: string };
     'fuel.log': { vehicleId?: string } | undefined;
     'fuel.report': { report?: FuelReportRecord; previous?: FuelReportRecord };

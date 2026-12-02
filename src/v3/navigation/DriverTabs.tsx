@@ -137,6 +137,7 @@ const CashHandInH = screenSlot('money.handIn');
 const CashHandInsH = screenSlot('money.handIns');
 const CashReceiptH = screenSlot('money.receipt');
 const PayoutsH = screenSlot('money.payouts');
+const JobPayH = screenSlot('money.jobPay');
 // The cash calculator (s35) draws its own header: the way back, "Collect cash" and the order number.
 const CashCollectH = screenSlot('money.collect');
 const ProfileEditH = withHeader('nav.profileEdit', screenSlot('account.profile'));
@@ -297,6 +298,7 @@ function AccountStack() {
             <Stack.Screen name="CashHandIn" component={CashHandInH} />
             <Stack.Screen name="CashHandIns" component={CashHandInsH} />
             <Stack.Screen name="CashReceipt" component={CashReceiptH} />
+            <Stack.Screen name="JobPay" component={JobPayH} />
             <Stack.Screen name="Payouts" component={PayoutsH} />
             <Stack.Screen name="ProfileEdit" component={ProfileEditH} />
             <Stack.Screen name="Permissions" component={PermissionsPrimerH} />

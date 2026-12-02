@@ -62,6 +62,7 @@ export function Earnings({ navigation }: { navigation: Nav }) {
             organizationName={organization?.name}
             onBack={navigation.goBack}
             onOpenOrder={(orderId) => navigation.navigate('Orders', { screen: 'OrderDetail', params: { orderId }, initial: false })}
+            onOpenJobPay={(job, currency, target) => navigation.navigate('JobPay', { job, currency, target })}
             onOpenPayouts={() => navigation.navigate('Payouts', {})}
             onOpenCash={() => navigation.navigate('CashHandIn', {})}
             onMessageDispatch={() => navigation.navigate('Inbox', {})}

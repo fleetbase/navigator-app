@@ -807,6 +807,37 @@
             },
             "handItIn": "Hand it in at the depot when you finish. The depot confirms it in the app.",
             "carryOn": "Carry on with the waypoint"
+        },
+        "jobPay": {
+            "title": "Job pay",
+            "missing": "This job's pay isn't here any more. Go back to Earnings and pull to refresh.",
+            "finishedAt": "finished %{time}",
+            "waypoints": {
+                "one": "%{count} waypoint",
+                "other": "%{count} waypoints"
+            },
+            "plan": "%{name} plan",
+            "held": "On hold while dispatch looks at this job.",
+            "heldBecause": "On hold: %{reason}",
+            "howHeading": "How it was worked out",
+            "adjusted": "Changed by dispatch",
+            "tip": "Tip",
+            "tipDetail": "from the customer, in full",
+            "total": "Total",
+            "weeklyTarget": "Weekly target",
+            "targetCount": "%{done} of %{goal} jobs",
+            "targetLeft": {
+                "one": "%{count} more for +%{bonus}",
+                "other": "%{count} more for +%{bonus}"
+            },
+            "targetLeftBy": {
+                "one": "%{count} more by %{day} for +%{bonus}",
+                "other": "%{count} more by %{day} for +%{bonus}"
+            },
+            "targetMet": "Target reached: +%{bonus}",
+            "somethingWrong": "Something looks wrong? Message dispatch",
+            "openOrder": "Open the order",
+            "messageIntro": "About my pay for %{tracking}:"
         }
     },
     "failedDelivery": {

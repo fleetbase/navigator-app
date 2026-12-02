@@ -65,6 +65,7 @@ export const defaultScreens: ScreenRegistryDefinition = {
     'money.handIns': { load: pick(moneyRoutes, 'CashHandIns') },
     'money.receipt': { load: pick(moneyRoutes, 'CashReceipt') },
     'money.payouts': { load: pick(moneyRoutes, 'Payouts') },
+    'money.jobPay': { load: pick(moneyRoutes, 'JobPay') },
     'money.collect': { load: pick(moneyRoutes, 'CashCollect') },
 
     'fuel.log': { load: pick(reports, 'FuelLog') },

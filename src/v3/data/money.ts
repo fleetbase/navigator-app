@@ -93,6 +93,31 @@ export interface EarningsJob {
     payment?: 'cash' | 'card' | null;
     cash_amount?: number | null;
     offer?: boolean;
+    /** How the pay was worked out, one line per piece of the driver's pay plan (s257). Absent from servers without pay plans. */
+    lines?: PayLine[];
+    plan_name?: string | null;
+    distance_m?: number | null;
+    waypoints?: number | null;
+    /** A manual change by dispatch, with its reason. */
+    adjusted?: { amount: number; reason?: string | null } | null;
+}
+
+/** One piece of a job's pay, in the driver's words: "30% of the delivery fee" / "£40.00 fee · your rate". */
+export interface PayLine {
+    key: string;
+    label: string;
+    detail?: string | null;
+    amount: number;
+}
+
+/** A bonus the driver is working towards: "34 of 60 jobs", "+£40 by Sunday". */
+export interface EarningsTarget {
+    name?: string | null;
+    done: number;
+    goal: number;
+    bonus: number;
+    currency?: string | null;
+    ends_at?: string | null;
 }
 
 export interface Payout {
@@ -130,6 +155,7 @@ export interface Earnings {
     days?: { date: string; jobs: EarningsJob[] }[];
     payout?: Payout | null;
     payout_failed?: FailedPayout | null;
+    target?: EarningsTarget | null;
 }
 
 /* -- Kept on the phone. ------------------------------------------------------ */

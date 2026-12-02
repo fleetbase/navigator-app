@@ -48,6 +48,7 @@ export const SCREEN_IDS = [
     'money.handIns',
     'money.receipt',
     'money.payouts',
+    'money.jobPay',
     'money.collect',
     // Reports
     'fuel.log',

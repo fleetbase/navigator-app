@@ -289,8 +289,11 @@ export function ConversationScreen({
     userId,
     onOpenOrder,
     onBack,
+    initialText,
 }: {
     channelId?: string;
+    /** Text already in the composer when the chat opens (Job pay's "Something looks wrong?"); the driver edits and sends it. */
+    initialText?: string;
     channel?: ChatChannelRecord | null;
     userId?: string;
     /** Opens the order this chat is about. Without it the order line is shown but not tappable. */
@@ -313,7 +316,7 @@ export function ConversationScreen({
     const { remove } = useDeleteMessage();
     useMarkChannelRead(channel, me?.id, isOnline);
 
-    const [draft, setDraft] = useState('');
+    const [draft, setDraft] = useState(initialText ?? '');
     const [pending, setPending] = useState<{ file: UploadedFile; uri?: string }[]>([]);
     const [waiting, setWaiting] = useState<WaitingMessage[]>([]);
     const [sheetOpen, setSheetOpen] = useState(false);

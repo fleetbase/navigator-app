@@ -14,7 +14,8 @@
  * Earnings row, and opened anyway this says pay is not shown. Bank details are
  * never asked for here: a failed payout says where to fix them.
  *
- * Tap a row: the order. Tap the payout line: the payout history.
+ * Tap a row: how its pay was worked out (Job pay), or the order when the
+ * server sent no pay lines. Tap the payout line: the payout history.
  */
 import { useMemo, useState } from 'react';
 import { RefreshControl } from 'react-native';
@@ -30,7 +31,8 @@ import { useSync } from '../shell';
 import { formatClock, formatDuration } from '../format';
 import { Card, Chip, Chevron, SectionLabel } from './me/parts';
 import { IssueButton, IssueHeader, IssueMessage, Sx } from './me/issueParts';
-import { useDriverCash, useEarnings, type EarningsJob, type EarningsPeriod, type Payout } from '../data/money';
+import { useDriverCash, useEarnings, type EarningsJob, type EarningsPeriod, type EarningsTarget, type Payout } from '../data/money';
+import { TargetCard } from './money/JobPayScreen';
 import { FigureRow, MoneyIcon, MoneyTag, WeekBars, money } from './money/parts';
 import { useTopInset } from '../navigation/useTopInset';
 
@@ -42,6 +44,8 @@ export interface EarningsScreenProps {
     organizationName?: string;
     onBack?: () => void;
     onOpenOrder?: (orderId: string) => void;
+    /** A job whose pay lines came with it opens Job pay (s257) instead of the order. */
+    onOpenJobPay?: (job: EarningsJob, currency?: string | null, target?: EarningsTarget | null) => void;
     onOpenPayouts?: () => void;
     onOpenCash?: () => void;
     onMessageDispatch?: () => void;
@@ -148,7 +152,7 @@ function Figure({ value, label, cash, onPress, testID }: { value: string; label:
     );
 }
 
-export function EarningsScreen({ driverId, reloadToken = 0, organizationName, onBack, onOpenOrder, onOpenPayouts, onOpenCash, onMessageDispatch }: EarningsScreenProps) {
+export function EarningsScreen({ driverId, reloadToken = 0, organizationName, onBack, onOpenOrder, onOpenJobPay, onOpenPayouts, onOpenCash, onMessageDispatch }: EarningsScreenProps) {
     const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
@@ -292,12 +296,14 @@ export function EarningsScreen({ driverId, reloadToken = 0, organizationName, on
                     ) : null}
                 </Card>
 
+                {earnings.target ? <TargetCard target={earnings.target} currency={currency} t={t} testID="earnings-target" /> : null}
+
                 {(earnings.days ?? []).map((day) => (
                     <YStack key={day.date} gap={10} testID={`earnings-day-${day.date}`}>
                         <SectionLabel>{t('money.earnings.dayHeading', { day: dayLabel(day.date, { weekday: 'long', day: 'numeric', month: 'short' }), count: day.jobs.length })}</SectionLabel>
                         <Card flush borderRadius={16} accessibilityRole="list">
                             {day.jobs.map((job, i) => (
-                                <JobRow key={job.id} job={job} first={i === 0} t={t} onPress={onOpenOrder ? () => onOpenOrder(job.id) : undefined} />
+                                <JobRow key={job.id} job={job} first={i === 0} t={t} onPress={job.lines?.length && onOpenJobPay ? () => onOpenJobPay(job, currency, earnings.target ?? null) : onOpenOrder ? () => onOpenOrder(job.id) : undefined} />
                             ))}
                         </Card>
                     </YStack>

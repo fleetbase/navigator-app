@@ -7,7 +7,9 @@ import CashHandInScreen from '../../screens/money/CashHandInScreen';
 import CashHandInsScreen, { CashReceiptScreen } from '../../screens/money/CashHandInsScreen';
 import PayoutsScreen from '../../screens/money/PayoutsScreen';
 import CashCollectScreen from '../../screens/money/CashCollectScreen';
-import { useCurrentOrganization } from '../../data';
+import JobPayScreen from '../../screens/money/JobPayScreen';
+import { useCurrentOrganization, useOrderDispatchChannel } from '../../data';
+import type { EarningsJob, EarningsTarget } from '../../data/money';
 import { useDriverId, useFocusCount, type Nav } from '../session';
 
 const openOrder = (navigation: Nav) => (orderId: string) => navigation.navigate('Orders', { screen: 'OrderDetail', params: { orderId }, initial: false });
@@ -49,6 +51,28 @@ export function CashCollect({ route, navigation }: { route: { params?: { orderId
             onCantPay={() => {
                 navigation.goBack();
                 navigation.navigate('FailedDelivery', { orderId: route.params?.orderId });
+            }}
+        />
+    );
+}
+
+/* Job pay (s257): how one job's pay was worked out. "Something looks wrong?" opens the order's chat with dispatch, the pay lines typed in. */
+export function JobPay({ route, navigation }: { route: { params?: { job?: EarningsJob; currency?: string | null; target?: EarningsTarget | null } }; navigation: Nav }) {
+    const job = route.params?.job;
+    const { open, isOpening } = useOrderDispatchChannel(job?.id);
+    return (
+        <JobPayScreen
+            job={job}
+            currency={route.params?.currency}
+            target={route.params?.target}
+            onBack={navigation.goBack}
+            onOpenOrder={openOrder(navigation)}
+            messaging={isOpening}
+            onMessageDispatch={(text) => {
+                void open().then((channel) => {
+                    if (channel) navigation.navigate('Inbox', { screen: 'Conversation', params: { channel, channelId: channel.id, text }, initial: false });
+                    else navigation.navigate('Inbox', {});
+                });
             }}
         />
     );
