@@ -28,12 +28,14 @@ export const getSystemVersion = () => '';
 export const getBrand = () => 'Browser';
 export const getModel = () => navigator.userAgent;
 export const getDeviceId = () => 'web';
+export const getInstallerPackageNameSync = () => 'web';
 export const isTablet = () => false;
 export const isEmulator = async () => false;
 export const hasNotch = () => false;
 
 export default {
     getUniqueId,
+    getInstallerPackageNameSync,
     getVersion,
     getBuildNumber,
     getReadableVersion,
