@@ -53,7 +53,7 @@ describe('a brand file', () => {
         expect(fontFaces.ui[400]).toBe('Inter-Regular');
         expect(fontFaces.ui[600]).toBe('Inter-Bold');
         expect(fontFaces.heading[700]).toBe('Inter-Bold');
-        expect(fontFaces.mono[400]).toBe('JetBrainsMono-Regular');
+        expect(fontFaces.mono[400]).toBe('GeistMono-Regular');
     });
 
     it('maps a custom status onto a design tone, keeping its glyph and shape', () => {

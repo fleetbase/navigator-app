@@ -93,6 +93,13 @@ const testIDs = (t: ReactTestRenderer.ReactTestRenderer) => {
     return out;
 };
 const byID = (t: ReactTestRenderer.ReactTestRenderer, id: string) => t.root.findAll((n) => n.props?.testID === id)[0];
+const press = (t: ReactTestRenderer.ReactTestRenderer, id: string) =>
+    ReactTestRenderer.act(() => {
+        (byID(t, id).props as { onPress?: () => void }).onPress?.();
+    });
+/** A FootButton says it is off through accessibilityState; `disabled` is not a prop it takes. */
+const disabled = (t: ReactTestRenderer.ReactTestRenderer, id: string) =>
+    (t.root.findAll((n) => n.props?.testID === id && !!n.props?.accessibilityState)[0]?.props.accessibilityState as { disabled?: boolean } | undefined)?.disabled;
 
 describe('FuelLogScreen', () => {
     it.each(SCHEMES)('renders in the %s scheme', async (scheme) => {
@@ -104,8 +111,9 @@ describe('FuelLogScreen', () => {
     it('scopes the query with driver=, not driver_uuid', async () => {
         // driver_uuid and driver_assigned are ignored by the API and would
         // return every driver's fuel spend in the company.
-        await mount(<FuelLogScreen driverId="driver_1" />);
+        const t = await mount(<FuelLogScreen driverId="driver_1" />);
         const url = String(fetchMock.mock.calls[0]?.[0] ?? '');
+        ReactTestRenderer.act(() => t.unmount());
         expect(url).toContain('driver=driver_1');
         expect(url).not.toContain('driver_uuid');
         expect(url).not.toContain('driver_assigned');
@@ -113,18 +121,27 @@ describe('FuelLogScreen', () => {
 
     it('renders cost from minor units', async () => {
         const t = await mount(<FuelLogScreen driverId="driver_1" />);
+        // The fixtures are older than this month; "All" shows them.
+        press(t, 'fuel-period-all');
         // "7325" SGD is $73.25, not $7,325.
         expect(textOf(t)).toContain('73.25');
         expect(textOf(t)).not.toContain('7,325');
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('shows economy on the later fill and not on the first', async () => {
+    it('works out economy from two fills in a row, and asks for one more when there is only one', async () => {
         const t = await mount(<FuelLogScreen driverId="driver_1" />);
-        const ids = testIDs(t);
-        expect(ids).toContain('economy-fuel_report_b');
-        expect(ids).not.toContain('economy-fuel_report_a');
+        press(t, 'fuel-period-all');
+        // 500 km on the later 40 L is 8.0 L/100km.
+        expect(textOf(t)).toContain('8.0');
+        expect(textOf(t)).not.toContain('needs one more fill-up');
         ReactTestRenderer.act(() => t.unmount());
+
+        mockList([older]);
+        const one = await mount(<FuelLogScreen driverId="driver_1" />);
+        press(one, 'fuel-period-all');
+        expect(textOf(one)).toContain('needs one more fill-up');
+        ReactTestRenderer.act(() => one.unmount());
     });
 
     it('refetches when the reload token changes, so a new fill shows on return', async () => {
@@ -204,8 +221,9 @@ describe('FuelReportScreen', () => {
         expect(testIDs(withPrev)).toContain('fuel-row-economy');
         ReactTestRenderer.act(() => withPrev.unmount());
 
+        // Without an earlier fill there is no tank to work it out from: the row is left out.
         const without = await mount(<FuelReportScreen report={newer} />);
-        expect(testIDs(without)).toContain('fuel-no-economy');
+        expect(testIDs(without)).not.toContain('fuel-row-economy');
         ReactTestRenderer.act(() => without.unmount());
     });
 
@@ -215,16 +233,22 @@ describe('FuelReportScreen', () => {
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('says the rejection reason is not available rather than inventing one', async () => {
+    it('locks a rejected fill-up: no edit or remove, and says dispatch has checked it', async () => {
         const t = await mount(<FuelReportScreen report={{ ...newer, status: 'rejected' }} />);
-        expect(testIDs(t)).toContain('fuel-rejected');
-        expect(textOf(t)).toContain('not shared with the driver app');
+        const ids = testIDs(t);
+        expect(ids).toContain('fuel-locked');
+        expect(ids).not.toContain('fuel-edit');
+        expect(ids).not.toContain('fuel-remove');
+        expect(textOf(t)).toContain("Dispatch has checked this fill-up");
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('is honest that fuel-card matching is invisible here', async () => {
+    it('offers edit and remove while the fill-up is still a draft', async () => {
         const t = await mount(<FuelReportScreen report={newer} />);
-        expect(testIDs(t)).toContain('fuel-card-note');
+        const ids = testIDs(t);
+        expect(ids).toContain('fuel-edit');
+        expect(ids).toContain('fuel-remove');
+        expect(ids).not.toContain('fuel-locked');
         ReactTestRenderer.act(() => t.unmount());
     });
 });
@@ -235,91 +259,108 @@ describe('FuelReportCreateScreen', () => {
             (byID(t, id).props as { onChangeText?: (s: string) => void }).onChangeText?.(text);
         });
 
+    const vehicle = { id: 'v1', name: 'CEN-01' };
+    const handlers = { onBack: jest.fn(), onRetake: jest.fn(), onSaved: jest.fn() };
+    const save = async (t: ReactTestRenderer.ReactTestRenderer) =>
+        ReactTestRenderer.act(async () => {
+            (byID(t, 'create-save').props as { onPress?: () => void }).onPress?.();
+            await Promise.resolve();
+        });
+    const posted = () => {
+        const post = fetchMock.mock.calls.find((c) => String(c[1]?.method).toUpperCase() === 'POST');
+        return JSON.parse(String(post?.[1]?.body));
+    };
+
     it.each(SCHEMES)('renders in the %s scheme', async (scheme) => {
-        const t = await mount(<FuelReportCreateScreen driverId="driver_1" />, scheme);
+        const t = await mount(<FuelReportCreateScreen driverId="driver_1" vehicle={vehicle} {...handlers} />, scheme);
         expect(t.toJSON()).toBeTruthy();
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('cannot save until odometer and volume are both given', async () => {
-        const t = await mount(<FuelReportCreateScreen driverId="driver_1" />);
-        expect(byID(t, 'create-save').props.disabled).toBe(true);
+    it('cannot save until a vehicle, the odometer and the volume are all given', async () => {
+        const none = await mount(<FuelReportCreateScreen driverId="driver_1" {...handlers} />);
+        type(none, 'input-odometer', '31240');
+        type(none, 'input-volume', '38.5');
+        expect(disabled(none, 'create-save')).toBe(true);
+        expect(textOf(none)).toContain('Choose the vehicle to save');
+        ReactTestRenderer.act(() => none.unmount());
+
+        const t = await mount(<FuelReportCreateScreen driverId="driver_1" vehicle={vehicle} {...handlers} />);
+        expect(disabled(t, 'create-save')).toBe(true);
         type(t, 'input-odometer', '31240');
-        expect(byID(t, 'create-save').props.disabled).toBe(true);
+        expect(disabled(t, 'create-save')).toBe(true);
         type(t, 'input-volume', '38.5');
-        expect(byID(t, 'create-save').props.disabled).toBe(false);
+        expect(disabled(t, 'create-save')).toBe(false);
         ReactTestRenderer.act(() => t.unmount());
     });
 
     it('sends the cost in minor units', async () => {
-        const t = await mount(<FuelReportCreateScreen driverId="driver_1" currency="SGD" />);
+        const t = await mount(<FuelReportCreateScreen driverId="driver_1" currency="SGD" vehicle={vehicle} {...handlers} />);
         type(t, 'input-odometer', '31240');
         type(t, 'input-volume', '38.5');
         type(t, 'input-amount', '73.25');
-        await ReactTestRenderer.act(async () => {
-            (byID(t, 'create-save').props as { onPress?: () => void }).onPress?.();
-            await Promise.resolve();
-        });
+        await save(t);
 
-        const post = fetchMock.mock.calls.find((c) => String(c[1]?.method).toUpperCase() === 'POST');
-        const body = JSON.parse(String(post?.[1]?.body));
+        const body = posted();
         // $73.25 is stored as 7325.
         expect(body.amount).toBe('7325');
         expect(body.currency).toBe('SGD');
         expect(body.driver).toBe('driver_1');
-        expect(body.volume).toBe('38.5');
+        expect(body.vehicle).toBe('v1');
+        expect(Number(body.volume)).toBe(38.5);
         ReactTestRenderer.act(() => t.unmount());
     });
 
     it('omits cost entirely when the driver leaves it blank', async () => {
-        const t = await mount(<FuelReportCreateScreen driverId="driver_1" />);
+        const t = await mount(<FuelReportCreateScreen driverId="driver_1" vehicle={vehicle} {...handlers} />);
         type(t, 'input-odometer', '31240');
         type(t, 'input-volume', '38.5');
-        await ReactTestRenderer.act(async () => {
-            (byID(t, 'create-save').props as { onPress?: () => void }).onPress?.();
-            await Promise.resolve();
-        });
-        const post = fetchMock.mock.calls.find((c) => String(c[1]?.method).toUpperCase() === 'POST');
-        const body = JSON.parse(String(post?.[1]?.body));
-        expect('amount' in body).toBe(false);
+        await save(t);
+        expect('amount' in posted()).toBe(false);
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('warns when the odometer is below the previous reading', async () => {
-        const t = await mount(<FuelReportCreateScreen driverId="driver_1" lastReport={older} />);
+    it('warns when the odometer is below the previous reading, and asks once before saving it', async () => {
+        const t = await mount(<FuelReportCreateScreen driverId="driver_1" vehicle={vehicle} reports={[older]} {...handlers} />);
         type(t, 'input-odometer', '100');
-        ReactTestRenderer.act(() => {
-            (byID(t, 'input-odometer').props as { onBlur?: () => void }).onBlur?.();
-        });
-        expect(textOf(t)).toContain('below your last reading');
-        expect(byID(t, 'create-save').props.disabled).toBe(true);
+        type(t, 'input-volume', '40');
+        expect(textOf(t)).toContain('Less than the last reading');
+        // A check, not a block: save asks, and nothing is sent until "Save anyway".
+        await save(t);
+        expect(testIDs(t)).toContain('fuel-check-odometer_behind');
+        expect(fetchMock.mock.calls.some((c) => String(c[1]?.method).toUpperCase() === 'POST')).toBe(false);
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('previews economy before saving, so a typo is visible at the pump', async () => {
-        const t = await mount(<FuelReportCreateScreen driverId="driver_1" lastReport={older} />);
+    it('shows the distance since the last fill-up, so a typo is visible at the pump', async () => {
+        const t = await mount(<FuelReportCreateScreen driverId="driver_1" vehicle={vehicle} reports={[older]} {...handlers} />);
         type(t, 'input-odometer', '25620');
         type(t, 'input-volume', '40');
-        expect(testIDs(t)).toContain('economy-preview');
-        // 500 km on 40 L is 8.0 L/100km.
-        expect(textOf(t)).toContain('8.0 L/100km');
+        expect(textOf(t)).toContain('Since the last fill-up');
+        expect(textOf(t)).toContain('+500');
         ReactTestRenderer.act(() => t.unmount());
     });
 
     it('rejects non-numeric input rather than posting it', async () => {
-        const t = await mount(<FuelReportCreateScreen driverId="driver_1" />);
+        const t = await mount(<FuelReportCreateScreen driverId="driver_1" vehicle={vehicle} {...handlers} />);
+        type(t, 'input-odometer', '31240');
         type(t, 'input-volume', '38.5.2');
         ReactTestRenderer.act(() => {
             (byID(t, 'input-volume').props as { onBlur?: () => void }).onBlur?.();
         });
-        expect(byID(t, 'create-save').props.disabled).toBe(true);
+        expect(disabled(t, 'create-save')).toBe(true);
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('says which designed fields the server cannot store', async () => {
-        const t = await mount(<FuelReportCreateScreen driverId="driver_1" />);
-        expect(testIDs(t)).toContain('unsupported-note');
-        expect(textOf(t)).toContain('Fuel type, station and receipt photos');
+    it('sends the fuel type and station, which the server now stores', async () => {
+        const t = await mount(<FuelReportCreateScreen driverId="driver_1" vehicle={vehicle} {...handlers} />);
+        type(t, 'input-odometer', '31240');
+        type(t, 'input-volume', '38.5');
+        press(t, 'fuel-type-diesel');
+        await save(t);
+        const body = posted();
+        expect(body.fuel_type).toBeTruthy();
+        expect('station' in body).toBe(true);
         ReactTestRenderer.act(() => t.unmount());
     });
 });

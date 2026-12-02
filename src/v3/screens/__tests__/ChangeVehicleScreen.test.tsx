@@ -72,6 +72,8 @@ const testIDs = (t: ReactTestRenderer.ReactTestRenderer) => {
     return out;
 };
 const byID = (t: ReactTestRenderer.ReactTestRenderer, id: string) => t.root.findAll((n) => n.props?.testID === id)[0];
+/** How the list marks the driver's own vehicle (myVehicle.change.yours). */
+const YOURS = 'Yours';
 const putCalls = () => fetchMock.mock.calls.filter(([, init]) => (init as { method?: string })?.method === 'PUT');
 
 describe('isAssignable', () => {
@@ -116,50 +118,81 @@ describe('ChangeVehicleScreen', () => {
         ReactTestRenderer.act(() => t.unmount());
     });
 
+    /** Picks a vehicle, opens the confirmation at the foot, and switches to it from the sheet. */
+    async function pickAndSwitch(t: ReactTestRenderer.ReactTestRenderer, id: string) {
+        await ReactTestRenderer.act(async () => {
+            (byID(t, `vehicle-option-${id}`).props as { onPress?: () => void }).onPress?.();
+        });
+        await ReactTestRenderer.act(async () => {
+            (byID(t, 'change-vehicle-confirm').props as { onPress?: () => void }).onPress?.();
+        });
+        await ReactTestRenderer.act(async () => {
+            (byID(t, 'change-vehicle-switch')?.props as { onPress?: () => void } | undefined)?.onPress?.();
+            await Promise.resolve();
+        });
+    }
+
     it('assigns by public id, which is what the endpoint resolves', async () => {
         const t = await mount(<ChangeVehicleScreen driverId="driver_1" currentVehicleId="vehicle_a" />);
-        await ReactTestRenderer.act(async () => {
-            (byID(t, 'vehicle-option-vehicle_c').props as { onPress?: () => void }).onPress?.();
-        });
-        expect(putCalls()).toHaveLength(1);
-        expect(String(putCalls()[0][0])).toContain('drivers/driver_1');
-        expect(JSON.parse((putCalls()[0][1] as { body: string }).body).vehicle).toBe('vehicle_c');
-        ReactTestRenderer.act(() => t.unmount());
+        try {
+            await pickAndSwitch(t, 'vehicle_c');
+            expect(putCalls()).toHaveLength(1);
+            expect(String(putCalls()[0][0])).toContain('drivers/driver_1');
+            expect(JSON.parse((putCalls()[0][1] as { body: string }).body).vehicle).toBe('vehicle_c');
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
+    });
+
+    it('asks before switching, rather than switching on one tap', async () => {
+        const t = await mount(<ChangeVehicleScreen driverId="driver_1" currentVehicleId="vehicle_a" />);
+        try {
+            await ReactTestRenderer.act(async () => {
+                (byID(t, 'vehicle-option-vehicle_c').props as { onPress?: () => void }).onPress?.();
+            });
+            expect(putCalls()).toHaveLength(0);
+            await ReactTestRenderer.act(async () => {
+                (byID(t, 'change-vehicle-confirm').props as { onPress?: () => void }).onPress?.();
+            });
+            expect(testIDs(t)).toContain('change-vehicle-sheet');
+            expect(putCalls()).toHaveLength(0);
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
     it('will not assign one that is off the road', async () => {
         const t = await mount(<ChangeVehicleScreen driverId="driver_1" />);
-        await ReactTestRenderer.act(async () => {
-            (byID(t, 'vehicle-option-vehicle_b').props as { onPress?: () => void }).onPress?.();
-        });
-        expect(putCalls()).toHaveLength(0);
-        ReactTestRenderer.act(() => t.unmount());
+        try {
+            await pickAndSwitch(t, 'vehicle_b');
+            expect(putCalls()).toHaveLength(0);
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
     it('will not re-assign the one already assigned', async () => {
         const t = await mount(<ChangeVehicleScreen driverId="driver_1" currentVehicleId="vehicle_a" />);
-        expect(testIDs(t)).toContain('vehicle-current-vehicle_a');
-        await ReactTestRenderer.act(async () => {
-            (byID(t, 'vehicle-option-vehicle_a').props as { onPress?: () => void }).onPress?.();
-        });
-        expect(putCalls()).toHaveLength(0);
-        ReactTestRenderer.act(() => t.unmount());
+        try {
+            expect(textOf(t)).toContain(YOURS);
+            await pickAndSwitch(t, 'vehicle_a');
+            expect(putCalls()).toHaveLength(0);
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
-    it('queues the change offline and says so', async () => {
-        // The list has to load before the write can fail — mount first, then
-        // drop the connection. Rejecting up front just tests the error state.
+    it('says a change needs signal, and offers no switch without it', async () => {
+        // A vehicle change that lands later, on whatever the driver is in by then, is not what was asked for.
         const onDone = jest.fn();
         const t = await mount(<ChangeVehicleScreen driverId="driver_1" onDone={onDone} />, 'dark', { isOnline: false });
-        fetchMock.mockRejectedValue(new TypeError('Network request failed'));
-
-        await ReactTestRenderer.act(async () => {
-            (byID(t, 'vehicle-option-vehicle_c').props as { onPress?: () => void }).onPress?.();
-        });
-
-        expect(testIDs(t)).toContain('change-vehicle-queued');
-        // Not closed behind the driver on a change that has not landed.
-        expect(onDone).not.toHaveBeenCalled();
-        ReactTestRenderer.act(() => t.unmount());
+        try {
+            expect(testIDs(t)).toContain('change-vehicle-offline');
+            await pickAndSwitch(t, 'vehicle_c');
+            expect(putCalls()).toHaveLength(0);
+            expect(onDone).not.toHaveBeenCalled();
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 });

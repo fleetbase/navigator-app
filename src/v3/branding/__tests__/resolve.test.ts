@@ -10,7 +10,7 @@ describe('resolveBranding', () => {
         expect(issues).toEqual([]);
         expect(branding.colors).toMatchObject({ preset: 'fleetbase', primary: '#3D7BFA', primaryDeep: '#2E63D9', onPrimary: '#FFFFFF', sunlightPrimary: '#0040DD' });
         expect(branding.appearance).toEqual({ defaultScheme: 'system', schemes: ['dark', 'light', 'sunlight', 'night'], allowUserToggle: true });
-        expect(branding.navigation.tabs).toEqual(['Today', 'Route', 'Orders', 'Inbox', 'Account']);
+        expect(branding.navigation.tabs).toEqual(['Today', 'Orders', 'Inbox', 'Account']);
         expect(branding.shape.radius).toEqual({ compact: 10, hero: 18 });
         expect(branding.typography.scale).toBe(1);
         expect(branding.boot.background).toBe('#04060B');
@@ -92,7 +92,7 @@ describe('resolveBranding', () => {
 
     it('does not mutate the defaults', () => {
         resolve({ schemaVersion: 1, navigation: { tabs: ['Today'] }, colors: { tokens: { all: { surface: '#111111' } } } });
-        expect(DEFAULT_BRANDING.navigation.tabs).toEqual(['Today', 'Route', 'Orders', 'Inbox', 'Account']);
+        expect(DEFAULT_BRANDING.navigation.tabs).toEqual(['Today', 'Orders', 'Inbox', 'Account']);
         expect(DEFAULT_BRANDING.colors.tokens).toEqual({});
     });
 });

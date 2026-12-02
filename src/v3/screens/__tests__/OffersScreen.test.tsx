@@ -10,10 +10,11 @@ import { TamaguiProvider, Theme } from 'tamagui';
 import config, { SCHEMES, type SchemeName } from '../../theme';
 import { OffersScreen } from '../OffersScreen';
 import { FleetbaseProvider, MutationQueue } from '../../api';
-import { SyncProvider } from '../../shell';
+import { DutyProvider, SyncProvider } from '../../shell';
 import { clearV3 } from '../../api/storage';
 import { orderStore } from '../../data/orderStore';
 import { resetLiveRefresh } from '../../realtime/liveRefresh';
+import { resetOfferMemory } from '../../offers/offerModel';
 
 const offers = [
     {
@@ -39,6 +40,8 @@ beforeEach(() => {
     clearV3();
     orderStore.clear();
     resetLiveRefresh();
+    // An offer answered in one test must not stay hidden from the next.
+    resetOfferMemory();
     queue = new MutationQueue();
     fetchMock = jest.fn().mockResolvedValue({ ok: true, status: 200, statusText: 'OK', json: async () => offers });
     (globalThis as unknown as { fetch: jest.Mock }).fetch = fetchMock;
@@ -51,9 +54,11 @@ async function mount(node: React.ReactNode, scheme: SchemeName = 'dark') {
             <TamaguiProvider config={config} defaultTheme={scheme}>
                 <Theme name={scheme}>
                     <SyncProvider>
-                        <FleetbaseProvider host="https://x.test" queue={queue}>
-                            {node}
-                        </FleetbaseProvider>
+                        <DutyProvider isOnline>
+                            <FleetbaseProvider host="https://x.test" queue={queue}>
+                                {node}
+                            </FleetbaseProvider>
+                        </DutyProvider>
                     </SyncProvider>
                 </Theme>
             </TamaguiProvider>
@@ -108,13 +113,22 @@ describe('OffersScreen', () => {
         expect(url).toContain('dispatched=1');
     });
 
-    it('shows what the job is and how far away', async () => {
+    it('shows what the job is: where it starts, where it ends, and how many waypoints', async () => {
+        // Distance is measured from the phone's own position, which a test does not have.
         const t = await mount(<OffersScreen driverId="driver_1" />);
-        const text = textOf(t);
-        expect(text).toContain('16 Simon Walk');
-        expect(text).toContain('FLE-OFFER-1');
-        expect(text).toMatch(/2\.4 km/);
-        ReactTestRenderer.act(() => t.unmount());
+        try {
+            const ids = testIDs(t);
+            expect(ids).toContain('offer-order_offer1');
+            expect(ids).toContain('offer-first-order_offer1');
+            expect(ids).toContain('offer-last-order_offer1');
+            const text = textOf(t);
+            expect(text).toContain('16 Simon Walk');
+            expect(text).toContain('23 Hougang Avenue 8');
+            expect(text).toContain('2 waypoints');
+            expect(text).toContain('2 offers open');
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
     it('accepts by assigning this driver, which is what the endpoint honours', async () => {
@@ -127,6 +141,10 @@ describe('OffersScreen', () => {
         const accept = fetchMock.mock.calls.find(([url]) => String(url).includes('/start'));
         expect(accept).toBeTruthy();
         expect(JSON.parse((accept?.[1] as { body: string }).body).assign).toBe('driver_1');
+        // "Accepted" shows for a moment, then the order opens.
+        await ReactTestRenderer.act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+        });
         expect(onOpenOrder).toHaveBeenCalledWith('order_offer1');
         ReactTestRenderer.act(() => t.unmount());
     });
@@ -144,8 +162,8 @@ describe('OffersScreen', () => {
         });
 
         expect(testIDs(t)).toContain('offer-taken');
-        // The card stays: the server decides, and the list is refetched.
-        expect(testIDs(t)).toContain('offer-order_offer1');
+        expect(testIDs(t)).not.toContain('offer-problem');
+        expect(textOf(t)).toContain('Taken by another driver');
         ReactTestRenderer.act(() => t.unmount());
     });
 
@@ -156,7 +174,7 @@ describe('OffersScreen', () => {
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('treats an offer that moved on as taken, not as an error', async () => {
+    it('treats an offer that moved on as ended, not as an error', async () => {
         const t = await mount(<OffersScreen driverId="driver_1" />);
         fetchMock.mockImplementation((url: string) =>
             String(url).includes('/start')
@@ -168,7 +186,8 @@ describe('OffersScreen', () => {
             (byID(t, 'offer-accept-order_offer1').props as { onPress?: () => void }).onPress?.();
         });
 
-        expect(testIDs(t)).toContain('offer-taken');
+        expect(testIDs(t)).toContain('offer-ended');
+        expect(testIDs(t)).not.toContain('offer-problem');
         ReactTestRenderer.act(() => t.unmount());
     });
 
@@ -203,6 +222,7 @@ describe('OffersScreen', () => {
         });
 
         expect(testIDs(t)).toContain('offer-order_offer1');
+        expect(testIDs(t)).toContain('offer-problem');
         ReactTestRenderer.act(() => t.unmount());
     });
 
@@ -214,15 +234,24 @@ describe('OffersScreen', () => {
         fetchMock.mockResolvedValue({ ok: true, status: 200, statusText: 'OK', json: async () => timed });
 
         const t = await mount(<OffersScreen driverId="driver_1" />);
-        expect(textOf(t)).toContain('0:15 left');
+        try {
+            expect(testIDs(t)).toContain('offer-countdown-order_offer1');
+            expect(textOf(t)).toContain('0:15');
 
-        await ReactTestRenderer.act(async () => {
-            jest.advanceTimersByTime(16000);
-        });
+            // Time runs out: the card says so for a moment, then the next offer comes up.
+            await ReactTestRenderer.act(async () => {
+                jest.advanceTimersByTime(16000);
+            });
+            expect(testIDs(t)).toContain('offer-ended');
+            await ReactTestRenderer.act(async () => {
+                jest.advanceTimersByTime(5000);
+            });
 
-        expect(testIDs(t)).not.toContain('offer-order_offer1');
-        expect(testIDs(t)).toContain('offer-order_offer2');
-        ReactTestRenderer.act(() => t.unmount());
-        jest.useRealTimers();
+            expect(testIDs(t)).not.toContain('offer-order_offer1');
+            expect(testIDs(t)).toContain('offer-order_offer2');
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+            jest.useRealTimers();
+        }
     });
 });

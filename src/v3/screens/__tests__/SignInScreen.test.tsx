@@ -59,25 +59,30 @@ describe('SignInScreen', () => {
         ReactTestRenderer.act(() => tree.unmount());
     });
 
-    it('masks the password', () => {
+    it('masks the password, and shows it on request', () => {
         const { tree } = render();
-        const field = find(tree, 'sign-in-password');
-        expect(JSON.stringify(field.props)).toContain('secure');
+        expect(find(tree, 'sign-in-password').props.secure).toBe(true);
+        ReactTestRenderer.act(() => (find(tree, 'sign-in-toggle-password').props as { onPress: () => void }).onPress());
+        expect(find(tree, 'sign-in-password').props.secure).toBe(false);
         ReactTestRenderer.act(() => tree.unmount());
     });
 
-    // The frame is annotated "renders 1, 2 or 4 of them".
+    // Email and password is itself the alternative to the phone code; the way
+    // back to the code is the only other method this screen offers.
     it.each([
-        [[] as const, 0],
-        [['phone'] as const, 1],
-        [['phone', 'sso'] as const, 2],
-        [['phone', 'sso', 'qr'] as const, 3],
-    ])('renders %s configured alternates', (methods, count) => {
-        const { tree } = render({ methods: [...methods] as never });
+        [[] as const, []],
+        [['phone'] as const, ['method-phone']],
+        [['phone', 'sso'] as const, ['method-phone']],
+        [['sso', 'qr'] as const, []],
+    ])('offers %s as %s', (methods, expected) => {
+        const onSelectMethod = jest.fn();
+        const { tree } = render({ methods: [...methods] as never, onSelectMethod });
         const ids = testIDs(tree).filter((i) => i.startsWith('method-'));
-        expect(ids).toHaveLength(count);
-        // No heading over empty space.
-        expect(testIDs(tree).includes('sign-in-alternates')).toBe(count > 0);
+        expect([...new Set(ids)]).toEqual(expected);
+        if (expected.length) {
+            ReactTestRenderer.act(() => (find(tree, 'method-phone').props as { onPress: () => void }).onPress());
+            expect(onSelectMethod).toHaveBeenCalledWith('phone');
+        }
         ReactTestRenderer.act(() => tree.unmount());
     });
 

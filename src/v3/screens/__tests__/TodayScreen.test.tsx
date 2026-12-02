@@ -4,16 +4,24 @@ import { TamaguiProvider, Theme } from 'tamagui';
 import config, { SCHEMES, type SchemeName } from '../../theme';
 import { TodayScreen } from '../TodayScreen';
 import { FleetbaseProvider, MutationQueue } from '../../api';
-import { SyncProvider } from '../../shell';
+import { DutyProvider, SyncProvider } from '../../shell';
 import { clearV3 } from '../../api/storage';
 import { settingsStore } from '../../settings';
 import { orderStore } from '../../data';
+
+// The dashboard asks the shell to give up its status-bar padding while it is in
+// front (useFocusEffect); mounted alone it is simply always in front.
+jest.mock('@react-navigation/native', () => {
+    const actual = jest.requireActual('@react-navigation/native');
+    const { useEffect } = jest.requireActual('react');
+    return { ...actual, useFocusEffect: (effect: () => void | (() => void)) => useEffect(effect, [effect]) };
+});
 
 const order = {
     id: 'order_1',
     status: 'dispatched',
     tracking_number: { id: 'track_1', tracking_number: 'FLE4253599245SG' },
-    payload: { dropoff: { name: '100 Beach Road' } },
+    payload: { dropoff: { id: 'place_drop', name: '100 Beach Road', location: { type: 'Point', coordinates: [103.85, 1.3] } } },
 };
 
 const dispatchedTracker = {
@@ -21,7 +29,8 @@ const dispatchedTracker = {
     eta: { start_seconds: 1956, start_at: '2026-08-22T05:03:56.805032Z', active_stop_seconds: null },
     insights: { is_delayed: false, is_location_stale: true, is_off_route: false },
     progress: { percentage: 0, completed_stops: 0, remaining_stops: 2, total_stops: 2, remaining_distance_m: 48937 },
-    active_stop: { uuid: 'a', type: 'pickup', completed: false, address: '18 Loyang Crescent', sequence: 1, latitude: 1.38, longitude: 103.97 },
+    // The same place as the order's drop-off: Home only uses a tracker that is about the waypoint it shows.
+    active_stop: { uuid: 'a', public_id: 'place_drop', type: 'dropoff', completed: false, address: '100 Beach Road', sequence: 1, latitude: 1.3, longitude: 103.85 },
 };
 
 let fetchMock: jest.Mock;
@@ -53,9 +62,11 @@ async function mount(node: React.ReactNode, scheme: SchemeName = 'dark') {
             <TamaguiProvider config={config} defaultTheme={scheme}>
                 <Theme name={scheme}>
                     <SyncProvider>
-                        <FleetbaseProvider host="https://x.test" queue={queue}>
-                            {node}
-                        </FleetbaseProvider>
+                        <DutyProvider isOnline>
+                            <FleetbaseProvider host="https://x.test" queue={queue}>
+                                {node}
+                            </FleetbaseProvider>
+                        </DutyProvider>
                     </SyncProvider>
                 </Theme>
             </TamaguiProvider>
@@ -102,17 +113,23 @@ describe('TodayScreen', () => {
 
     it('shows an estimated start, not an arrival, for a job not yet begun', async () => {
         const t = await mount(<TodayScreen driverId="driver_1" />);
-        expect(testIDs(t)).toContain('today-eta-start');
-        expect(textOf(t)).toContain('Starting in');
-        expect(textOf(t)).not.toContain('Arriving in');
-        ReactTestRenderer.act(() => t.unmount());
+        try {
+            // An order in hand is drawn as its journey; an estimated start is not an arrival time on it.
+            expect(testIDs(t)).toContain('home-trip');
+            expect(textOf(t)).not.toMatch(/Arrive \d/);
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
     it('labels an ETA computed from a stale position', async () => {
         // The live instance answered with a position ~12 hours old.
         const t = await mount(<TodayScreen driverId="driver_1" />);
-        expect(testIDs(t)).toContain('today-stale-location');
-        ReactTestRenderer.act(() => t.unmount());
+        try {
+            expect(testIDs(t)).toContain('today-stale-location');
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
     it('does not warn about a stale position when no estimate is shown', async () => {
@@ -123,9 +140,12 @@ describe('TodayScreen', () => {
             eta: {},
         });
         const t = await mount(<TodayScreen driverId="driver_1" />);
-        expect(testIDs(t)).toContain('today-no-eta');
-        expect(testIDs(t)).not.toContain('today-stale-location');
-        ReactTestRenderer.act(() => t.unmount());
+        try {
+            expect(textOf(t)).not.toMatch(/Arrive \d/);
+            expect(testIDs(t)).not.toContain('today-stale-location');
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
     it('shows a live arrival once the job has started', async () => {
@@ -136,19 +156,28 @@ describe('TodayScreen', () => {
             insights: { is_delayed: false, is_location_stale: false },
         });
         const t = await mount(<TodayScreen driverId="driver_1" />);
-        expect(testIDs(t)).toContain('today-eta-live');
-        expect(testIDs(t)).not.toContain('today-stale-location');
-        ReactTestRenderer.act(() => t.unmount());
+        try {
+            expect(textOf(t)).toMatch(/Arrive \d/);
+            expect(testIDs(t)).not.toContain('today-stale-location');
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
     it('says there is no arrival time rather than showing a zero', async () => {
-        mockApi([order], { lifecycle: { show_live_eta: false, show_start_eta: false }, eta: {} });
+        mockApi([order], { ...dispatchedTracker, lifecycle: { show_live_eta: false, show_start_eta: false }, eta: {} });
         const t = await mount(<TodayScreen driverId="driver_1" />);
-        expect(testIDs(t)).toContain('today-no-eta');
-        ReactTestRenderer.act(() => t.unmount());
+        try {
+            expect(testIDs(t)).toContain('home-trip');
+            expect(textOf(t)).not.toMatch(/Arrive \d/);
+            expect(textOf(t)).not.toMatch(/\b0 min\b/);
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
-    it('surfaces a delay and being off route', async () => {
+    it('surfaces being off route', async () => {
+        // The tracker's `is_delayed` is a constant false, so Home no longer shows a delay of its own.
         mockApi([{ ...order, status: 'enroute' }], {
             ...dispatchedTracker,
             lifecycle: { has_started: true, show_live_eta: true },
@@ -156,26 +185,33 @@ describe('TodayScreen', () => {
             insights: { is_delayed: true, delay_seconds: 300, is_off_route: true, is_location_stale: false },
         });
         const t = await mount(<TodayScreen driverId="driver_1" />);
-        const ids = testIDs(t);
-        expect(ids).toContain('today-delayed');
-        expect(ids).toContain('today-off-route');
-        ReactTestRenderer.act(() => t.unmount());
+        try {
+            expect(testIDs(t)).toContain('today-off-route');
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
-    it('shows progress through the stops', async () => {
+    it('shows progress through the waypoints', async () => {
         const t = await mount(<TodayScreen driverId="driver_1" />);
-        expect(testIDs(t)).toContain('today-progress');
-        // RouteProgress states the count; the screen adds only the distance.
-        expect(textOf(t)).toContain('8.9 km left');
-        ReactTestRenderer.act(() => t.unmount());
+        try {
+            expect(testIDs(t)).toContain('today-progress');
+            expect(textOf(t)).toContain('0 of 1 waypoints done');
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
     it('keeps the order usable when only its tracker fails', async () => {
         mockApi([order], 'fail');
         const t = await mount(<TodayScreen driverId="driver_1" />);
-        expect(testIDs(t)).toContain('today-tracker-unavailable');
-        expect(textOf(t)).toContain('FLE4253599245SG');
-        ReactTestRenderer.act(() => t.unmount());
+        try {
+            expect(testIDs(t)).toContain('home-trip');
+            expect(testIDs(t)).not.toContain('today-error');
+            expect(textOf(t)).toContain('FLE4253599245SG');
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
     it('is empty, not broken, with nothing assigned', async () => {

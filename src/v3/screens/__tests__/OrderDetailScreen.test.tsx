@@ -126,6 +126,22 @@ const testIDs = (t: ReactTestRenderer.ReactTestRenderer) => {
     walk(t.toJSON(), (n) => typeof n.props?.testID === 'string' && out.push(n.props.testID as string));
     return out;
 };
+/** The flow's steps in the activity section (`order-activity-<code>`, not its `-at` times or the empty line). */
+const activitySteps = (t: ReactTestRenderer.ReactTestRenderer) => testIDs(t).filter((id) => /^order-activity-/.test(id) && !id.endsWith('-at') && id !== 'order-activity-none');
+/**
+ * Moves the order on as the driver does: the button asks first, and the slide
+ * under the question is what actually advances it.
+ */
+async function advance(t: ReactTestRenderer.ReactTestRenderer) {
+    await ReactTestRenderer.act(async () => {
+        (byID(t, 'advance-activity').props as { onPress?: () => void }).onPress?.();
+    });
+    const slide = t.root.findAll((n) => n.props?.testID === 'advance-slide' && typeof n.props?.onConfirm === 'function')[0];
+    await ReactTestRenderer.act(async () => {
+        (slide.props as { onConfirm: () => void }).onConfirm();
+        await Promise.resolve();
+    });
+}
 
 describe('OrderDetailScreen', () => {
     it.each(SCHEMES)('renders in the %s scheme', async (scheme) => {
@@ -142,10 +158,10 @@ describe('OrderDetailScreen', () => {
         ['seven', 7] as const,
     ])('renders a %s-step flow from the order config', async (name, count) => {
         mockConfig(FLOWS[name]);
-        ReactTestRenderer.act(() => { orderStore.upsert(order()); });
+        // `created` is a step of every flow, so the activity section lists the flow itself.
+        ReactTestRenderer.act(() => { orderStore.upsert(order({ status: 'created' })); });
         const t = await render();
-        const steps = testIDs(t).filter((id) => id.startsWith('step-'));
-        expect(steps).toHaveLength(count);
+        expect(activitySteps(t)).toHaveLength(count);
         ReactTestRenderer.act(() => t.unmount());
     });
 
@@ -190,7 +206,7 @@ describe('OrderDetailScreen', () => {
         const ids = testIDs(t);
         expect(ids).toContain('flow-unavailable');
         // No invented flow, and therefore no action to advance into.
-        expect(ids.filter((i) => i.startsWith('step-'))).toHaveLength(0);
+        expect(activitySteps(t)).toHaveLength(0);
         ReactTestRenderer.act(() => t.unmount());
     });
 
@@ -291,9 +307,7 @@ describe('OrderDetailScreen', () => {
         const t = await renderWith({ onCaptureProof });
         const before = fetchMock.mock.calls.length;
 
-        await ReactTestRenderer.act(async () => {
-            (byID(t, 'advance-activity').props as { onPress?: () => void }).onPress?.();
-        });
+        await advance(t);
 
         expect(onCaptureProof).toHaveBeenCalledWith(
             expect.objectContaining({ activityCode: 'completed', podMethod: 'signature' })
@@ -313,9 +327,7 @@ describe('OrderDetailScreen', () => {
 
         const onCaptureProof = jest.fn();
         const t = await renderWith({ onCaptureProof });
-        await ReactTestRenderer.act(async () => {
-            (byID(t, 'advance-activity').props as { onPress?: () => void }).onPress?.();
-        });
+        await advance(t);
 
         expect(onCaptureProof).not.toHaveBeenCalled();
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes('update-activity'))).toBe(true);
@@ -400,17 +412,17 @@ describe('OrderDetailScreen', () => {
         const ids = testIDs(t);
         expect(ids).toContain('flow-not-configured');
         expect(ids).not.toContain('flow-unavailable');
-        expect(ids.filter((i) => i.startsWith('step-'))).toHaveLength(0);
+        expect(activitySteps(t)).toHaveLength(0);
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('does not say "0 items" twice on an empty payload', async () => {
+    it('leaves the items section out on an empty payload, rather than saying "0 items"', async () => {
         ReactTestRenderer.act(() => {
             orderStore.upsert(order({ payload: { dropoff: { name: 'Harbour View Pharmacy' }, entities: [] } }));
         });
         const t = await render();
-        const zeroes = textOf(t).match(/0 items/g) ?? [];
-        expect(zeroes).toHaveLength(1);
+        expect(testIDs(t)).not.toContain('order-payload');
+        expect(textOf(t)).not.toMatch(/\b0 items\b/);
         ReactTestRenderer.act(() => t.unmount());
     });
 
@@ -431,11 +443,7 @@ describe('OrderDetailScreen', () => {
         // Config loaded; now the mutation fails at the transport layer.
         fetchMock.mockRejectedValue(new TypeError('Network request failed'));
 
-        const btn = t.root.findAll((n) => n.props?.testID === 'advance-activity')[0];
-        await ReactTestRenderer.act(async () => {
-            (btn.props as { onPress?: () => void }).onPress?.();
-            await Promise.resolve();
-        });
+        await advance(t);
 
         expect(orderStore.get('order_1')?.status).toBe('driver_enroute');
         expect(testIDs(t)).toContain('advance-queued');
@@ -668,7 +676,8 @@ describe('OrderDetailScreen — order operations', () => {
 
         await press(t, 'call-customer');
         expect(openUrl).toHaveBeenCalledWith('tel:+6590000000');
-        await press(t, 'message-dispatch');
+        // Dispatch is the chat button over the map: the order's own thread with dispatch.
+        await press(t, 'order-chat');
         expect(onOpenChannel).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'chat_channel_d' }));
         await press(t, 'message-customer');
         expect(onOpenChannel).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'chat_channel_g' }));
@@ -689,7 +698,9 @@ describe('OrderDetailScreen — order operations', () => {
         const text = textOf(t);
         expect(text).toContain('Leave with the concierge');
         expect(text).toContain('Ring twice');
-        expect(testIDs(t)).toContain('order-schedule');
+        // A delivery's scheduled time is with its dates (only a booking's slot is on the trip).
+        expect(testIDs(t)).toContain('order-date-scheduled');
+        expect(testIDs(t)).not.toContain('order-schedule');
         ReactTestRenderer.act(() => t.unmount());
     });
 });

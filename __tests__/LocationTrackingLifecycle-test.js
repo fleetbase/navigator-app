@@ -26,6 +26,8 @@ jest.mock('react-native-background-geolocation', () => ({
         getCurrentPosition: jest.fn(),
         onLocation: jest.fn(() => ({ remove: jest.fn() })),
         onMotionChange: jest.fn(() => ({ remove: jest.fn() })),
+        onHeartbeat: jest.fn(() => ({ remove: jest.fn() })),
+        setConfig: jest.fn(() => Promise.resolve({})),
         ready: jest.fn((config, callback) => callback({ enabled: false })),
         start: jest.fn((callback) => callback()),
         stop: jest.fn((callback) => callback()),
@@ -63,7 +65,20 @@ const renderProvider = () => (
     </LocationProvider>
 );
 
+// The provider keeps a one-minute position interval while mounted; unmount
+// every tree so it never fires into a torn-down environment.
+const mounted = [];
+const mount = () => {
+    const renderer = ReactTestRenderer.create(renderProvider());
+    mounted.push(renderer);
+    return renderer;
+};
+
 describe('location tracking lifecycle', () => {
+    afterEach(() => {
+        ReactTestRenderer.act(() => mounted.splice(0).forEach((renderer) => renderer.unmount()));
+    });
+
     beforeEach(() => {
         jest.clearAllMocks();
         Object.defineProperty(require('react-native').Platform, 'OS', { configurable: true, value: 'android' });
@@ -81,7 +96,7 @@ describe('location tracking lifecycle', () => {
 
     test('starts native geolocation and background fetch only for an authenticated online driver with permission', async () => {
         await ReactTestRenderer.act(async () => {
-            ReactTestRenderer.create(renderProvider());
+            mount();
         });
 
         expect(BackgroundGeolocation.ready).toHaveBeenCalled();
@@ -93,7 +108,7 @@ describe('location tracking lifecycle', () => {
         check.mockResolvedValue(RESULTS.DENIED);
 
         await ReactTestRenderer.act(async () => {
-            ReactTestRenderer.create(renderProvider());
+            mount();
         });
 
         expect(BackgroundGeolocation.ready).not.toHaveBeenCalled();
@@ -106,7 +121,7 @@ describe('location tracking lifecycle', () => {
     test('stops geolocation and background fetch when the driver goes offline or logs out', async () => {
         let renderer;
         await ReactTestRenderer.act(async () => {
-            renderer = ReactTestRenderer.create(renderProvider());
+            renderer = mount();
         });
 
         jest.clearAllMocks();

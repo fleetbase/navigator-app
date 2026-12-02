@@ -17,15 +17,20 @@ import { SyncProvider, LocationProvider } from '../../shell';
 import { clearV3 } from '../../api/storage';
 import { inspectionDrafts, type InspectionFormRecord, type InspectionSubmissionRecord } from '../../data';
 
-jest.mock('../../../components/CameraCapture', () => {
+/*
+ * The app's own signature pad draws with touches the test renderer cannot make.
+ * The stub keeps its contract: it reports ink through `onInk`, and `read()`
+ * gives the image. Any stroke counts as a signature here.
+ */
+jest.mock('../proof/SignaturePad', () => {
     const React = require('react');
     const { View } = require('react-native');
-    return { __esModule: true, default: (props: { onDone?: (p: { base64?: string }[]) => void }) => React.createElement(View, { testID: 'camera-mock', onDone: props.onDone }) };
-});
-jest.mock('react-native-signature-canvas', () => {
-    const React = require('react');
-    const { View } = require('react-native');
-    return { __esModule: true, default: React.forwardRef((props: Record<string, unknown>, ref: unknown) => React.createElement(View, { testID: 'signature-mock', ...props, ref })) };
+    const actual = jest.requireActual('../proof/SignaturePad');
+    const SignaturePad = React.forwardRef((props: { testID?: string; onInk?: unknown }, ref: unknown) => {
+        React.useImperativeHandle(ref, () => ({ read: () => Promise.resolve('SIG==') }));
+        return React.createElement(View, { testID: props.testID, onInk: props.onInk });
+    });
+    return { ...actual, SignaturePad, isSignature: (strokes: unknown[]) => strokes.length > 0 };
 });
 
 const form: InspectionFormRecord = {
@@ -151,6 +156,23 @@ async function type(t: ReactTestRenderer.ReactTestRenderer, testID: string, text
     await ReactTestRenderer.act(async () => node.props.onChangeText(text));
 }
 const unmount = (t: ReactTestRenderer.ReactTestRenderer) => ReactTestRenderer.act(() => t.unmount());
+/** A FootButton that cannot be pressed says so through accessibilityState. */
+const isOff = (t: ReactTestRenderer.ReactTestRenderer, testID: string) =>
+    Boolean((t.root.findAll((n) => n.props?.testID === testID && !!n.props?.accessibilityState)[0]?.props.accessibilityState as { disabled?: boolean } | undefined)?.disabled);
+async function blur(t: ReactTestRenderer.ReactTestRenderer, testID: string) {
+    const node = t.root.findAll((n) => n.props?.testID === testID && typeof n.props?.onBlur === 'function')[0];
+    if (!node) throw new Error(`no field ${testID}`);
+    await ReactTestRenderer.act(async () => node.props.onBlur());
+}
+/** Signs the stubbed pad: one stroke, then the image the pad reads back after its short wait. */
+async function sign(t: ReactTestRenderer.ReactTestRenderer, testID: string) {
+    const pad = t.root.findAll((n) => n.props?.testID === testID && typeof n.props?.onInk === 'function')[0];
+    if (!pad) throw new Error(`no pad ${testID}`);
+    await ReactTestRenderer.act(async () => {
+        pad.props.onInk({ strokes: [{ points: [0, 0, 200, 60] }], width: 300, height: 150, base: 110 });
+        await new Promise((resolve) => setTimeout(resolve, 80));
+    });
+}
 const lastMutation = () => {
     const calls = fetchMock.mock.calls.filter(([, init]) => init?.method && init.method !== 'GET');
     const [url, init] = calls[calls.length - 1] ?? [];
@@ -175,27 +197,25 @@ describe('InspectionScreen', () => {
         expect(ids).toContain('inspection-row-inspection_submission_8857');
         expect(ids).toContain('inspection-unsafe-inspection_submission_8857');
         const text = textOf(t);
-        expect(text).toContain('inspection_submission_8857');
         expect(text).toContain('LGV daily');
-        expect(text).toContain('1 DEFECT');
-        expect(text).toContain('PASSED');
-        await press(t, 'inspection-start-inspection_form_1');
+        expect(text).toContain('Transit 350');
+        expect(text).toContain('Unsafe');
+        expect(text).toContain('Passed');
+        await press(t, 'inspection-start-primary');
         expect(onStart).toHaveBeenCalledWith(expect.objectContaining({ id: 'inspection_form_1' }), 'vehicle_2');
         await unmount(t);
     });
 
-    it('shows the E2 gate banner after a vehicle swap', async () => {
+    it('says the check comes before driving after a vehicle swap', async () => {
         const t = await mount(<InspectionScreen driverId="driver_1" vehicleId="vehicle_2" afterSwap />);
-        expect(testIDs(t)).toContain('inspection-gate');
-        expect(textOf(t)).toContain('pre-trip inspection is required');
+        expect(testIDs(t)).toContain('inspection-start-top');
+        expect(textOf(t)).toContain('Before you drive this vehicle');
         await unmount(t);
     });
 
     it('filters the history by segment', async () => {
         const t = await mount(<InspectionScreen driverId="driver_1" vehicleId="vehicle_2" />);
-        const seg = t.root.findAll((n) => n.props?.testID === 'inspection-segment')[0];
-        const defects = seg.findAll((n) => n.props?.accessibilityRole === 'radio' && typeof n.props?.onPress === 'function')[3];
-        await ReactTestRenderer.act(async () => defects.props.onPress());
+        await press(t, 'inspection-segment-defects');
         const ids = testIDs(t);
         expect(ids).toContain('inspection-row-inspection_submission_8857');
         expect(ids).not.toContain('inspection-row-inspection_submission_8841');
@@ -221,9 +241,9 @@ describe('InspectionScreen', () => {
         inspectionDrafts.start('inspection_form_1', 'vehicle_2');
         inspectionDrafts.answer('inspection_form_1', 'vehicle_2', 'ext_1', { passed: true, photos: [] });
         const t = await mount(<InspectionScreen driverId="driver_1" vehicleId="vehicle_2" onStart={jest.fn()} />);
-        expect(testIDs(t)).toContain('inspection-draft-inspection_form_1');
-        expect(textOf(t)).toContain('In progress · 1 of 3');
-        expect(textOf(t)).toContain('Resume');
+        // The button carries on from there, and the part says how far it has got.
+        expect(testIDs(t)).toContain('inspection-start-primary');
+        expect(textOf(t)).toContain('Carry on · 1 of 3 done');
         await unmount(t);
     });
 });
@@ -239,44 +259,61 @@ describe('InspectionChecklistScreen', () => {
 
     it('walks the items, writing every answer to the persisted draft as it goes', async () => {
         const t = await mount(<InspectionChecklistScreen formId="inspection_form_1" vehicleId="vehicle_2" seedForm={form} />, 'dark', { isOnline: false });
-        expect(textOf(t)).toContain('Offline. Every answer is saved');
-        expect(textOf(t)).toContain('ITEM 1 OF 3');
-        await press(t, 'checklist-pass');
+        expect(textOf(t)).toContain('No signal · saved');
+        expect(textOf(t)).toContain('Part 1 of 3');
+        expect(textOf(t)).toContain('0 of 1');
+        await press(t, 'checklist-pass-ext_1');
         expect(inspectionDrafts.get('inspection_form_1', 'vehicle_2')?.answers.ext_1.passed).toBe(true);
-        expect(textOf(t)).toContain('ITEM 2 OF 3');
-        expect(textOf(t)).toContain('1 / 3');
+        expect(textOf(t)).toContain('1 of 1');
+        expect(textOf(t)).toContain('Next: Tyres & wheels');
+        await press(t, 'checklist-next');
+        expect(textOf(t)).toContain('Part 2 of 3');
         await unmount(t);
     });
 
-    it('requires severity, a note, and a photo at high severity before a defect saves', async () => {
+    /** Part 1 answered, then on to part 2, where the tyre check is. */
+    async function toTyres(t: ReactTestRenderer.ReactTestRenderer) {
+        await press(t, 'checklist-pass-ext_1');
+        await press(t, 'checklist-next');
+    }
+
+    it('requires a level, a note, and a photo when unsafe before a problem saves', async () => {
         const t = await mount(<InspectionChecklistScreen formId="inspection_form_1" vehicleId="vehicle_2" seedForm={form} />);
-        await press(t, 'checklist-item-tyre_1');
-        await press(t, 'checklist-defect');
+        await toTyres(t);
+        await press(t, 'checklist-defect-tyre_1');
         expect(testIDs(t)).toContain('defect-sheet');
-        // The item's default severity is high, so a photo is required.
-        expect(textOf(t)).toContain('REQUIRED FOR HIGH AND ABOVE');
-        const save = () => t.root.findAll((n) => n.props?.testID === 'defect-save')[0];
-        expect(save().props.disabled).toBe(true);
+        // No level is picked for the driver.
+        expect(isOff(t, 'defect-save')).toBe(true);
+        expect(textOf(t)).toContain('Say how bad it is to save');
+        // Unsafe is high severity, which needs a photo.
+        await press(t, 'defect-level-unsafe');
+        expect(textOf(t)).toContain('Add a photo to save');
         await type(t, 'defect-notes', 'Deep gouge across the sidewall');
-        expect(save().props.disabled).toBe(true);
-        // Drop to medium: no photo needed, note present — saveable.
-        await press(t, 'defect-severity-medium');
-        expect(save().props.disabled).toBe(false);
-        await press(t, 'defect-unsafe');
+        expect(isOff(t, 'defect-save')).toBe(true);
+        // Needs repair is medium: no photo needed, the note is there, so it saves.
+        await press(t, 'defect-level-repair');
+        expect(isOff(t, 'defect-save')).toBe(false);
         await press(t, 'defect-save');
         const a = inspectionDrafts.get('inspection_form_1', 'vehicle_2')?.answers.tyre_1;
-        expect(a).toMatchObject({ passed: false, severity: 'medium', comments: 'Deep gouge across the sidewall', unsafe: true });
-        expect(textOf(t)).toContain('Defect · severity Medium');
+        expect(a).toMatchObject({ passed: false, severity: 'medium', comments: 'Deep gouge across the sidewall', unsafe: false });
+        // Folded on its card with its level.
+        expect(textOf(t)).toContain('Needs repair · 0 photos');
         await unmount(t);
     });
 
-    it('takes photos through the camera into the answer', async () => {
-        const t = await mount(<InspectionChecklistScreen formId="inspection_form_1" vehicleId="vehicle_2" seedForm={form} />);
-        await press(t, 'checklist-item-tyre_1');
-        await press(t, 'checklist-defect');
-        await press(t, 'defect-add-photo');
-        const cam = t.root.findAll((n) => n.props?.testID === 'camera-mock')[0];
-        await ReactTestRenderer.act(async () => cam.props.onDone([{ base64: 'AAAA' }, { base64: 'BBBB' }]));
+    it('opens the camera first for a problem, and puts its photos into the answer', async () => {
+        const onOpenCamera = jest.fn();
+        const t = await mount(<InspectionChecklistScreen formId="inspection_form_1" vehicleId="vehicle_2" seedForm={form} onOpenCamera={onOpenCamera} />);
+        await toTyres(t);
+        await press(t, 'checklist-defect-tyre_1');
+        expect(onOpenCamera).toHaveBeenCalledTimes(1);
+        const [, done] = onOpenCamera.mock.calls[0];
+        await ReactTestRenderer.act(async () => done(['AAAA', 'BBBB']));
+        await press(t, 'defect-level-unsafe');
+        await type(t, 'defect-notes', 'Deep gouge');
+        await press(t, 'defect-save');
+        const a = inspectionDrafts.get('inspection_form_1', 'vehicle_2')?.answers.tyre_1;
+        expect(a).toMatchObject({ passed: false, severity: 'high', unsafe: true, photos: ['AAAA', 'BBBB'] });
         expect(textOf(t)).toContain('2 photos');
         await unmount(t);
     });
@@ -286,13 +323,20 @@ describe('InspectionChecklistScreen', () => {
         const onPause = jest.fn();
         const t = await mount(<InspectionChecklistScreen formId="inspection_form_1" vehicleId="vehicle_2" seedForm={form} onReview={onReview} onPause={onPause} />);
         expect(testIDs(t)).toContain('checklist-next');
-        await press(t, 'checklist-pass');
-        await press(t, 'checklist-na');
-        await press(t, 'checklist-pass');
+        expect(isOff(t, 'checklist-next')).toBe(true);
+        await press(t, 'checklist-pass-ext_1');
+        await press(t, 'checklist-next');
+        await press(t, 'checklist-na-tyre_1');
+        await press(t, 'checklist-next');
+        await press(t, 'checklist-pass-cab_1');
         expect(testIDs(t)).toContain('checklist-review');
         await press(t, 'checklist-review');
         expect(onReview).toHaveBeenCalledWith('inspection_form_1', 'vehicle_2');
-        await press(t, 'checklist-pause');
+        // Back walks the parts back; from the first part it leaves, and the draft stays.
+        await press(t, 'inspection-back');
+        await press(t, 'inspection-back');
+        expect(onPause).not.toHaveBeenCalled();
+        await press(t, 'inspection-back');
         expect(onPause).toHaveBeenCalled();
         expect(Object.keys(inspectionDrafts.get('inspection_form_1', 'vehicle_2')?.answers ?? {})).toHaveLength(3);
         await unmount(t);
@@ -320,15 +364,19 @@ describe('InspectionReviewScreen', () => {
         completeDraft();
         const t = await mount(<InspectionReviewScreen formId="inspection_form_1" vehicleId="vehicle_2" driverId="driver_1" driverName="Ronald McDonald" seedForm={form} odometerSeed={112480} now={now} />);
         const text = textOf(t);
-        expect(text).toContain('2 of 3 items · 1 defects'.replace('2 of 3', '3 of 3'));
+        expect(testIDs(t)).toEqual(expect.arrayContaining(['review-passed', 'review-defects', 'review-skipped']));
+        expect(text).toContain('2 OK');
+        expect(text).toContain('1 Problem');
         expect(testIDs(t)).toContain('review-defect-tyre_1');
-        expect(text).toContain('HIGH');
-        expect(text).toContain('4 m');
-        const submit = () => t.root.findAll((n) => n.props?.testID === 'review-submit')[0];
-        expect(submit().props.disabled).toBe(true);
-        expect(testIDs(t)).toContain('review-needs-certification');
-        await press(t, 'review-certify');
-        expect(submit().props.disabled).toBe(false);
+        // High severity reads as unsafe to drive.
+        expect(text).toContain('Unsafe to drive');
+        expect(text).toContain('112,480 km');
+        expect(text).toContain('took 4 min');
+        // Signing is the certification.
+        expect(isOff(t, 'review-submit')).toBe(true);
+        expect(text).toContain('Sign to send the check');
+        await sign(t, 'review-signature-pad');
+        expect(isOff(t, 'review-submit')).toBe(false);
         await unmount(t);
     });
 
@@ -341,7 +389,7 @@ describe('InspectionReviewScreen', () => {
             'dark',
             { location: { latitude: 50.685012, longitude: -2.113847 } }
         );
-        await press(t, 'review-certify');
+        await sign(t, 'review-signature-pad');
         await press(t, 'review-submit');
         const m = lastMutation();
         expect(m.method).toBe('POST');
@@ -351,7 +399,7 @@ describe('InspectionReviewScreen', () => {
         expect(m.body.location.coordinates).toEqual([-2.113847, 50.685012]);
         expect(m.body.signature).toMatchObject({ name: 'Ronald McDonald', signed_at: '2026-09-09T06:52:00.000Z' });
         expect(m.body.meta.unsafe).toBe(true);
-        expect(onSubmitted).toHaveBeenCalledWith(expect.objectContaining({ kind: 'sent' }), expect.anything(), true);
+        expect(onSubmitted).toHaveBeenCalledWith(expect.objectContaining({ kind: 'sent' }), expect.anything(), true, expect.anything());
         // The draft is done with.
         expect(inspectionDrafts.get('inspection_form_1', 'vehicle_2')).toBeUndefined();
         await unmount(t);
@@ -362,10 +410,11 @@ describe('InspectionReviewScreen', () => {
         mockApi({ __mutations: 'fail' });
         const onSubmitted = jest.fn();
         const t = await mount(<InspectionReviewScreen formId="inspection_form_1" vehicleId="vehicle_2" driverId="driver_1" seedForm={form} onSubmitted={onSubmitted} now={now} />, 'dark', { isOnline: false });
-        expect(textOf(t)).toContain('Stored on device now');
-        await press(t, 'review-certify');
+        expect(testIDs(t)).toContain('review-offline');
+        expect(textOf(t)).toContain('kept on this phone');
+        await sign(t, 'review-signature-pad');
         await press(t, 'review-submit');
-        expect(onSubmitted).toHaveBeenCalledWith(expect.objectContaining({ kind: 'queued' }), expect.anything(), false);
+        expect(onSubmitted).toHaveBeenCalledWith(expect.objectContaining({ kind: 'queued' }), expect.anything(), false, expect.anything());
         expect(queue.snapshot().items.length).toBe(1);
         expect(inspectionDrafts.pendingReceipts()).toHaveLength(1);
         expect(inspectionDrafts.pendingReceipts()[0]).toMatchObject({ queued: true, result: 'passed', total_items: 3 });
@@ -373,20 +422,15 @@ describe('InspectionReviewScreen', () => {
         await unmount(t);
     });
 
-    it('asks for a signature when the form requires one', async () => {
+    it('takes the signature back when the pad is cleared', async () => {
         completeDraft(false);
-        const strict = { ...form, settings: { require_signature: true } };
-        mockApi({ 'inspection-forms/': strict });
-        const t = await mount(<InspectionReviewScreen formId="inspection_form_1" vehicleId="vehicle_2" driverId="driver_1" seedForm={strict} now={now} />);
-        await press(t, 'review-certify');
-        expect(testIDs(t)).toContain('review-needs-signature');
-        const submit = () => t.root.findAll((n) => n.props?.testID === 'review-submit')[0];
-        expect(submit().props.disabled).toBe(true);
-        await press(t, 'review-sign');
-        const pad = t.root.findAll((n) => n.props?.testID === 'signature-mock')[0];
-        await ReactTestRenderer.act(async () => pad.props.onOK('data:image/png;base64,SIG=='));
-        expect(textOf(t)).toContain('Signed');
-        expect(submit().props.disabled).toBe(false);
+        const t = await mount(<InspectionReviewScreen formId="inspection_form_1" vehicleId="vehicle_2" driverId="driver_1" seedForm={form} now={now} />);
+        expect(isOff(t, 'review-submit')).toBe(true);
+        await sign(t, 'review-signature-pad');
+        expect(isOff(t, 'review-submit')).toBe(false);
+        await press(t, 'review-signature-clear');
+        expect(isOff(t, 'review-submit')).toBe(true);
+        expect(inspectionDrafts.get('inspection_form_1', 'vehicle_2')?.certified).toBe(false);
         await unmount(t);
     });
 });
@@ -404,7 +448,8 @@ describe('InspectionResultScreen', () => {
         const onChooseVehicle = jest.fn();
         const t = await mount(<InspectionResultScreen submission={submission} vehicleName="Transit 350" unsafe onChooseVehicle={onChooseVehicle} onMessageDispatch={jest.fn()} onDone={jest.fn()} />);
         const text = textOf(t);
-        expect(text).toContain('Transit 350 is out of service');
+        expect(text).toContain('Unsafe to drive');
+        expect(text).toContain("Don't drive Transit 350 until it has been fixed");
         expect(text).toContain('inspection_submission_8857');
         expect(text).toContain('issue_1093');
         expect(text).toContain('work_order_3318');
@@ -480,60 +525,60 @@ describe('InspectionChecklistScreen — typed fields', () => {
 
     it.each(SCHEMES)('renders a typed form in the %s scheme', async (scheme) => {
         const t = await mount(<InspectionChecklistScreen formId="inspection_form_2" vehicleId="vehicle_2" seedForm={typedForm} />, scheme);
-        expect(testIDs(t)).toContain('checklist-group-Exterior');
-        expect(textOf(t)).toContain('EXTERIOR · 0 OF 3');
+        expect(testIDs(t)).toEqual(expect.arrayContaining(['checklist-item-cf_mirrors', 'checklist-item-cf_coupled', 'checklist-item-cf_photo']));
+        expect(textOf(t)).toContain('Part 1 of 2');
+        expect(textOf(t)).toContain('Exterior');
         await unmount(t);
     });
 
     it('walks every field type, writing each typed value to the draft', async () => {
         const t = await mount(<InspectionChecklistScreen formId="inspection_form_2" vehicleId="vehicle_2" seedForm={typedForm} />);
         // 1 · pass/fail
-        await press(t, 'checklist-pass');
+        await press(t, 'checklist-pass-cf_mirrors');
         // 2 · boolean
-        const seg = t.root.findAll((n) => n.props?.testID === 'field-boolean-cf_coupled')[0];
-        const no = seg.findAll((n) => n.props?.accessibilityRole === 'radio' && typeof n.props?.onPress === 'function')[1];
-        await ReactTestRenderer.act(async () => no.props.onPress());
+        await press(t, 'field-no-cf_coupled');
         expect(inspectionDrafts.get('inspection_form_2', 'vehicle_2')?.values?.cf_coupled).toBe(false);
-        // 3 · optional photo, skipped: jump to the odometer
-        await press(t, 'checklist-item-cf_odo');
+        // 3 · the optional photo may stay empty: the part can be left.
+        expect(textOf(t)).toContain('Next: Sign-off');
+        await press(t, 'checklist-next');
+        // 4 · number, kept when the field is left
         await type(t, 'field-number-cf_odo', '112480');
-        await press(t, 'field-save-cf_odo');
+        await blur(t, 'field-number-cf_odo');
         expect(inspectionDrafts.get('inspection_form_2', 'vehicle_2')?.values?.cf_odo).toBe(112480);
-        expect(textOf(t)).toContain('112480 km');
-        // 4 · select — the optional photo is next in order, so the row is chosen directly.
-        await press(t, 'checklist-item-cf_fuel');
+        // 5 · select
         await press(t, 'field-option-cf_fuel-Half');
         expect(inspectionDrafts.get('inspection_form_2', 'vehicle_2')?.values?.cf_fuel).toBe('Half');
-        // 5 · signature — again past the optional photo, which is still next in order.
-        await press(t, 'checklist-item-cf_sig');
-        await press(t, 'field-sign-cf_sig');
-        const pad = t.root.findAll((n) => n.props?.testID === 'signature-mock')[0];
-        await ReactTestRenderer.act(async () => pad.props.onOK('data:image/png;base64,U0lH'));
-        expect(inspectionDrafts.get('inspection_form_2', 'vehicle_2')?.values?.cf_sig).toBe('U0lH');
+        // 6 · signature, read off the pad
+        await sign(t, 'field-signature-pad-cf_sig');
+        expect(inspectionDrafts.get('inspection_form_2', 'vehicle_2')?.values?.cf_sig).toBe('SIG==');
         // Every required field is answered; the optional photo may stay blank.
         expect(testIDs(t)).toContain('checklist-review');
         await unmount(t);
     });
 
     it('captures a photo field through the camera', async () => {
-        const t = await mount(<InspectionChecklistScreen formId="inspection_form_2" vehicleId="vehicle_2" seedForm={typedForm} />);
-        await press(t, 'checklist-item-cf_photo');
+        const onOpenCamera = jest.fn();
+        const t = await mount(<InspectionChecklistScreen formId="inspection_form_2" vehicleId="vehicle_2" seedForm={typedForm} onOpenCamera={onOpenCamera} />);
         await press(t, 'field-photo-cf_photo');
-        const cam = t.root.findAll((n) => n.props?.testID === 'camera-mock')[0];
-        await ReactTestRenderer.act(async () => cam.props.onDone([{ base64: 'UEhPVE8=' }]));
+        expect(onOpenCamera).toHaveBeenCalledWith(expect.objectContaining({ limitOf: 'field', title: 'Body damage photo' }), expect.any(Function));
+        const [, done] = onOpenCamera.mock.calls[0];
+        await ReactTestRenderer.act(async () => done(['UEhPVE8=']));
         expect(inspectionDrafts.get('inspection_form_2', 'vehicle_2')?.values?.cf_photo).toBe('UEhPVE8=');
-        expect(textOf(t)).toContain('Photo captured');
+        expect(testIDs(t)).toContain('field-photo-thumb-cf_photo');
         await unmount(t);
     });
 
     it('applies the field’s own fail rules: no photo needed, a note needed', async () => {
         const t = await mount(<InspectionChecklistScreen formId="inspection_form_2" vehicleId="vehicle_2" seedForm={typedForm} />);
-        await press(t, 'checklist-defect');
-        expect(textOf(t)).toContain('PHOTO · OPTIONAL');
-        const save = () => t.root.findAll((n) => n.props?.testID === 'defect-save')[0];
-        expect(save().props.disabled).toBe(true);
+        await press(t, 'checklist-defect-cf_mirrors');
+        expect(textOf(t)).toContain('Take photo (Optional)');
+        await press(t, 'defect-level-unsafe');
+        // Even unsafe asks no photo here; the note is asked for.
+        expect(textOf(t)).toContain('Say what you saw to save');
+        await press(t, 'defect-level-repair');
+        expect(isOff(t, 'defect-save')).toBe(true);
         await type(t, 'defect-notes', 'Cracked glass');
-        expect(save().props.disabled).toBe(false);
+        expect(isOff(t, 'defect-save')).toBe(false);
         await press(t, 'defect-save');
         expect(inspectionDrafts.get('inspection_form_2', 'vehicle_2')?.answers.cf_mirrors).toMatchObject({ passed: false, severity: 'medium', comments: 'Cracked glass' });
         await unmount(t);
@@ -555,9 +600,9 @@ describe('InspectionReviewScreen — typed fields', () => {
         mockApi({ 'inspection-forms/': typedForm, '/inspections': { submission } });
         const onSubmitted = jest.fn();
         const t = await mount(<InspectionReviewScreen formId="inspection_form_2" vehicleId="vehicle_2" driverId="driver_1" seedForm={typedForm} onSubmitted={onSubmitted} now={now} />);
-        const odo = t.root.findAll((n) => n.props?.testID === 'review-odometer' && typeof n.props?.onChangeText === 'function')[0];
-        expect(odo.props.value).toBe('112480');
-        expect(odo.props.disabled).toBe(true);
+        // The odometer is the form's own field: shown, not typed again.
+        expect(textOf(t)).toContain('112,480 km');
+        expect(testIDs(t)).not.toContain('review-odometer-input');
         expect(testIDs(t)).toContain('review-signed-on-form');
         expect(testIDs(t)).not.toContain('review-signature');
         await press(t, 'review-certify');
@@ -568,7 +613,7 @@ describe('InspectionReviewScreen — typed fields', () => {
         expect(m.body.custom_field_values).toHaveLength(5);
         expect(m.body.custom_field_values[0]).toMatchObject({ custom_field: 'cf_mirrors', value_type: 'object', value: { passed: true } });
         expect(m.body.custom_field_values.find((v: { custom_field: string }) => v.custom_field === 'cf_coupled')).toMatchObject({ value_type: 'boolean', value: false });
-        expect(onSubmitted).toHaveBeenCalledWith(expect.objectContaining({ kind: 'sent' }), expect.anything(), false);
+        expect(onSubmitted).toHaveBeenCalledWith(expect.objectContaining({ kind: 'sent' }), expect.anything(), false, expect.anything());
         await unmount(t);
     });
 });

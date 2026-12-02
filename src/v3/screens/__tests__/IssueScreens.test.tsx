@@ -11,6 +11,7 @@ import { SyncProvider, LocationProvider, normalizeCoordinates, toGeoPoint } from
 import { clearV3 } from '../../api/storage';
 import { settingsStore } from '../../settings';
 import { headingOf, humanizeTerm, toApiTerm, type IssueRecord } from '../../data';
+import { URGENCIES } from '../me/issueTaxonomy';
 
 /** Shaped from a live `GET /v1/issues` row — flat names, hyphenated status. */
 const issue: IssueRecord = {
@@ -157,8 +158,9 @@ describe('IssuesScreen', () => {
     });
 
     it('scopes the query with driver=, not driver_uuid', async () => {
-        await mount(<IssuesScreen driverId="driver_1" />);
+        const t = await mount(<IssuesScreen driverId="driver_1" />);
         const url = String(fetchMock.mock.calls[0]?.[0] ?? '');
+        ReactTestRenderer.act(() => t.unmount());
         expect(url).toContain('driver=driver_1');
         expect(url).not.toContain('driver_uuid');
     });
@@ -170,13 +172,12 @@ describe('IssuesScreen', () => {
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('says a freshly filed issue is untriaged rather than showing an empty pill', async () => {
+    it('says a freshly filed issue is reported and not seen yet, rather than showing an empty pill', async () => {
         // The public create endpoint does not default a status.
         mockList([{ ...issue, status: null }]);
         const t = await mount(<IssuesScreen driverId="driver_1" />);
-        const ids = testIDs(t);
-        expect(ids).toContain(`untriaged-${issue.id}`);
-        expect(ids).not.toContain(`status-${issue.id}`);
+        expect(testIDs(t)).toContain(`status-${issue.id}`);
+        expect(textOf(t)).toContain('Reported · not seen yet');
         ReactTestRenderer.act(() => t.unmount());
     });
 
@@ -207,18 +208,20 @@ describe('IssuesScreen', () => {
 });
 
 describe('IssueDetailScreen', () => {
-    it('does not print the report twice when it is also the heading', async () => {
+    it('puts the report in the thread once when it is also the heading', async () => {
         // An issue with no title and no category falls back to its report text
-        // for a heading; the detail screen then repeated it verbatim below.
+        // for a heading; the thread then carries the report itself, once.
         const bare = { ...issue, title: null, category: null, report: 'Amber brake warning light on since this morning.' } as typeof issue;
-        const t = await mount(<IssueDetailScreen issue={bare} />);
-        const said = textOf(t).split('Amber brake warning light on since this morning.').length - 1;
-        expect(said).toBe(1);
+        const t = await mount(<IssueDetailScreen issueId={issue.id} seed={bare} />);
+        const said = JSON.stringify(t.toJSON()).split('Amber brake warning light on since this morning.').length - 1;
+        // The header's title and the report bubble in the thread; no third copy.
+        expect(said).toBe(2);
+        expect(testIDs(t)).toContain('thread-report');
         ReactTestRenderer.act(() => t.unmount());
     });
 
     it('writes the filing date unambiguously, not in US order with seconds', async () => {
-        const t = await mount(<IssueDetailScreen issue={{ ...issue, created_at: '2026-08-21T12:08:20Z' } as typeof issue} />);
+        const t = await mount(<IssueDetailScreen issueId={issue.id} seed={{ ...issue, created_at: '2026-08-21T12:08:20Z' } as typeof issue} />);
         const text = textOf(t);
         expect(text).not.toMatch(/8\/21\/2026/);
         expect(text).not.toMatch(/12:08:20/);
@@ -227,36 +230,37 @@ describe('IssueDetailScreen', () => {
     });
 
     it.each(SCHEMES)('renders in the %s scheme', async (scheme) => {
-        const t = await mount(<IssueDetailScreen issue={issue} />, scheme);
+        const t = await mount(<IssueDetailScreen issueId={issue.id} seed={issue} />, scheme);
         expect(t.toJSON()).toBeTruthy();
         ReactTestRenderer.act(() => t.unmount());
     });
 
     it('humanises the stored terms rather than showing snake_case', async () => {
-        const t = await mount(<IssueDetailScreen issue={{ ...issue, category: 'billing_discrepancies' }} />);
+        const t = await mount(<IssueDetailScreen issueId={issue.id} seed={{ ...issue, category: 'billing_discrepancies' }} />);
         expect(textOf(t)).toContain('Billing discrepancies');
         expect(textOf(t)).not.toContain('billing_discrepancies');
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('says the status history is unavailable rather than leaving a gap', async () => {
-        // issues/{id}/timeline is registered under int/v1 only.
-        const t = await mount(<IssueDetailScreen issue={issue} />);
-        expect(testIDs(t)).toContain('issue-timeline-unavailable');
+    it('still shows the report in the thread when the server has no timeline', async () => {
+        // An older server has no public issues/{id}/timeline; the record alone fills the thread.
+        mockList('fail');
+        const t = await mount(<IssueDetailScreen issueId={issue.id} seed={issue} />);
+        expect(testIDs(t)).toContain('thread-report');
+        expect(textOf(t)).toContain('Amber brake light on since this morning.');
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('omits rows the record has no value for', async () => {
-        const t = await mount(<IssueDetailScreen issue={{ ...issue, assignee_name: null, vehicle_name: null }} />);
-        const ids = testIDs(t);
-        expect(ids).not.toContain('issue-row-assignee');
-        expect(ids).not.toContain('issue-row-vehicle');
-        expect(ids).toContain('issue-row-category');
+    it('omits what the record has no value for', async () => {
+        const t = await mount(<IssueDetailScreen issueId={issue.id} seed={{ ...issue, assignee_name: null, vehicle_name: null }} />);
+        expect(testIDs(t)).toContain('issue-priority');
+        expect(testIDs(t)).not.toContain('issue-order');
+        expect(textOf(t)).not.toContain('EAS-01');
         ReactTestRenderer.act(() => t.unmount());
     });
 
     it('omits the location row when the point is null island', async () => {
-        const t = await mount(<IssueDetailScreen issue={{ ...issue, location: { type: 'Point', coordinates: [0, 0] } }} />);
+        const t = await mount(<IssueDetailScreen issueId={issue.id} seed={{ ...issue, location: { type: 'Point', coordinates: [0, 0] } }} />);
         expect(testIDs(t)).not.toContain('issue-row-location');
         ReactTestRenderer.act(() => t.unmount());
     });
@@ -267,6 +271,12 @@ describe('IssueCreateScreen', () => {
         ReactTestRenderer.act(() => {
             (byID(t, id).props as { onChangeText?: (s: string) => void }).onChangeText?.(text);
         });
+    const press = (t: ReactTestRenderer.ReactTestRenderer, id: string) =>
+        ReactTestRenderer.act(() => {
+            (byID(t, id).props as { onPress?: () => void }).onPress?.();
+        });
+    const disabled = (t: ReactTestRenderer.ReactTestRenderer, id: string) =>
+        (t.root.findAll((n) => n.props?.testID === id && !!n.props?.accessibilityState)[0]?.props.accessibilityState as { disabled?: boolean } | undefined)?.disabled;
 
     it.each(SCHEMES)('renders in the %s scheme', async (scheme) => {
         const t = await mount(<IssueCreateScreen driverId="driver_1" />, scheme);
@@ -277,22 +287,28 @@ describe('IssueCreateScreen', () => {
     it('refuses to file without a location, and says so up front', async () => {
         // POST /v1/issues requires location; better to say it before the writing.
         const t = await mount(<IssueCreateScreen driverId="driver_1" />, 'dark', null);
-        expect(testIDs(t)).toContain('needs-location');
+        expect(textOf(t)).toContain('Waiting for your location');
+        expect(textOf(t)).toContain('needed to send');
+        press(t, 'issue-type-vehicle');
         type(t, 'input-report', 'Brake light is on');
-        expect(byID(t, 'issue-save').props.disabled).toBe(true);
+        expect(disabled(t, 'issue-save')).toBe(true);
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('files once there is a fix and a report', async () => {
+    it('files once there is a fix, a type and a report', async () => {
         const t = await mount(<IssueCreateScreen driverId="driver_1" />);
-        expect(byID(t, 'issue-save').props.disabled).toBe(true);
+        expect(disabled(t, 'issue-save')).toBe(true);
         type(t, 'input-report', 'Brake light is on');
-        expect(byID(t, 'issue-save').props.disabled).toBe(false);
+        expect(disabled(t, 'issue-save')).toBe(true);
+        press(t, 'issue-type-vehicle');
+        expect(disabled(t, 'issue-save')).toBe(false);
         ReactTestRenderer.act(() => t.unmount());
     });
 
     it('sends location as GeoJSON and the terms in the API casing', async () => {
         const t = await mount(<IssueCreateScreen driverId="driver_1" />);
+        press(t, 'issue-type-road');
+        press(t, 'issue-urgency-today');
         type(t, 'input-report', 'Brake light is on');
         await ReactTestRenderer.act(async () => {
             (byID(t, 'issue-save').props as { onPress?: () => void }).onPress?.();
@@ -304,14 +320,16 @@ describe('IssueCreateScreen', () => {
         expect(body.driver).toBe('driver_1');
         expect(body.report).toBe('Brake light is on');
         expect(body.location).toEqual({ type: 'Point', coordinates: [103.8198, 1.3521] });
-        expect(body.priority).toBe('medium');
+        expect(body.type).toBe('route');
+        expect(body.priority).toBe(URGENCIES.find((u) => u.key === 'today')?.priority);
         ReactTestRenderer.act(() => t.unmount());
     });
 
     it('does not post a report of only whitespace', async () => {
         const t = await mount(<IssueCreateScreen driverId="driver_1" />);
+        press(t, 'issue-type-vehicle');
         type(t, 'input-report', '  ');
-        expect(byID(t, 'issue-save').props.disabled).toBe(true);
+        expect(disabled(t, 'issue-save')).toBe(true);
         ReactTestRenderer.act(() => t.unmount());
     });
 

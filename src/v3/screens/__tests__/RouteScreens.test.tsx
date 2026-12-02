@@ -15,7 +15,7 @@ import { FleetbaseProvider, MutationQueue } from '../../api';
 import { SyncProvider, LocationProvider } from '../../shell';
 import { clearV3 } from '../../api/storage';
 import { settingsStore } from '../../settings';
-import { manifestStore, orderStore, nearestFirst } from '../../data';
+import { manifestStore, orderStore } from '../../data';
 import { dayKey } from '../../data/orderStore';
 
 const place = (name: string, lat: number, lon: number, extra: Record<string, unknown> = {}) => ({
@@ -108,8 +108,22 @@ async function mount(node: React.ReactNode, scheme: SchemeName = 'dark', opts: {
         await Promise.resolve();
     });
     // @ts-expect-error assigned inside act
+    mounted.push(tree);
+    // @ts-expect-error assigned inside act
     return tree;
 }
+
+/** Every tree a test mounted, so one that fails before its own unmount still tears down (its timers with it). */
+const mounted: ReactTestRenderer.ReactTestRenderer[] = [];
+afterEach(() => {
+    for (const tree of mounted.splice(0)) {
+        try {
+            ReactTestRenderer.act(() => tree.unmount());
+        } catch {
+            // Already unmounted.
+        }
+    }
+});
 
 type N = { children?: unknown[]; props?: Record<string, unknown> };
 function walk(node: unknown, visit: (n: N) => void): void {
@@ -165,7 +179,7 @@ describe('RouteScreen', () => {
         expect(ids).toContain('route-completed-toggle');
         expect(ids).not.toContain('route-stop-mstop_1');
         expect(ids).toContain('route-stop-mstop_2');
-        expect(text).toContain('4 stops left');
+        expect(text).toContain('4 waypoints left');
         await unmount(t);
     });
 
@@ -258,15 +272,27 @@ describe('StopDetailScreen', () => {
     });
 
     it('shows the coordinates, the tracking number and the entry details in full', async () => {
-        mockApi({ '/orders/order_1': { id: 'order_1', status: 'driver_enroute', pod_required: true, payload: { entities: [{ id: 'ent_1', name: 'Rx cold-chain box', tracking_number: 'ENT-000004471-A' }] } } });
+        mockApi({
+            '/orders/order_1': {
+                id: 'order_1',
+                tracking_number: 'FLE0636178718SG',
+                status: 'driver_enroute',
+                pod_required: true,
+                payload: { entities: [{ id: 'ent_1', name: 'Rx cold-chain box', tracking_number: 'ENT-000004471-A', destination: 'place_Harbour View Pharmacy' }] },
+            },
+        });
         const t = await mount(<StopDetailScreen manifestId="manifest_4471" stopId="mstop_2" onOpenOrder={jest.fn()} />);
         const text = textOf(t);
-        expect(text).toContain('50.608500, -1.959800');
+        // The coordinates are not printed on the sheet (they travel with Share); the order, its item and the entry details are, in full.
         expect(text).toContain('FLE0636178718SG');
-        expect(text).toContain('ENT-000004471-A');
-        expect(text).toContain('Access code 4471');
+        expect(text).toContain('Rx cold-chain box');
+        expect(text).toContain('Gate code');
+        expect(text).toContain('4471');
         expect(text).toContain('+441929422118');
-        expect(testIDs(t)).toContain('stop-proof-required');
+        const ids = testIDs(t);
+        expect(ids).toContain('stop-note');
+        expect(ids).toContain('stop-items-order_1');
+        expect(ids).toContain('stop-share');
         await unmount(t);
     });
 
@@ -289,7 +315,7 @@ describe('StopDetailScreen', () => {
         const t = await mount(<StopDetailScreen manifestId="manifest_4471" stopId="mstop_2" />, 'dark', { location: farAway });
         await press(t, 'stop-arrive');
         expect(testIDs(t)).toContain('stop-geofence-out-of-range');
-        expect(textOf(t)).toMatch(/You're \d+(\.\d+)? (km|m) from stop 2/);
+        expect(textOf(t)).toMatch(/You're \d+(\.\d+)? (km|m) from waypoint 2/);
         expect(fetchMock.mock.calls.filter(([, i]) => i?.method === 'PATCH')).toHaveLength(0);
         await press(t, 'stop-arrive-anyway');
         const m = lastMutation();
@@ -346,7 +372,9 @@ describe('StopDetailScreen', () => {
         const ids = testIDs(t);
         expect(ids).toContain('stop-done');
         expect(ids).not.toContain('stop-actions');
-        expect(ids).toContain('stop-no-order');
+        expect(ids).toContain('stop-done-completed');
+        // The depot has no order: no order card under it.
+        expect(ids).not.toContain('stop-order');
         await unmount(t);
     });
 });
@@ -369,7 +397,7 @@ describe('StopExecutionScreen', () => {
         const onOpenOrder = jest.fn();
         const t = await mount(<StopExecutionScreen manifestId="manifest_4471" stopId="mstop_2" onOpenOrder={onOpenOrder} now={now} />);
         expect(testIDs(t)).toContain('execution-blocked');
-        expect(textOf(t)).toContain('Complete stop · blocked');
+        expect(textOf(t)).toContain('Complete waypoint · blocked');
         const button = t.root.findAll((n) => n.props?.testID === 'execution-complete')[0];
         expect(button.props.disabled).toBe(true);
         await press(t, 'execution-open-order');
@@ -394,7 +422,7 @@ describe('StopExecutionScreen', () => {
         expect(m.body.status).toBe('completed');
         expect(m.body.meta.completion_position.coordinates).toEqual([-1.95914, 50.608812]);
         expect(testIDs(t)).toContain('execution-done');
-        expect(textOf(t)).toContain('Next: stop 3 · Corfe Castle Post Office');
+        expect(textOf(t)).toContain('Next: waypoint 3 · Corfe Castle Post Office');
         await press(t, 'execution-navigate-next');
         expect(onNavigate).toHaveBeenCalledWith(expect.objectContaining({ latitude: 50.640152, label: 'Corfe Castle Post Office' }));
         await unmount(t);
@@ -426,33 +454,64 @@ describe('OptimisePreviewScreen', () => {
     // From here the listed order (2 → 3 → 4 → 5) is not nearest-first.
     const driver = { latitude: 50.6, longitude: -2.0 };
 
+    /** The server's dry run (`POST optimize?dry_run=1`): 4 and 3 swap ahead of 5. */
+    const proposal = (over: Record<string, unknown> = {}) => ({
+        revision: 3,
+        proposal_token: 'prop_1',
+        engine: 'vroom',
+        matrix: 'osrm',
+        unchanged: false,
+        moved: 2,
+        before: { distance_m: 18400, duration_s: 2700, finish_at: '2026-08-19T15:30:00Z', measured: 'road' },
+        after: { distance_m: 15200, duration_s: 2100, finish_at: '2026-08-19T15:20:00Z', measured: 'road' },
+        stops: [
+            { id: 'mstop_1', from_sequence: 1, to_sequence: 1, status: 'completed', locked: true },
+            { id: 'mstop_2', from_sequence: 2, to_sequence: 2, eta: '2026-08-19T13:32:00Z', held_by: 'scope' },
+            { id: 'mstop_4', from_sequence: 4, to_sequence: 3, eta: '2026-08-19T13:50:00Z' },
+            { id: 'mstop_3', from_sequence: 3, to_sequence: 4, eta: '2026-08-19T14:10:00Z' },
+            { id: 'mstop_5', from_sequence: 5, to_sequence: 5, eta: '2026-08-19T14:30:00Z' },
+        ],
+        violations: [],
+        unassignable: [],
+        ...over,
+    });
+    const mutations = () => fetchMock.mock.calls.filter(([, init]) => init?.method && init.method !== 'GET').map(([url, init]) => ({ url: String(url), body: JSON.parse(init.body) }));
+
     it.each(SCHEMES)('renders the preview in the %s scheme', async (scheme) => {
+        mockApi({ '/optimize': proposal() });
         const t = await mount(<OptimisePreviewScreen manifestId="manifest_4471" />, scheme, { location: driver });
         expect(testIDs(t)).toContain('optimise-preview');
         await unmount(t);
     });
 
-    it('shows before and after, with the moved stops and the deltas', async () => {
+    it("asks the server for a dry run from the driver's position, and shows the saving and the new order", async () => {
+        mockApi({ '/optimize': proposal() });
         const t = await mount(<OptimisePreviewScreen manifestId="manifest_4471" />, 'dark', { location: driver });
+        const [run] = mutations();
+        expect(run.url).toContain('/manifests/manifest_4471/optimize?dry_run=1');
+        expect(run.body).toEqual(expect.objectContaining({ objective: 'time', scope: 'all', latitude: 50.6, longitude: -2.0 }));
         const ids = testIDs(t);
-        expect(ids).toContain('optimise-before');
-        expect(ids).toContain('optimise-after');
-        expect(ids).toContain('optimise-distance');
-        expect(ids).toContain('optimise-time');
-        expect(textOf(t)).toContain('4 remaining stops');
+        expect(ids).toContain('optimise-saving');
+        expect(ids).toContain('optimise-result');
+        expect(ids).toContain('optimise-apply');
+        const text = textOf(t);
+        expect(text).toContain('manifest_4471 · 4 waypoints left');
+        expect(text).toContain('10 min shorter');
         await unmount(t);
     });
 
-    it('applies through the server with the position, and closes on its answer', async () => {
+    it('applies the proposal through the server with its token and the position, and closes on its answer', async () => {
         const reordered = detail({ stops: stops.map((s, i) => ({ ...s, sequence: i + 1 })) });
-        mockApi({ '/optimize': reordered });
+        mockApi({ '/optimize': proposal(), '/sequence': reordered });
         const onDone = jest.fn();
         const t = await mount(<OptimisePreviewScreen manifestId="manifest_4471" onDone={onDone} />, 'dark', { location: driver });
         await press(t, 'optimise-apply');
         const m = lastMutation();
-        expect(m.url).toContain('/manifests/manifest_4471/optimize');
+        expect(m.url).toContain('/manifests/manifest_4471/sequence');
         expect(m.method).toBe('POST');
-        expect(m.body).toEqual({ latitude: 50.6, longitude: -2.0 });
+        expect(m.body).toEqual(
+            expect.objectContaining({ stop_ids: ['mstop_1', 'mstop_2', 'mstop_4', 'mstop_3', 'mstop_5'], revision: 3, source: 'optimise', proposal_token: 'prop_1', latitude: 50.6, longitude: -2.0 })
+        );
         expect(onDone).toHaveBeenCalled();
         await unmount(t);
     });
@@ -460,15 +519,18 @@ describe('OptimisePreviewScreen', () => {
     it('never queues an optimise — it fails honestly instead', async () => {
         mockApi({ __mutations: 'fail' });
         const t = await mount(<OptimisePreviewScreen manifestId="manifest_4471" />, 'dark', { location: driver });
-        await press(t, 'optimise-apply');
-        expect(testIDs(t)).toContain('optimise-failed');
+        expect(testIDs(t)).toContain('optimise-error');
+        expect(testIDs(t)).toContain('optimise-retry');
         expect(queue.snapshot().items.length).toBe(0);
         await unmount(t);
     });
 
-    it('is calm offline, with too few stops, and when nothing would change', async () => {
+    it('is calm offline, with too few waypoints, and when nothing would change', async () => {
         const offline = await mount(<OptimisePreviewScreen manifestId="manifest_4471" />, 'dark', { isOnline: false, location: driver });
         expect(testIDs(offline)).toContain('optimise-offline');
+        // Offline it shows the phone's own guess and asks the server nothing.
+        expect(testIDs(offline)).toContain('optimise-guess');
+        expect(mutations()).toHaveLength(0);
         await unmount(offline);
 
         mockApi({ '/manifests/': detail({ stops: stops.slice(0, 3) }) });
@@ -476,11 +538,10 @@ describe('OptimisePreviewScreen', () => {
         expect(testIDs(few)).toContain('optimise-too-few');
         await unmount(few);
 
-        // Listed nearest-first from the driver already.
-        const ordered = detail({ stops: nearestFirst(stops as never, driver) });
-        mockApi({ '/manifests/': ordered });
+        mockApi({ '/optimize': proposal({ unchanged: true, moved: 0, after: proposal().before }) });
         const same = await mount(<OptimisePreviewScreen manifestId="manifest_4471" />, 'dark', { location: driver });
         expect(testIDs(same)).toContain('optimise-unchanged');
+        expect(testIDs(same)).not.toContain('optimise-apply');
         await unmount(same);
     });
 });

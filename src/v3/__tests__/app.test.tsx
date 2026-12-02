@@ -25,10 +25,40 @@ beforeAll(async () => {
     await appScreenRegistry.preload([...SCREEN_IDS]);
 });
 
+/*
+ * The shell's screens fetch as they mount. Answer them here with an empty
+ * success: left to the real fetch, the requests fail after the suite ends and
+ * the adapter reaches for a torn-down environment.
+ */
+const realFetch = globalThis.fetch;
+beforeEach(() => {
+    (globalThis as unknown as { fetch: unknown }).fetch = jest.fn(() =>
+        Promise.resolve({ ok: true, status: 200, statusText: 'OK', json: () => Promise.resolve({}), text: () => Promise.resolve('{}') })
+    );
+});
+afterAll(() => {
+    globalThis.fetch = realFetch;
+});
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 
 beforeEach(() => clearV3());
+
+/*
+ * Every tree is unmounted after its test, even one whose assertion threw: the
+ * launch curtain and the tab entrances run timers that would otherwise fire
+ * into a torn-down environment and take the worker down with them.
+ */
+const mounted: ReactTestRenderer.ReactTestRenderer[] = [];
+afterEach(() => {
+    for (const tree of mounted.splice(0)) {
+        try {
+            ReactTestRenderer.act(() => tree.unmount());
+        } catch {
+            // Already unmounted by the test.
+        }
+    }
+});
 
 function mount(props: Partial<React.ComponentProps<typeof V3App>> = {}) {
     // Default the gate open — most assertions are about the driver shell.
@@ -42,6 +72,8 @@ function mount(props: Partial<React.ComponentProps<typeof V3App>> = {}) {
         );
     });
     // @ts-expect-error assigned inside act
+    mounted.push(tree);
+    // @ts-expect-error assigned inside act
     return tree;
 }
 
@@ -52,13 +84,16 @@ describe('V3App', () => {
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('renders the shell, the tab bar and the five tabs', () => {
+    it('renders the shell, the tab bar and the four tabs', () => {
         const t = mount();
         const s = JSON.stringify(t.toJSON());
-        expect(s).toContain('app-header');
+        expect(s).toContain('home-header');
         expect(s).toContain('tab-bar');
-        expect(s).toContain('duty-pill');
+        expect(s).toContain('home-duty');
         expect(s).toContain('Purbeck Couriers');
+        // Home, Jobs, Chat, Me: the route lives inside Jobs rather than on a tab.
+        for (const tab of ['tab-Today', 'tab-Orders', 'tab-Inbox', 'tab-Account']) expect(s).toContain(tab);
+        expect(s).not.toContain('tab-Route');
         ReactTestRenderer.act(() => t.unmount());
     });
 
@@ -91,13 +126,17 @@ describe('V3App', () => {
         });
     });
 
-    it('shows off duty by default and on duty when the driver is online', () => {
+    it('shows offline by default and online when the driver is online', () => {
         const off = mount();
-        expect(JSON.stringify(off.toJSON())).toContain('Off duty');
+        const offJson = JSON.stringify(off.toJSON());
+        expect(offJson).toContain('Offline');
+        expect(offJson).toContain('home-go-on-duty');
         ReactTestRenderer.act(() => off.unmount());
 
         const on = mount({ isOnline: true });
-        expect(JSON.stringify(on.toJSON())).toContain('On duty');
+        const onJson = JSON.stringify(on.toJSON());
+        expect(onJson).toContain("You're online");
+        expect(onJson).not.toContain('home-go-on-duty');
         ReactTestRenderer.act(() => on.unmount());
     });
 
@@ -105,8 +144,9 @@ describe('V3App', () => {
         const t = mount({ isAuthenticated: false });
         const s = JSON.stringify(t.toJSON());
         expect(s).not.toContain('tab-bar');
-        expect(s).not.toContain('duty-pill');
-        expect(s).toContain('Sign in');
+        expect(s).not.toContain('home-duty');
+        expect(s).toContain('welcome-screen');
+        expect(s).toContain('welcome-sign-in');
         ReactTestRenderer.act(() => t.unmount());
     });
 

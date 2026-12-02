@@ -331,7 +331,7 @@
   },
   "fonts": {
     "body": {
-      "family": "Archivo-Regular",
+      "family": "Geist-Regular",
       "size": {
         "micro": 11,
         "caption": 13,
@@ -386,36 +386,36 @@
       },
       "face": {
         "100": {
-          "normal": "Archivo-Regular"
+          "normal": "Geist-Regular"
         },
         "200": {
-          "normal": "Archivo-Regular"
+          "normal": "Geist-Regular"
         },
         "300": {
-          "normal": "Archivo-Regular"
+          "normal": "Geist-Regular"
         },
         "400": {
-          "normal": "Archivo-Regular"
+          "normal": "Geist-Regular"
         },
         "500": {
-          "normal": "Archivo-Medium"
+          "normal": "Geist-Medium"
         },
         "600": {
-          "normal": "Archivo-SemiBold"
+          "normal": "Geist-SemiBold"
         },
         "700": {
-          "normal": "Archivo-Bold"
+          "normal": "Geist-Bold"
         },
         "800": {
-          "normal": "Archivo-ExtraBold"
+          "normal": "Geist-ExtraBold"
         },
         "900": {
-          "normal": "Archivo-ExtraBold"
+          "normal": "Geist-ExtraBold"
         }
       }
     },
     "heading": {
-      "family": "Archivo-Bold",
+      "family": "Geist-Bold",
       "size": {
         "micro": 11,
         "caption": 13,
@@ -470,36 +470,36 @@
       },
       "face": {
         "100": {
-          "normal": "Archivo-Bold"
+          "normal": "Geist-Bold"
         },
         "200": {
-          "normal": "Archivo-Bold"
+          "normal": "Geist-Bold"
         },
         "300": {
-          "normal": "Archivo-Bold"
+          "normal": "Geist-Bold"
         },
         "400": {
-          "normal": "Archivo-Regular"
+          "normal": "Geist-Regular"
         },
         "500": {
-          "normal": "Archivo-Medium"
+          "normal": "Geist-Medium"
         },
         "600": {
-          "normal": "Archivo-SemiBold"
+          "normal": "Geist-SemiBold"
         },
         "700": {
-          "normal": "Archivo-Bold"
+          "normal": "Geist-Bold"
         },
         "800": {
-          "normal": "Archivo-ExtraBold"
+          "normal": "Geist-ExtraBold"
         },
         "900": {
-          "normal": "Archivo-ExtraBold"
+          "normal": "Geist-ExtraBold"
         }
       }
     },
     "mono": {
-      "family": "JetBrainsMono-Regular",
+      "family": "GeistMono-Regular",
       "size": {
         "micro": 11,
         "caption": 13,
@@ -554,31 +554,31 @@
       },
       "face": {
         "100": {
-          "normal": "JetBrainsMono-Regular"
+          "normal": "GeistMono-Regular"
         },
         "200": {
-          "normal": "JetBrainsMono-Regular"
+          "normal": "GeistMono-Regular"
         },
         "300": {
-          "normal": "JetBrainsMono-Regular"
+          "normal": "GeistMono-Regular"
         },
         "400": {
-          "normal": "JetBrainsMono-Regular"
+          "normal": "GeistMono-Regular"
         },
         "500": {
-          "normal": "JetBrainsMono-Medium"
+          "normal": "GeistMono-Medium"
         },
         "600": {
-          "normal": "JetBrainsMono-SemiBold"
+          "normal": "GeistMono-SemiBold"
         },
         "700": {
-          "normal": "JetBrainsMono-SemiBold"
+          "normal": "GeistMono-SemiBold"
         },
         "800": {
-          "normal": "JetBrainsMono-SemiBold"
+          "normal": "GeistMono-SemiBold"
         },
         "900": {
-          "normal": "JetBrainsMono-SemiBold"
+          "normal": "GeistMono-SemiBold"
         }
       }
     }

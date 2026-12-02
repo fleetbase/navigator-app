@@ -13,7 +13,7 @@ describe('brand translations', () => {
         jest.doMock('../../generated/brand-translations', () => ({ __esModule: true, default: { en: { nav: { tabs: { today: 'Shift' } } }, fr: { common: { ok: 'Oui' } } } }));
         const i18n = require('../index');
         expect(i18n.t('nav.tabs.today')).toBe('Shift');
-        expect(i18n.t('nav.tabs.orders')).toBe('Orders');
+        expect(i18n.t('nav.tabs.orders')).toBe('Jobs');
         expect(i18n.availableLocales()).toContain('fr');
         jest.dontMock('../../generated/brand-translations');
         jest.resetModules();

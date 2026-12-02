@@ -106,10 +106,16 @@ describe('HelpScreen', () => {
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('says the FAQ is not available rather than showing an empty list', async () => {
+    it('shows no FAQ section, rather than an empty list or invented questions', async () => {
+        // There is no endpoint serving help content, so the screen no longer mentions it.
         const t = await mount(screen());
-        expect(textOf(t)).toContain('Not available yet');
-        ReactTestRenderer.act(() => t.unmount());
+        try {
+            const text = textOf(t);
+            expect(text).not.toContain('Common questions');
+            expect(text).not.toContain('Not available yet');
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
     it('hands off to the Inbox for contacting dispatch', async () => {
@@ -150,9 +156,8 @@ describe('HelpScreen', () => {
         const call = fetchMock.mock.calls.find(([url]) => String(url).includes('issues'));
         expect(call).toBeTruthy();
         const body = JSON.parse((call?.[1] as { body: string }).body);
-        // The hook normalises display terms to the API's own snake_case, the
-        // same path every driver-filed issue takes.
-        expect(body.type).toBe('software_technical');
+        // Spelled as the console's own taxonomy spells it (me/issueTaxonomy.ts).
+        expect(body.type).toBe('software-technical');
         expect(body.category).toBe('bugs');
         expect(body.report).toContain('The order screen went blank');
         // The diagnostics ride in the body because the public issues API has

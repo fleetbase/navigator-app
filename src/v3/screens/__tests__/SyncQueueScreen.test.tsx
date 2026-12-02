@@ -169,18 +169,27 @@ describe('SyncQueueScreen', () => {
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('offers retry only when something has actually failed', async () => {
+    it('offers Send now for waiting work, and says when something needs the driver', async () => {
         add('issues');
         const waiting = await mount(<SyncQueueScreen queue={queue} />);
-        expect(testIDs(waiting)).not.toContain('sync-retry');
-        ReactTestRenderer.act(() => waiting.unmount());
+        try {
+            expect(testIDs(waiting)).toContain('sync-retry');
+            expect(textOf(waiting)).toContain('Send now');
+            expect(textOf(waiting)).toContain('Waiting to send');
+        } finally {
+            ReactTestRenderer.act(() => waiting.unmount());
+        }
 
         queue.setSender(async () => ({ ok: false as const, status: 500, message: 'Server error' }));
         for (let i = 0; i < 9; i++) await queue.flush();
 
         const failed = await mount(<SyncQueueScreen queue={queue} />);
-        expect(testIDs(failed)).toContain('sync-retry');
-        ReactTestRenderer.act(() => failed.unmount());
+        try {
+            expect(testIDs(failed)).toContain('sync-retry');
+            expect(textOf(failed)).toContain("Something didn't send");
+        } finally {
+            ReactTestRenderer.act(() => failed.unmount());
+        }
     });
 
     it('asks before discarding, and names what would be lost', async () => {

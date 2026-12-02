@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { NavigatorAdapter, ApiError, isQueuedAck, REQUEST_TIMEOUT_MS } from '../NavigatorAdapter';
 import { MutationQueue, setIdFactory } from '../queue';
 import { clearV3 } from '../storage';
@@ -234,15 +235,51 @@ describe('what must never be queued', () => {
 });
 
 describe('reachability', () => {
+    /*
+     * A single failed request only starts a check: the server is asked directly
+     * (straight away), and "no signal" is said when that fails as well. Two
+     * failures in a row say it at once. Both only count while the app is in
+     * front, since iOS cuts requests off when it leaves.
+     */
+    beforeEach(() => {
+        (AppState as unknown as { currentState: string }).currentState = 'active';
+        jest.useFakeTimers();
+    });
+    afterEach(() => {
+        jest.clearAllTimers();
+        jest.useRealTimers();
+    });
+
     it('starts optimistic, so a cold start does not flash the offline banner', () => {
         expect(make().isReachable()).toBe(true);
     });
 
-    it('goes unreachable on a transport failure', async () => {
+    it('goes unreachable on a transport failure once the direct check fails too', async () => {
         const adapter = make();
         fetchMock.mockRejectedValue(new TypeError('Network request failed'));
         await adapter.get('orders').catch(() => {});
+        expect(adapter.isReachable()).toBe(true); // one failure is not yet "no signal"
+        await jest.advanceTimersByTimeAsync(0);
+        expect(fetchMock).toHaveBeenLastCalledWith(`${HOST}/v1/`, expect.objectContaining({ method: 'GET' }));
         expect(adapter.isReachable()).toBe(false);
+    });
+
+    it('stays reachable when one request fails but the server answers the check', async () => {
+        const adapter = make();
+        fetchMock.mockRejectedValueOnce(new TypeError('Network request failed')).mockResolvedValue(ok());
+        await adapter.get('orders').catch(() => {});
+        await jest.advanceTimersByTimeAsync(0);
+        expect(adapter.isReachable()).toBe(true);
+    });
+
+    it('ignores a failure while the app is in the background', async () => {
+        (AppState as unknown as { currentState: string }).currentState = 'background';
+        const adapter = make();
+        fetchMock.mockRejectedValue(new TypeError('Network request failed'));
+        await adapter.get('a').catch(() => {});
+        await adapter.get('b').catch(() => {});
+        await jest.advanceTimersByTimeAsync(0);
+        expect(adapter.isReachable()).toBe(true);
     });
 
     it('gives up on a server that accepts the connection and never answers', async () => {
@@ -252,7 +289,6 @@ describe('reachability', () => {
          * so the app sat on a skeleton indefinitely and never learned it was
          * offline. The failure must be transient so the mutation queues.
          */
-        jest.useFakeTimers();
         const adapter = make();
         fetchMock.mockImplementation((_url: string, init: { signal: AbortSignal }) =>
             new Promise((_resolve, reject) => {
@@ -262,13 +298,14 @@ describe('reachability', () => {
 
         const pending = adapter.get('orders').catch((e: ApiError) => e);
         expect(adapter.isReachable()).toBe(true); // still waiting, still hopeful
-        jest.advanceTimersByTime(REQUEST_TIMEOUT_MS);
+        await jest.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS);
         const err = (await pending) as ApiError;
 
         expect(err.isTransport).toBe(true);
         expect(err.message).toBe('The server did not respond');
+        // The direct check is left hanging too, and gives up in turn.
+        await jest.advanceTimersByTimeAsync(10_000);
         expect(adapter.isReachable()).toBe(false);
-        jest.useRealTimers();
     });
 
     it('recovers on any answer at all, including an error status', async () => {
@@ -276,6 +313,7 @@ describe('reachability', () => {
         const adapter = make();
         fetchMock.mockRejectedValue(new TypeError('Network request failed'));
         await adapter.get('orders').catch(() => {});
+        await jest.advanceTimersByTimeAsync(0);
         expect(adapter.isReachable()).toBe(false);
 
         fetchMock.mockResolvedValue({

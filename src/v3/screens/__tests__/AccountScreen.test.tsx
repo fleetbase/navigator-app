@@ -152,32 +152,39 @@ describe('AccountScreen', () => {
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('marks earnings as not enabled until the organisation switches it on (correction 5)', async () => {
-        // Off by default: the row is there, honestly gated, never a plausible zero.
-        const off = await mount(<AccountScreen driverId={driver.id} />);
-        const rows = off.root.findAll((n) => n.props?.testID === 'link-Earnings');
-        expect(rows.length).toBeGreaterThan(0);
-        expect(textOf(off)).toContain('Not enabled');
-        ReactTestRenderer.act(() => off.unmount());
+    it('shows earnings only once the organisation switches it on (correction 5)', async () => {
+        // Off by default: no row at all, never a plausible zero.
+        const off = await mount(<AccountScreen driverId={driver.id} onNavigate={jest.fn()} />);
+        try {
+            expect(testIDs(off)).not.toContain('link-Earnings');
+        } finally {
+            ReactTestRenderer.act(() => off.unmount());
+        }
 
-        const on = await mount(<AccountScreen driverId={driver.id} features={{ earnings: true }} />);
-        const text = textOf(on);
-        expect(text).toContain('Earnings');
-        // Only the documents row still carries the mark.
-        expect(text.split('Not enabled').length - 1).toBe(1);
-        ReactTestRenderer.act(() => on.unmount());
+        const on = await mount(<AccountScreen driverId={driver.id} onNavigate={jest.fn()} features={{ earnings: true }} />);
+        try {
+            expect(testIDs(on)).toContain('link-Earnings');
+            expect(textOf(on)).toContain('Earnings');
+        } finally {
+            ReactTestRenderer.act(() => on.unmount());
+        }
     });
 
-    it('links to everything filed under Account, marking what is not built', async () => {
+    it('links to everything filed under Account, and only to what leads somewhere', async () => {
         const t = await mount(<AccountScreen driverId={driver.id} onNavigate={jest.fn()} />);
-        const ids = testIDs(t);
-        for (const route of ['FuelLog', 'Issues', 'Settings', 'MyVehicle', 'Inspection', 'Earnings', 'Documents']) {
-            expect(ids).toContain(`link-${route}`);
+        try {
+            const ids = testIDs(t);
+            for (const route of ['FuelLog', 'Issues', 'Activity', 'Inspection', 'SyncQueue', 'Permissions', 'Settings', 'Help']) {
+                expect(ids).toContain(`link-${route}`);
+            }
+            // The vehicle is a card of its own, not a menu row.
+            expect(ids).toContain('account-vehicle');
+            // Documents appear only when the organisation asks for some.
+            expect(ids).not.toContain('link-Documents');
+            expect(textOf(t)).not.toContain('Coming soon');
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
         }
-        // Nothing is "coming soon" any more: what has no backing says so honestly.
-        expect(textOf(t)).not.toContain('Coming soon');
-        expect(textOf(t)).toContain('Not enabled');
-        ReactTestRenderer.act(() => t.unmount());
     });
 
     it('navigates when a link is tapped', async () => {
@@ -198,10 +205,10 @@ describe('AccountScreen', () => {
         });
         expect(onSignOut).not.toHaveBeenCalled();
         const ids = testIDs(t);
+        // The confirmation is a sheet over the screen, seen at once wherever the
+        // driver has scrolled to.
         expect(ids).toContain('sign-out-confirm');
-        // The confirmation takes the button's place; leaving both on screen put
-        // the confirmation below the fold, where the tap looked like a no-op.
-        expect(ids).not.toContain('sign-out');
+        expect(ids).toContain('sign-out-confirm-yes');
 
         await ReactTestRenderer.act(async () => {
             (byID(t, 'sign-out-confirm-yes').props as { onPress?: () => void }).onPress?.();

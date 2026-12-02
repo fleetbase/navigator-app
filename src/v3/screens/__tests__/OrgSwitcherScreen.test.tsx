@@ -76,6 +76,19 @@ const testIDs = (t: ReactTestRenderer.ReactTestRenderer) => {
 };
 const byID = (t: ReactTestRenderer.ReactTestRenderer, id: string) => t.root.findAll((n) => n.props?.testID === id)[0];
 
+/** Picks an organisation from the list, then confirms with the switch button at the foot. */
+async function pickAndSwitch(t: ReactTestRenderer.ReactTestRenderer, id: string) {
+    await ReactTestRenderer.act(async () => {
+        (byID(t, `org-${id}`).props as { onPress?: () => void }).onPress?.();
+        await Promise.resolve();
+    });
+    await ReactTestRenderer.act(async () => {
+        (byID(t, 'orgs-switch').props as { onPress?: () => void }).onPress?.();
+        await Promise.resolve();
+        await Promise.resolve();
+    });
+}
+
 describe('OrgSwitcherScreen', () => {
     it.each(SCHEMES)('renders in the %s scheme', async (scheme) => {
         const t = await mount(<OrgSwitcherScreen driverId="driver_1" currentOrganizationId={CURRENT} />, scheme);
@@ -94,8 +107,10 @@ describe('OrgSwitcherScreen', () => {
         const t = await mount(<OrgSwitcherScreen driverId="driver_1" currentOrganizationId={CURRENT} />);
         const ids = testIDs(t);
         expect(ids).toContain(`current-${CURRENT}`);
-        expect(ids).not.toContain(`switch-${CURRENT}`);
-        expect(ids).toContain('switch-company_kecfekzufc');
+        // The current organisation's card is not a choice; the other one is.
+        expect((byID(t, `org-${CURRENT}`).props as { onPress?: unknown }).onPress).toBeUndefined();
+        expect(typeof (byID(t, 'org-company_kecfekzufc').props as { onPress?: unknown }).onPress).toBe('function');
+        expect(ids).toContain('orgs-switch');
         ReactTestRenderer.act(() => t.unmount());
     });
 
@@ -108,10 +123,7 @@ describe('OrgSwitcherScreen', () => {
 
     it('sends `next`, which is the only parameter the API accepts', async () => {
         const t = await mount(<OrgSwitcherScreen driverId="driver_1" currentOrganizationId={CURRENT} />);
-        await ReactTestRenderer.act(async () => {
-            (byID(t, 'switch-company_kecfekzufc').props as { onPress?: () => void }).onPress?.();
-            await Promise.resolve();
-        });
+        await pickAndSwitch(t, 'company_kecfekzufc');
         const post = fetchMock.mock.calls.find((c) => String(c[1]?.method).toUpperCase() === 'POST');
         expect(String(post?.[0])).toContain('switch-organization');
         expect(JSON.parse(String(post?.[1]?.body))).toEqual({ next: 'company_kecfekzufc' });
@@ -121,10 +133,7 @@ describe('OrgSwitcherScreen', () => {
     it('hands the new driver up rather than creating the session itself', async () => {
         const onSwitched = jest.fn();
         const t = await mount(<OrgSwitcherScreen driverId="driver_1" currentOrganizationId={CURRENT} onSwitched={onSwitched} />);
-        await ReactTestRenderer.act(async () => {
-            (byID(t, 'switch-company_kecfekzufc').props as { onPress?: () => void }).onPress?.();
-            await Promise.resolve();
-        });
+        await pickAndSwitch(t, 'company_kecfekzufc');
         expect(onSwitched).toHaveBeenCalledWith(expect.objectContaining({ id: 'driver_new' }));
         ReactTestRenderer.act(() => t.unmount());
     });
@@ -133,10 +142,7 @@ describe('OrgSwitcherScreen', () => {
         mockApi(orgs, { id: 'driver_bare' });
         const onSwitched = jest.fn();
         const t = await mount(<OrgSwitcherScreen driverId="driver_1" currentOrganizationId={CURRENT} onSwitched={onSwitched} />);
-        await ReactTestRenderer.act(async () => {
-            (byID(t, 'switch-company_kecfekzufc').props as { onPress?: () => void }).onPress?.();
-            await Promise.resolve();
-        });
+        await pickAndSwitch(t, 'company_kecfekzufc');
         expect(onSwitched).toHaveBeenCalledWith(expect.objectContaining({ id: 'driver_bare' }));
         ReactTestRenderer.act(() => t.unmount());
     });
@@ -146,10 +152,7 @@ describe('OrgSwitcherScreen', () => {
         mockApi(orgs, 'fail');
         const onSwitched = jest.fn();
         const t = await mount(<OrgSwitcherScreen driverId="driver_1" currentOrganizationId={CURRENT} onSwitched={onSwitched} />);
-        await ReactTestRenderer.act(async () => {
-            (byID(t, 'switch-company_kecfekzufc').props as { onPress?: () => void }).onPress?.();
-            await Promise.resolve();
-        });
+        await pickAndSwitch(t, 'company_kecfekzufc');
         expect(testIDs(t)).toContain('switch-error');
         expect(onSwitched).not.toHaveBeenCalled();
         ReactTestRenderer.act(() => t.unmount());

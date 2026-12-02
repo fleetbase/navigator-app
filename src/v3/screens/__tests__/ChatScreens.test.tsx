@@ -53,7 +53,8 @@ const channel: ChatChannelRecord = {
                 id: 'm2',
                 sender: { id: 'chat_participant_me', user: ME, name: 'Ron' },
                 content: 'Running about 10 minutes late.',
-                receipts: [{ id: 'r1' }],
+                // Charlotte's receipt: a receipt counts only when someone other than the sender left it.
+                receipts: [{ id: 'r1', participant: 'chat_participant_her' }],
             } as never,
         },
     ],
@@ -132,6 +133,17 @@ const testIDs = (t: ReactTestRenderer.ReactTestRenderer) => {
     return out;
 };
 const byID = (t: ReactTestRenderer.ReactTestRenderer, id: string) => t.root.findAll((n) => n.props?.testID === id)[0];
+/** The pressable node behind a testID (the first one carrying an onPress). */
+const pressable = (t: ReactTestRenderer.ReactTestRenderer, id: string) => t.root.findAll((n) => n.props?.testID === id && typeof n.props?.onPress === 'function')[0];
+/** Lets the adapter's request chain (and the reload after a send) run out. */
+const settle = () =>
+    ReactTestRenderer.act(async () => {
+        for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+const type = (t: ReactTestRenderer.ReactTestRenderer, text: string) =>
+    ReactTestRenderer.act(async () => {
+        (byID(t, 'composer-input').props as { onChangeText?: (s: string) => void }).onChangeText?.(text);
+    });
 
 describe('participant helpers', () => {
     it('finds my participant by user, not by driver or participant id', () => {
@@ -277,21 +289,21 @@ describe('ConversationScreen', () => {
 
     it('shows a read receipt only on my own message', async () => {
         const t = await mount(<ConversationScreen channelId={channel.id} channel={channel} userId={ME} />);
-        expect(textOf(t)).toContain('Read');
+        // Charlotte read mine; hers to me carries no receipt line at all.
+        expect(textOf(t).match(/\bRead\b/g) ?? []).toHaveLength(1);
         ReactTestRenderer.act(() => t.unmount());
     });
 
     it('sends with the participant id, never the user id', async () => {
         const t = await mount(<ConversationScreen channelId={channel.id} channel={channel} userId={ME} />);
+        await type(t, 'At the gate');
         await ReactTestRenderer.act(async () => {
-            (byID(t, 'composer').props as { onChangeText?: (s: string) => void }).onChangeText?.('At the gate');
+            pressable(t, 'send').props.onPress();
         });
-        await ReactTestRenderer.act(async () => {
-            (byID(t, 'send').props as { onPress?: () => void }).onPress?.();
-            await Promise.resolve();
-        });
+        await settle();
 
-        const post = fetchMock.mock.calls.find((c) => String(c[1]?.method).toUpperCase() === 'POST');
+        // (Opening the chat also posts read receipts for Charlotte's message; the send is its own request.)
+        const post = fetchMock.mock.calls.find((c) => String(c[0]).includes('send-message'));
         const body = JSON.parse(String(post?.[1]?.body));
         expect(body.sender).toBe('chat_participant_me');
         expect(body.sender).not.toBe(ME);
@@ -302,19 +314,17 @@ describe('ConversationScreen', () => {
     it('sends a quick reply without typing', async () => {
         const t = await mount(<ConversationScreen channelId={channel.id} channel={channel} userId={ME} />);
         await ReactTestRenderer.act(async () => {
-            (byID(t, 'quick-arrived').props as { onPress?: () => void }).onPress?.();
-            await Promise.resolve();
+            pressable(t, 'quick-arrived').props.onPress();
         });
-        const post = fetchMock.mock.calls.find((c) => String(c[1]?.method).toUpperCase() === 'POST');
+        await settle();
+        const post = fetchMock.mock.calls.find((c) => String(c[0]).includes('send-message'));
         expect(JSON.parse(String(post?.[1]?.body)).content).toBe('Arrived');
         ReactTestRenderer.act(() => t.unmount());
     });
 
     it('will not send whitespace', async () => {
         const t = await mount(<ConversationScreen channelId={channel.id} channel={channel} userId={ME} />);
-        await ReactTestRenderer.act(async () => {
-            (byID(t, 'composer').props as { onChangeText?: (s: string) => void }).onChangeText?.('   ');
-        });
+        await type(t, '   ');
         // Nothing to send, so the button on the right is still the microphone; there is no send to press.
         expect(testIDs(t)).not.toContain('send');
         expect(testIDs(t)).toContain('record-voice');
@@ -355,7 +365,13 @@ describe('NewConversationScreen', () => {
 
     it('shows each person\'s role, so staff and customers are distinguishable', async () => {
         const t = await mount(<NewConversationScreen userId={ME} />);
-        expect(testIDs(t)).toContain('role-user_b');
+        // Staff are listed as Dispatch; a customer not on the driver's orders turns up only in a search.
+        expect(byID(t, 'person-user_a').props.accessibilityLabel).toBe('Amara Osei, Dispatch');
+        expect(testIDs(t)).not.toContain('person-user_b');
+        await ReactTestRenderer.act(async () => {
+            (byID(t, 'people-search').props as { onChangeText?: (s: string) => void }).onChangeText?.('Ben');
+        });
+        expect(byID(t, 'person-user_b').props.accessibilityLabel).toBe('Ben Ortiz, Customer');
         expect(textOf(t)).toContain('Customer');
         ReactTestRenderer.act(() => t.unmount());
     });
@@ -371,42 +387,71 @@ describe('NewConversationScreen', () => {
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('cannot start a conversation with nobody selected', async () => {
+    it('cannot start a group with fewer than two people ticked', async () => {
         const t = await mount(<NewConversationScreen userId={ME} />);
+        await ReactTestRenderer.act(async () => {
+            pressable(t, 'new-group').props.onPress();
+        });
+        expect(byID(t, 'start-conversation').props.disabled).toBe(true);
+        await ReactTestRenderer.act(async () => {
+            pressable(t, 'person-user_a').props.onPress();
+        });
         expect(byID(t, 'start-conversation').props.disabled).toBe(true);
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('creates the channel, then adds each person', async () => {
-        // There is no bulk add route.
-        const t = await mount(<NewConversationScreen userId={ME} />);
+    it('opens a new chat with the person tapped, made with them in it in one request', async () => {
+        const onCreated = jest.fn();
+        const t = await mount(<NewConversationScreen userId={ME} onCreated={onCreated} />);
         await ReactTestRenderer.act(async () => {
-            (byID(t, 'person-user_a').props as { onPress?: () => void }).onPress?.();
+            pressable(t, 'person-user_a').props.onPress();
         });
-        await ReactTestRenderer.act(async () => {
-            (byID(t, 'start-conversation').props as { onPress?: () => void }).onPress?.();
-            await Promise.resolve();
-            await Promise.resolve();
-        });
+        await settle();
 
         const posts = fetchMock.mock.calls.filter((c) => String(c[1]?.method).toUpperCase() === 'POST');
-        expect(posts.some((c) => String(c[0]).endsWith('chat-channels'))).toBe(true);
+        const create = posts.find((c) => String(c[0]).endsWith('chat-channels'));
+        expect(create).toBeTruthy();
+        // The user id, not undefined and not a chat-participant id; no adding people one by one afterwards.
+        expect(JSON.parse(String(create?.[1]?.body))).toMatchObject({ name: 'Amara Osei', participants: ['user_a'] });
+        expect(posts.some((c) => String(c[0]).includes('add-participant'))).toBe(false);
+        ReactTestRenderer.act(() => t.unmount());
+    });
 
-        const add = posts.find((c) => String(c[0]).includes('add-participant'));
-        expect(add).toBeTruthy();
-        // The user id, not undefined and not a chat-participant id.
-        expect(JSON.parse(String(add?.[1]?.body)).user).toBe('user_a');
+    it('starts a group with everyone ticked', async () => {
+        const t = await mount(<NewConversationScreen userId={ME} />);
+        await ReactTestRenderer.act(async () => {
+            pressable(t, 'new-group').props.onPress();
+        });
+        await ReactTestRenderer.act(async () => {
+            (byID(t, 'people-search').props as { onChangeText?: (s: string) => void }).onChangeText?.('');
+        });
+        await ReactTestRenderer.act(async () => {
+            pressable(t, 'person-user_a').props.onPress();
+        });
+        await ReactTestRenderer.act(async () => {
+            (byID(t, 'people-search').props as { onChangeText?: (s: string) => void }).onChangeText?.('Ben');
+        });
+        await ReactTestRenderer.act(async () => {
+            pressable(t, 'person-user_b').props.onPress();
+        });
+        expect(byID(t, 'start-conversation').props.disabled).toBe(false);
+        await ReactTestRenderer.act(async () => {
+            pressable(t, 'start-conversation').props.onPress();
+        });
+        await settle();
+        const create = fetchMock.mock.calls.find((c) => String(c[1]?.method).toUpperCase() === 'POST' && String(c[0]).endsWith('chat-channels'));
+        expect(JSON.parse(String(create?.[1]?.body))).toMatchObject({ name: 'Amara, Ben', participants: ['user_a', 'user_b'] });
         ReactTestRenderer.act(() => t.unmount());
     });
 });
 
 /* -- Attachments — the composer's photo path (gap G1/G2). ----------------- */
 
-jest.mock('../../../components/CameraCapture', () => {
-    const React = require('react');
-    const { View } = require('react-native');
-    return { __esModule: true, default: (props: { onDone?: (p: { base64?: string }[]) => void }) => React.createElement(View, { testID: 'camera-mock', onDone: props.onDone }) };
-});
+// The composer's camera is the system one (react-native-image-picker), opened from the attach sheet.
+jest.mock('react-native-image-picker', () => ({
+    launchCamera: jest.fn(() => Promise.resolve({ assets: [{ base64: 'QUJD', type: 'image/jpeg', fileName: 'photo.jpg', uri: 'file:///photo.jpg' }] })),
+    launchImageLibrary: jest.fn(() => Promise.resolve({ didCancel: true })),
+}));
 
 describe('ConversationScreen — attachments', () => {
     const withAttachment: ChatChannelRecord = {
@@ -439,16 +484,17 @@ describe('ConversationScreen — attachments', () => {
         });
     }
 
+    /** + opens the attach sheet; Camera closes it, then opens the camera once the sheet is down. */
     async function takePhoto(t: ReactTestRenderer.ReactTestRenderer) {
         await ReactTestRenderer.act(async () => {
-            (byID(t, 'attach-photo').props as { onPress?: () => void }).onPress?.();
+            pressable(t, 'attach-photo').props.onPress();
         });
+        const sheet = t.root.findAll((n) => typeof n.props?.onCamera === 'function')[0];
         await ReactTestRenderer.act(async () => {
-            (byID(t, 'camera-mock').props as { onDone?: (p: { base64?: string }[]) => void }).onDone?.([{ base64: 'QUJD' }]);
-            await Promise.resolve();
-            await Promise.resolve();
-            await Promise.resolve();
+            sheet.props.onCamera();
+            await new Promise((resolve) => setTimeout(resolve, 500));
         });
+        await settle();
     }
 
     it('uploads a photo as base64 first and sends the message with its file id', async () => {
@@ -462,9 +508,9 @@ describe('ConversationScreen — attachments', () => {
         expect(textOf(t)).toContain('1 photo attached');
 
         await ReactTestRenderer.act(async () => {
-            (byID(t, 'send').props as { onPress?: () => void }).onPress?.();
-            await Promise.resolve();
+            pressable(t, 'send').props.onPress();
         });
+        await settle();
         const send = fetchMock.mock.calls.find((c) => String(c[0]).includes('send-message'));
         expect(JSON.parse(String(send?.[1]?.body))).toMatchObject({ sender: 'chat_participant_me', files: ['file_9'] });
         ReactTestRenderer.act(() => t.unmount());
@@ -475,7 +521,9 @@ describe('ConversationScreen — attachments', () => {
         const t = await mount(<ConversationScreen channelId={channel.id} channel={channel} userId={ME} />, 'dark');
         await takePhoto(t);
         expect(testIDs(t)).toContain('attach-needs-connection');
-        expect(queue.snapshot().items.length).toBe(0);
+        // No upload waits in the queue (the read receipt for Charlotte's message is a separate request).
+        expect(queue.snapshot().items.filter((item) => item.path.includes('files/base64'))).toHaveLength(0);
+        expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('files/base64'))).toBe(true);
         ReactTestRenderer.act(() => t.unmount());
     });
 
@@ -530,7 +578,9 @@ describe('order threads (contract 5)', () => {
         const t = await mount(<ConversationScreen channelId={orderThread.id} channel={orderThread} userId={ME} />);
         const text = textOf(t);
         expect(text).toContain('Jon · Store');
-        expect(text).toContain('You');
+        // My own bubble carries no name: it sits on my side.
+        expect(testIDs(t)).toContain('mine-m_me');
+        expect(text).not.toContain('Ron · Driver');
         expect(testIDs(t)).toContain('conversation-order');
         ReactTestRenderer.act(() => t.unmount());
     });

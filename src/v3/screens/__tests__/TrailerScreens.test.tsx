@@ -9,6 +9,7 @@ import { TamaguiProvider, Theme } from 'tamagui';
 import config, { SCHEMES, type SchemeName } from '../../theme';
 import { MyVehicleScreen } from '../MyVehicleScreen';
 import { TrailerDetailScreen } from '../TrailerDetailScreen';
+import { VehicleTrailerScreen } from '../vehicle/VehicleTrailerScreen';
 import { NotEnabledScreen } from '../NotEnabledScreen';
 import { FleetbaseProvider, MutationQueue } from '../../api';
 import { SyncProvider } from '../../shell';
@@ -127,39 +128,89 @@ describe('trailer helpers', () => {
 });
 
 describe('MyVehicleScreen — attached trailers', () => {
-    it('lists the train in towing order with plates in full and the reefer range', async () => {
-        const onOpenTrailer = jest.fn();
-        const t = await mount(<MyVehicleScreen vehicleId="vehicle_1" onOpenTrailer={onOpenTrailer} />);
-        const ids = testIDs(t);
-        const flat = ids.indexOf('vehicle-trailer-trailer_flat');
-        const cold = ids.indexOf('vehicle-trailer-trailer_fridge');
-        expect(flat).toBeGreaterThan(-1);
-        expect(cold).toBeGreaterThan(flat);
-        const text = textOf(t);
-        expect(text).toContain('WD68 KXR');
-        expect(text).toContain('WD68 KXS');
-        expect(text).toContain('2–8 °C');
-        expect(ids).toContain('vehicle-trailer-reefer-trailer_fridge');
-        const row = t.root.findAll((n) => n.props?.testID === 'vehicle-trailer-trailer_fridge' && typeof n.props?.onPress === 'function')[0];
-        await ReactTestRenderer.act(async () => row.props.onPress());
-        expect(onOpenTrailer).toHaveBeenCalledWith(expect.objectContaining({ id: 'trailer_fridge' }));
-        await unmount(t);
+    it('sums up the train on one row: the lead trailer in towing order, and how many more', async () => {
+        const onTrailer = jest.fn();
+        const t = await mount(<MyVehicleScreen vehicleId="vehicle_1" onTrailer={onTrailer} />);
+        try {
+            expect(testIDs(t)).toContain('vehicle-trailer');
+            const text = textOf(t);
+            // Position 1 (the flatbed) is first behind the vehicle, plate in full.
+            expect(text).toContain('WD68 KXS');
+            expect(text).not.toContain('WD68 KXR');
+            expect(text).toContain('and 1 more');
+            const row = t.root.findAll((n) => n.props?.testID === 'vehicle-trailer' && typeof n.props?.onPress === 'function')[0];
+            await ReactTestRenderer.act(async () => row.props.onPress());
+            expect(onTrailer).toHaveBeenCalled();
+        } finally {
+            await unmount(t);
+        }
     });
 
     it('says calmly when nothing is attached', async () => {
         mockApi({ '/trailers': [] });
         const t = await mount(<MyVehicleScreen vehicleId="vehicle_1" />);
-        expect(testIDs(t)).toContain('vehicle-trailers-none');
-        expect(textOf(t)).toContain('No trailer is attached');
-        await unmount(t);
+        try {
+            expect(textOf(t)).toContain('None attached');
+        } finally {
+            await unmount(t);
+        }
     });
 
     it('keeps the vehicle readable when the trailer read fails', async () => {
         mockApi({ '/trailers': 'fail' });
         const t = await mount(<MyVehicleScreen vehicleId="vehicle_1" />);
-        expect(testIDs(t)).toContain('vehicle-trailers-error');
-        expect(textOf(t)).toContain('GBB-1001');
-        await unmount(t);
+        try {
+            expect(testIDs(t)).toContain('my-vehicle');
+            expect(testIDs(t)).toContain('vehicle-trailer');
+            expect(textOf(t)).toContain('GBB-1001');
+        } finally {
+            await unmount(t);
+        }
+    });
+});
+
+describe('VehicleTrailerScreen', () => {
+    it('lists the train in towing order with plates in full, each opening its trailer', async () => {
+        const onOpenTrailer = jest.fn();
+        const t = await mount(<VehicleTrailerScreen vehicleId="vehicle_1" onOpenTrailer={onOpenTrailer} />);
+        try {
+            const ids = testIDs(t);
+            const flat = ids.indexOf('trailer-row-trailer_flat');
+            const cold = ids.indexOf('trailer-row-trailer_fridge');
+            expect(flat).toBeGreaterThan(-1);
+            expect(cold).toBeGreaterThan(flat);
+            const text = textOf(t);
+            expect(text).toContain('WD68 KXR');
+            expect(text).toContain('WD68 KXS');
+            const row = t.root.findAll((n) => n.props?.testID === 'trailer-row-trailer_fridge' && typeof n.props?.onPress === 'function')[0];
+            await ReactTestRenderer.act(async () => row.props.onPress());
+            expect(onOpenTrailer).toHaveBeenCalledWith(expect.objectContaining({ id: 'trailer_fridge' }));
+        } finally {
+            await unmount(t);
+        }
+    });
+
+    it('says calmly when nothing is attached', async () => {
+        mockApi({ '/trailers': [] });
+        const t = await mount(<VehicleTrailerScreen vehicleId="vehicle_1" />);
+        try {
+            expect(testIDs(t)).toContain('trailer-none');
+            expect(textOf(t)).toContain('No trailer is attached');
+        } finally {
+            await unmount(t);
+        }
+    });
+
+    it('says the read failed rather than that nothing is attached', async () => {
+        mockApi({ '/trailers': 'fail' });
+        const t = await mount(<VehicleTrailerScreen vehicleId="vehicle_1" />);
+        try {
+            expect(testIDs(t)).toContain('trailer-none');
+            expect(textOf(t)).toContain('Could not read the trailers');
+            expect(textOf(t)).not.toContain('No trailer is attached');
+        } finally {
+            await unmount(t);
+        }
     });
 });
 

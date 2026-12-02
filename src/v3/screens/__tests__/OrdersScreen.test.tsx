@@ -112,21 +112,35 @@ describe('OrdersScreen', () => {
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('segments by lifecycle, not by raw status string', async () => {
+    it('groups by lifecycle, not by raw status string', async () => {
+        const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
+        tomorrow.setHours(9, 0, 0, 0);
         ReactTestRenderer.act(() => {
             orderStore.upsertMany([
                 order('active', { status: 'driver_enroute', started_at: '2026-08-20T09:00:00Z' }),
-                order('sched', { status: 'created', scheduled_at: '2026-08-21T09:00:00Z', started_at: null, dispatched_at: null }),
+                order('sched', { status: 'created', scheduled_at: tomorrow.toISOString(), started_at: null, dispatched_at: null }),
                 order('done', { status: 'completed' }),
             ]);
         });
         const t = await render();
-        // Default segment is Active: only the in-progress order shows.
-        const ids = testIDs(t);
-        expect(ids).toContain('order-active');
-        expect(ids).not.toContain('order-sched');
-        expect(ids).not.toContain('order-done');
-        ReactTestRenderer.act(() => t.unmount());
+        try {
+            // The started order is the job in hand, on its own card; tomorrow's waits under Later; the finished one is folded behind Completed.
+            let ids = testIDs(t);
+            expect(ids).toContain('jobs-current');
+            expect(ids).toContain('order-active-tracking');
+            expect(ids).toContain('orders-h-later');
+            expect(ids).toContain('order-sched');
+            expect(ids).toContain('orders-completed');
+            expect(ids).not.toContain('order-done');
+            const completed = t.root.findAll((n) => n.props?.testID === 'orders-completed' && typeof n.props?.onPress === 'function')[0];
+            await ReactTestRenderer.act(async () => {
+                completed.props.onPress();
+            });
+            ids = testIDs(t);
+            expect(ids).toContain('order-done');
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
     it('shows a localised empty state per segment, not a blank list', async () => {

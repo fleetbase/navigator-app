@@ -21,6 +21,20 @@ beforeAll(async () => {
     await appScreenRegistry.preload([...SCREEN_IDS]);
 });
 
+/*
+ * The shell's screens fetch as they mount. Answer them here with an empty
+ * success: left to the real fetch, the requests to the test host fail after the
+ * suite ends and the adapter reaches for a torn-down environment.
+ */
+const realFetch = globalThis.fetch;
+beforeEach(() => {
+    (globalThis as unknown as { fetch: unknown }).fetch = jest.fn(() =>
+        Promise.resolve({ ok: true, status: 200, statusText: 'OK', json: () => Promise.resolve({}), text: () => Promise.resolve('{}') })
+    );
+});
+afterAll(() => {
+    globalThis.fetch = realFetch;
+});
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 
@@ -57,19 +71,23 @@ describe('v3 navigation', () => {
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('exposes exactly the five designed tabs, in order', () => {
+    it('exposes exactly the four designed tabs, in order', () => {
         const t = render();
-        const s = json(t);
-        for (const tab of ['Today', 'Route', 'Orders', 'Inbox', 'Account']) {
-            expect(s).toContain(`tab-${tab}`);
+        try {
+            const s = json(t);
+            // Home, Jobs, Chat, Me. The route lives inside Jobs; a build may still give it a tab of its own.
+            const tabs = ['Today', 'Orders', 'Inbox', 'Account'];
+            for (const tab of tabs) expect(s).toContain(`tab-${tab}`);
+            expect(s).not.toContain('tab-Route');
+            // v2's tabs that no longer exist as top-level destinations
+            expect(s).not.toContain('tab-Dash');
+            expect(s).not.toContain('tab-Reports');
+            expect(s).not.toContain('tab-Chat');
+            const order = tabs.map((n) => s.indexOf(`tab-${n}`));
+            expect(order).toEqual([...order].sort((a, b) => a - b));
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
         }
-        // v2's tabs that no longer exist as top-level destinations
-        expect(s).not.toContain('tab-Dash');
-        expect(s).not.toContain('tab-Reports');
-        expect(s).not.toContain('tab-Chat');
-        const order = ['Today', 'Route', 'Orders', 'Inbox', 'Account'].map((n) => s.indexOf(`tab-${n}`));
-        expect(order).toEqual([...order].sort((a, b) => a - b));
-        ReactTestRenderer.act(() => t.unmount());
     });
 
     it('renders the organisation, not the app name and build number', () => {

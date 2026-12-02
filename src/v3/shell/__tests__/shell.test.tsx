@@ -32,19 +32,26 @@ describe('app shell', () => {
     });
 
     it('states duty in words, not just colour', () => {
-        for (const [duty, label] of [['off', 'Off duty'], ['on', 'On duty'], ['break', 'On break']] as const) {
+        for (const [duty, label] of [['off', 'Offline'], ['on', 'Online'], ['break', 'On break']] as const) {
             const t = render(<DutyPill duty={duty} />);
             expect(json(t)).toContain(label);
             ReactTestRenderer.act(() => t.unmount());
         }
     });
 
-    it('shows break as unavailable rather than hiding it when unsupported', () => {
-        const t = render(<DutySheet duty="on" breakSupported={false} onSelect={() => {}} />);
-        const s = json(t);
-        expect(s).toContain('On break');
-        expect(s).toContain('Not available for this organisation yet');
-        ReactTestRenderer.act(() => t.unmount());
+    // Fleetbase records online and offline; a break is offered only where the
+    // server can record one, so it is absent rather than greyed out with an excuse.
+    it('offers break only where the organisation supports it', () => {
+        const without = render(<DutySheet duty="on" breakSupported={false} onSelect={() => {}} />);
+        const s = json(without);
+        expect(s).toContain('duty-option-on');
+        expect(s).toContain('duty-option-off');
+        expect(s).not.toContain('duty-option-break');
+        ReactTestRenderer.act(() => without.unmount());
+
+        const withBreak = render(<DutySheet duty="on" breakSupported onSelect={() => {}} />);
+        expect(json(withBreak)).toContain('duty-option-break');
+        ReactTestRenderer.act(() => withBreak.unmount());
     });
 
     it('gives the sheet a reachable exit — the backdrop is out of thumb range', () => {
@@ -56,7 +63,7 @@ describe('app shell', () => {
 
     it('warns before going off duty with stops outstanding', () => {
         const t = render(<DutySheet duty="on" breakSupported onSelect={() => {}} activeStopCount={3} />);
-        expect(json(t)).toContain('3 stops to complete');
+        expect(json(t)).toContain('You still have 3 waypoints to complete');
         ReactTestRenderer.act(() => t.unmount());
     });
 

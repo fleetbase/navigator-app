@@ -194,11 +194,15 @@ describe('ItemDetailScreen', () => {
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('explains an item with no tracking number instead of erroring', async () => {
+    it('leaves the history out for an item with no tracking number, instead of erroring', async () => {
         mockApi({ entity: sparse, history: [] });
         const t = await render();
-        expect(testIDs(t)).toContain('history-empty');
-        expect(textOf(t)).toContain('no tracking number');
+        const ids = testIDs(t);
+        // The history section is there only when something has happened to a tracking number.
+        expect(ids).toContain('item-detail');
+        expect(ids).not.toContain('scan-history');
+        expect(ids).not.toContain('history-error');
+        expect(textOf(t)).not.toContain('Tracking history');
         ReactTestRenderer.act(() => t.unmount());
     });
 

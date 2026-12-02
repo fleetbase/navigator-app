@@ -106,12 +106,29 @@ describe('ProfileEditScreen', () => {
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('offers no password change, and says why', async () => {
-        // The endpoint sets a password without checking the current one.
-        const t = await mount(<ProfileEditScreen driverId={driver.id} driver={driver} />);
-        expect(testIDs(t)).not.toContain('input-password');
-        expect(testIDs(t)).toContain('no-password');
-        ReactTestRenderer.act(() => t.unmount());
+    it('offers a password change only when the session owner can take the new token', async () => {
+        // A change answers with a new token and deletes the old one.
+        const without = await mount(<ProfileEditScreen driverId={driver.id} driver={driver} />);
+        try {
+            expect(testIDs(without)).not.toContain('profile-change-password');
+            expect(testIDs(without)).not.toContain('input-password');
+        } finally {
+            ReactTestRenderer.act(() => without.unmount());
+        }
+
+        const t = await mount(<ProfileEditScreen driverId={driver.id} driver={driver} onNewToken={jest.fn()} />);
+        try {
+            expect(testIDs(t)).toContain('profile-change-password');
+            await ReactTestRenderer.act(async () => {
+                (t.root.findAll((n) => n.props?.testID === 'profile-change-password')[0].props as { onPress?: () => void }).onPress?.();
+            });
+            // The endpoint checks the current password, so the form asks for it.
+            const ids = testIDs(t);
+            expect(ids).toContain('input-current-password');
+            expect(ids).toContain('input-new-password');
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
     it('cannot save an unchanged form', async () => {

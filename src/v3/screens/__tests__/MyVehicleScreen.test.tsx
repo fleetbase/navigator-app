@@ -126,7 +126,8 @@ describe('MyVehicleScreen', () => {
         const t = await mount(<MyVehicleScreen vehicleId={vehicle.id} seed={vehicle} />);
         const text = textOf(t);
         expect(text).toContain('CEN-01');
-        expect(text).toContain('Toyota HiAce 2025');
+        // Under the name: make · year · fuel.
+        expect(text).toContain('Toyota · 2025');
         expect(text).toContain('GBB-1001');
         ReactTestRenderer.act(() => t.unmount());
     });
@@ -171,7 +172,7 @@ describe('MyVehicleScreen', () => {
         ReactTestRenderer.act(() => t.unmount());
     });
 
-    it('shows no odometer block at all when there is no reading', async () => {
+    it('says there is no reading rather than showing a zero', async () => {
         // The seed is only a first paint; the hook refetches, so the *response*
         // is what decides — mocking the seed alone proves nothing.
         const sparse = { id: 'v', name: 'CEN-02' };
@@ -179,16 +180,35 @@ describe('MyVehicleScreen', () => {
             ok: true, status: 200, statusText: 'OK', json: async () => sparse,
         });
         const t = await mount(<MyVehicleScreen vehicleId="v" seed={sparse} />);
-        expect(testIDs(t)).not.toContain('vehicle-odometer');
-        ReactTestRenderer.act(() => t.unmount());
+        try {
+            const text = textOf(t);
+            expect(text).toContain('No reading yet');
+            expect(text).not.toMatch(/\b0 km\b/);
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
-    it('says what it cannot do, rather than offering controls that would fail', async () => {
-        // assign-vehicle and an odometer endpoint are not on the public
-        // namespace, so changing either is not offered.
-        const t = await mount(<MyVehicleScreen vehicleId={vehicle.id} seed={vehicle} />);
-        expect(testIDs(t)).toContain('vehicle-readonly');
-        ReactTestRenderer.act(() => t.unmount());
+    it('offers no correction for a reading that comes live from the tracker', async () => {
+        // The tracker's number is the true one; a person cannot correct it.
+        const live = await mount(<MyVehicleScreen vehicleId={vehicle.id} seed={vehicle} />);
+        try {
+            expect(testIDs(live)).toContain('vehicle-odometer');
+            expect(testIDs(live)).not.toContain('vehicle-odometer-edit');
+        } finally {
+            ReactTestRenderer.act(() => live.unmount());
+        }
+
+        const recorded = { ...vehicle, odometer: 12000, telematics: null };
+        (globalThis as unknown as { fetch: jest.Mock }).fetch = jest.fn().mockResolvedValue({
+            ok: true, status: 200, statusText: 'OK', json: async () => recorded,
+        });
+        const t = await mount(<MyVehicleScreen vehicleId={vehicle.id} seed={recorded} />);
+        try {
+            expect(testIDs(t)).toContain('vehicle-odometer-edit');
+        } finally {
+            ReactTestRenderer.act(() => t.unmount());
+        }
     });
 
     it('says so when no vehicle is assigned', async () => {
