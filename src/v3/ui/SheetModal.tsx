@@ -10,9 +10,13 @@
  *
  * Closing plays the same in reverse, so the modal stays mounted until the sheet
  * has left. With reduced motion on, both parts simply appear and disappear.
+ *
+ * A sheet with a text field rises with the keyboard: the whole sheet sits above
+ * it, never under it (iOS; Android resizes the window itself). Sheets must not
+ * add their own KeyboardAvoidingView.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet } from 'react-native';
 
 const IN_MS = 240;
 const OUT_MS = 180;
@@ -76,7 +80,7 @@ export function SheetModal({ visible, onClose, children, dismissLabel = 'Dismiss
 
     return (
         <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} onDismiss={() => closedRef.current?.()} statusBarTranslucent>
-            <View style={styles.root} testID={testID}>
+            <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} testID={testID}>
                 {/* The dimming: fades, never moves. */}
                 <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: progress }]} pointerEvents="none" />
                 <Pressable style={styles.dismiss} onPress={onClose} accessibilityLabel={dismissLabel} testID={testID ? `${testID}-dismiss` : undefined} />
@@ -84,7 +88,7 @@ export function SheetModal({ visible, onClose, children, dismissLabel = 'Dismiss
                 <Animated.View style={{ opacity: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [TRAVEL, 0] }) }] }}>
                     {children}
                 </Animated.View>
-            </View>
+            </KeyboardAvoidingView>
         </Modal>
     );
 }

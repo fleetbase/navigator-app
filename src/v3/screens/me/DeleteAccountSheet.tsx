@@ -14,7 +14,6 @@
  * out.
  */
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { XStack, YStack } from 'tamagui';
 import { SheetModal } from '../../ui/SheetModal';
@@ -97,7 +96,7 @@ export function DeleteAccountSheet({ visible, onClose, onDeleted, driverId, orga
 
     return (
         <SheetModal visible={visible} onClose={close} dismissLabel={t('common.dismiss')} testID="delete-account">
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <>
                 <YStack
                     paddingTop={10}
                     paddingHorizontal={space[4]}
@@ -147,7 +146,7 @@ export function DeleteAccountSheet({ visible, onClose, onDeleted, driverId, orga
                         </Button>
                     </XStack>
                 </YStack>
-            </KeyboardAvoidingView>
+            </>
         </SheetModal>
     );
 }

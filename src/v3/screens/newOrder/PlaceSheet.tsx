@@ -5,7 +5,7 @@
  * already on the order can be taken off from here.
  */
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { ScrollView } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 import { Body } from '../../ui/Text';
 import { Field } from '../../ui/Field';
@@ -50,7 +50,6 @@ export function PlaceSheet({
 
     return (
         <FuelSheet visible={visible} onClose={onClose} title={title} t={t} testID="new-order-place-sheet">
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
                 <YStack gap={12}>
                     <Field value={query} onChangeText={setQuery} placeholder={t('newOrder.place.search')} autoCapitalize="words" testID="new-order-place-search" />
                     <ScrollView style={{ maxHeight: 300 }} keyboardShouldPersistTaps="handled">
@@ -92,7 +91,6 @@ export function PlaceSheet({
                         </XStack>
                     ) : null}
                 </YStack>
-            </KeyboardAvoidingView>
         </FuelSheet>
     );
 }

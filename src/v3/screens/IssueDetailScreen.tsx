@@ -21,7 +21,7 @@
  * the thread says it in the driver's four words.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Image, KeyboardAvoidingView, Platform, type ScrollView as RNScrollView, type TextInput } from 'react-native';
+import { Image, type ScrollView as RNScrollView, type TextInput } from 'react-native';
 import { checkNotifications, openSettings, requestNotifications } from 'react-native-permissions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Spinner, XStack, YStack } from 'tamagui';
@@ -262,8 +262,8 @@ function NoteSheet({
     const ready = !required || text.trim().length > 0;
     return (
         <SheetModal visible={visible} onClose={onClose} dismissLabel={t('common.dismiss')} testID={testID}>
-            {/* Rides up with the keyboard: the note is typed with the sheet in view. */}
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            {/* Rides up with the keyboard (SheetModal): the note is typed with the sheet in view. */}
+            <>
                 <YStack>
                     <YStack paddingTop={8} paddingHorizontal={16} paddingBottom={Math.max(insets.bottom, 16) + 8} gap={12} borderTopLeftRadius={26} borderTopRightRadius={26} backgroundColor="$surface" borderTopWidth={1} borderColor="$border">
                         <YStack alignSelf="center" width={40} height={5} borderRadius={3} backgroundColor="$textMuted" />
@@ -280,7 +280,7 @@ function NoteSheet({
                         </Body>
                     </YStack>
                 </YStack>
-            </KeyboardAvoidingView>
+            </>
         </SheetModal>
     );
 }
