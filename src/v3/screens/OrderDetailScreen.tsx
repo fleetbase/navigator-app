@@ -233,7 +233,7 @@ export function OrderDetailScreen({
         if (reloadToken + revision > 0) void itemScans.reload();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [reloadToken, revision]);
-    const { activities: serverNext, source } = useNextActivity(orderId, order?.status, reloadToken + revision);
+    const { activities: serverNext, source, reload: reloadNext } = useNextActivity(orderId, order?.status, reloadToken + revision);
 
     const [isAdvancing, setIsAdvancing] = useState(false);
     const [queued, setQueued] = useState(false);
@@ -447,14 +447,24 @@ export function OrderDetailScreen({
                 clearProof(order.id, activity.code);
                 clearInspection(order.id, activity.code);
                 clearStepAnswer(order.id, activity.code);
+                // A step for one waypoint of several moves that waypoint, not the order: the order's status stays where it is.
+                const forWaypoint = Boolean((activity as { _stop?: { total?: number } | null })._stop && ((activity as { _stop?: { total?: number } })._stop?.total ?? 0) > 1);
                 if (isQueuedAck(result)) {
                     // Optimistic: reflect the new status locally so the driver can
                     // carry on. The queue replays it with the original key.
-                    orderStore.upsert({ id: order.id, status: activity.code });
+                    if (!forWaypoint) orderStore.upsert({ id: order.id, status: activity.code });
                     setQueued(true);
                 } else {
                     const data = (result as { data?: unknown })?.data ?? result;
                     orderStore.upsert({ ...(data as object), id: order.id } as never);
+                    /*
+                     * Ask again what comes next. The answer was only asked for
+                     * again when the order's status changed, and on an order
+                     * with several waypoints it does not: it stays "Started"
+                     * while each waypoint moves on, so the same step came back
+                     * after every slide. The spinner stays until it is in.
+                     */
+                    await reloadNext();
                 }
             } catch (err) {
                 setAdvanceError((err as Error).message);
@@ -463,7 +473,7 @@ export function OrderDetailScreen({
             }
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [adapter, onCaptureProof, onStartInspection, onRaiseWorkOrder, onAskWorkOrder, onOpenWorkOrder, startInspection, order, labelFor, entities, source, cod?.toCollect, cashCollected, workOrderRevision]
+        [adapter, onCaptureProof, onStartInspection, onRaiseWorkOrder, onAskWorkOrder, onOpenWorkOrder, startInspection, order, labelFor, entities, source, reloadNext, cod?.toCollect, cashCollected, workOrderRevision]
     );
 
     /*
