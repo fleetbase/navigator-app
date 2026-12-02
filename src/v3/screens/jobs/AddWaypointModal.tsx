@@ -39,9 +39,11 @@ import { useOrderRecord } from '../../data/useOrderRecord';
 import { coordsOfStop, isStopDone, type LatLng } from '../../data/routeGeo';
 import { STOP_KINDS, useAddStop, usePlaceSearch, type StopKind, type StopPlace } from '../../data/useRouteStops';
 import { gapsOnPhone, nameOfStop, restOf, useAddOrderWaypoint, useGapPrices, useWithdrawRequest, type Gap, type GapPrices, type WaypointRole } from '../../data/useAddWaypoint';
-import { useDeviceLocation } from '../../shell';
+import { useDeviceLocation, useSync } from '../../shell';
 import { openPhotoCamera } from '../camera/session';
 import { Glyph } from './parts';
+import { MapPicker } from '../newOrder/MapPicker';
+import { useSettings } from '../../settings';
 import { KindIcon } from './StopKinds';
 import {
     BestFitButton,
@@ -814,24 +816,41 @@ function PlaceFinder({ tab, query, onQuery, here, isOnline, visible, units, cont
     );
 }
 
-/** Pin: the map moves under a fixed pin; "Use this spot" names where it is. */
+/** Pin: the map picker (as the new order's): the map moves under a fixed pin and the addresses there are listed. */
 function PinPicker({ here, onPlace, t }: { here: LatLng | null; onPlace: (place: StopPlace) => void; t: T }) {
     const theme = useTheme();
-    const [center, setCenter] = useState<LatLng | null>(here);
-    const start = here ?? { latitude: 0, longitude: 0 };
+    const { isOnline } = useSync();
+    const { units } = useSettings();
+    const [open, setOpen] = useState(true);
     return (
         <YStack gap={8}>
-            <YStack height={200} borderRadius={16} overflow="hidden" borderWidth={1} borderColor="$border">
-                <MapView style={{ flex: 1 }} initialRegion={{ ...start, latitudeDelta: 0.01, longitudeDelta: 0.01 }} {...mapLook(true)} showsUserLocation onRegionChangeComplete={(r) => setCenter({ latitude: r.latitude, longitude: r.longitude })} testID="add-waypoint-pin-map" />
-                <YStack position="absolute" left="50%" top="50%" marginLeft={-12} marginTop={-30} pointerEvents="none">
-                    <Svg24Pin color={theme.primary?.val as string} />
+            <XStack alignItems="center" gap={12} minHeight={64} paddingHorizontal={14} paddingVertical={10} borderRadius={16} backgroundColor="$surface" borderWidth={1} borderColor="$border" onPress={() => setOpen(true)} pressStyle={{ backgroundColor: '$surfaceRaised' }} accessibilityRole="button" testID="add-waypoint-pin-open">
+                <YStack width={36} height={36} borderRadius={18} backgroundColor="$surfaceRaised" alignItems="center" justifyContent="center">
+                    <Glyph name="pin" size={18} color={theme.primary?.val as string} />
                 </YStack>
-            </YStack>
-            {center ? (
-                <YStack borderRadius={16} backgroundColor="$surface" borderWidth={1} borderColor="$border" overflow="hidden">
-                    <ResultRow first title={t('addWaypoint.useThisSpot')} line={formatLatLng(center) ?? ''} onPress={() => onPlace({ ...center, source: 'geocoded' })} testID="add-waypoint-pin-use" />
+                <YStack flex={1} minWidth={0}>
+                    <Body fontSize={16} lineHeight={21} fontWeight="800">
+                        {t('newOrder.place.onMap')}
+                    </Body>
+                    <Body fontSize={13} lineHeight={17} tone="secondary">
+                        {t('newOrder.place.onMapLine')}
+                    </Body>
                 </YStack>
-            ) : null}
+            </XStack>
+            <MapPicker
+                visible={open}
+                title={t('addWaypoint.pinTitle')}
+                start={here}
+                here={here}
+                isOnline={isOnline}
+                units={units}
+                onPick={(place) => {
+                    setOpen(false);
+                    onPlace({ name: place.name, address: place.address, latitude: place.latitude, longitude: place.longitude, source: 'geocoded' });
+                }}
+                onBack={() => setOpen(false)}
+                t={t}
+            />
         </YStack>
     );
 }

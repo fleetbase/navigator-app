@@ -102,17 +102,30 @@
             "collect": "Collect at the drop-off",
             "amount": "Amount (%{currency})",
             "upTo": "Up to %{limit} per order.",
-            "matches": "Already a customer",
             "recent": "Your recent customers",
-            "pick": "Pick",
-            "known": "A customer of yours",
             "change": "Change",
-            "atWaypoints": "Someone else at a waypoint?",
+            "atWaypoints": "At each waypoint",
             "sameAsOrder": "The order's customer",
             "orderNone": "No customer chosen for the order",
-            "someoneElse": "Someone else",
             "atTitle": "Who is at %{place}?",
-            "done": "Done"
+            "search": "Search contacts and vendors",
+            "contact": "Contact",
+            "vendor": "Vendor",
+            "new": "New customer",
+            "newNamed": "New customer “%{name}”",
+            "newLine": "Add their name and phone",
+            "noMatch": "No contact or vendor matches. Add them as a new customer.",
+            "needsSignal": "Searching needs signal. You can still add a new customer.",
+            "isNew": "New customer",
+            "newTitle": "New customer",
+            "email": "Email (optional)",
+            "newNote": "Saved as a contact of your organisation when the order is created.",
+            "add": "Add the customer",
+            "addNamed": "Add %{name} as the customer",
+            "atWaypointsNote": "Everyone is the order's customer until you tap a name to change it.",
+            "changeAt": "%{place}: %{name}. Change who is there",
+            "atSub": "Waypoint %{number}",
+            "forOrder": "For the order"
         },
         "when": {
             "question": "When is it?",
@@ -5681,7 +5694,8 @@
             "agreed": "%{name} agreed.",
             "agreedAt": "%{name} agreed at %{time}.",
             "kept": "Dispatch kept the order as it was"
-        }
+        },
+        "pinTitle": "Pick the place on the map"
     },
     "routeLive": {
         "changed": "Dispatch changed your route",

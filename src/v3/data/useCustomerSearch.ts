@@ -12,6 +12,7 @@ export interface CustomerHit {
     name: string;
     phone: string | null;
     email: string | null;
+    kind: 'contact' | 'vendor';
 }
 
 export function useCustomerSearch(query: string, enabled = true) {
@@ -43,7 +44,7 @@ export function useCustomerSearch(query: string, enabled = true) {
                             (Array.isArray(rows) ? rows : [])
                                 .map((row) => row as Record<string, unknown>)
                                 .filter((row) => typeof row.id === 'string' && typeof row.name === 'string')
-                                .map((row) => ({ id: row.id as string, name: row.name as string, phone: typeof row.phone === 'string' ? row.phone : null, email: typeof row.email === 'string' ? row.email : null }))
+                                .map((row) => ({ id: row.id as string, name: row.name as string, phone: typeof row.phone === 'string' ? row.phone : null, email: typeof row.email === 'string' ? row.email : null, kind: row.kind === 'vendor' ? ('vendor' as const) : ('contact' as const) }))
                         );
                     })
                     .catch(() => {

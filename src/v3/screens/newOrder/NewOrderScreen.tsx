@@ -27,7 +27,7 @@ import { formatMoney } from '../../format';
 import { CustomerStep, dropoffsOf, ItemsStep, proofLine, TypeStep, WaypointsStep, WhenStep } from './Steps';
 import { PlaceSheet } from './PlaceSheet';
 import { MapPicker } from './MapPicker';
-import { ItemDestinationSheet, WaypointCustomerSheet, customerLine } from './CustomerPicker';
+import { CustomerScreen, ItemDestinationSheet, customerLine, placeTitle } from './CustomerPicker';
 import { ItemScan } from './ItemScan';
 import { ResultView, type Result } from './ResultView';
 import { FootButton, NewOrderHeader, Note, PillButton, RoundBack, StateCard, StepBars } from './parts';
@@ -78,7 +78,7 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
     // A waypoint between the first and last collects or delivers; chosen in the place sheet.
     const [sheetRole, setSheetRole] = useState<WaypointRole>('dropoff');
     const [whereItem, setWhereItem] = useState<string | null>(null);
-    const [customerAt, setCustomerAt] = useState<number | null>(null);
+    const [customerFor, setCustomerFor] = useState<{ target: 'order' | number; typed?: string | null } | null>(null);
     const [scanning, setScanning] = useState(false);
     const [dragging, setDragging] = useState(false);
 
@@ -337,7 +337,7 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
     ) : STEPS[step] === 'items' ? (
         <ItemsStep draft={draft} onScan={() => setScanning(true)} onAdd={(name) => addItem(name)} onQuantity={setQuantity} onWhere={setWhereItem} t={t} />
     ) : STEPS[step] === 'customer' ? (
-        <CustomerStep draft={draft} onChange={update} isOnline={isOnline} onWaypointCustomer={setCustomerAt} trackingText={options?.sendTrackingLink !== false} allowCod={options?.allowCod === true} codLimit={options?.codLimit ?? null} currency={currency} serverCashLimit={serverCashLimit} t={t} />
+        <CustomerStep draft={draft} onChange={update} isOnline={isOnline} onOpenCustomer={(target, typed) => setCustomerFor({ target, typed: target === 'order' ? (typed ?? '') : null })} trackingText={options?.sendTrackingLink !== false} allowCod={options?.allowCod === true} codLimit={options?.codLimit ?? null} currency={currency} serverCashLimit={serverCashLimit} t={t} />
     ) : (
         <WhenStep
             draft={draft}
@@ -436,18 +436,20 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
                 onClose={() => setWhereItem(null)}
                 t={t}
             />
-            <WaypointCustomerSheet
-                visible={customerAt !== null}
-                place={customerAt !== null ? draft.waypoints[customerAt] : null}
-                orderCustomer={draft.customer}
-                value={customerAt !== null ? draft.waypoints[customerAt]?.customer : null}
+            <CustomerScreen
+                visible={customerFor !== null}
+                title={customerFor && customerFor.target !== 'order' ? t('newOrder.customer.atTitle', { place: placeTitle(draft.waypoints[customerFor.target]) }) : t('newOrder.customer.question')}
+                sub={customerFor && customerFor.target !== 'order' ? t('newOrder.customer.atSub', { number: customerFor.target + 1 }) : t('newOrder.customer.forOrder')}
+                startNew={customerFor?.typed ?? null}
+                orderCustomer={customerFor && customerFor.target !== 'order' ? draft.customer : undefined}
                 isOnline={isOnline}
-                onSave={(customer) => {
-                    const index = customerAt;
-                    setDraft((d) => ({ ...d, waypoints: d.waypoints.map((p, i) => (i === index && p ? { ...p, customer } : p)) }));
-                    setCustomerAt(null);
+                onPick={(customer) => {
+                    const target = customerFor?.target;
+                    if (target === 'order') update({ customer: customer ?? draft.customer });
+                    else if (typeof target === 'number') setDraft((d) => ({ ...d, waypoints: d.waypoints.map((p, i) => (i === target && p ? { ...p, customer } : p)) }));
+                    setCustomerFor(null);
                 }}
-                onClose={() => setCustomerAt(null)}
+                onClose={() => setCustomerFor(null)}
                 t={t}
             />
         </YStack>

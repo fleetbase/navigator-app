@@ -18,7 +18,7 @@ import { Field } from '../../ui/Field';
 import { formatDay, formatDuration, formatMeters, formatMoney } from '../../format';
 import { WaypointList } from './WaypointList';
 import { CheckRow, Chip, DashedAdd, FactCard, FootButton, GroupLabel, LabelledInput, NewOrderIcon, Note, Question, Segments, StateCard } from './parts';
-import { CustomerPicker, customerLine, placeTitle } from './CustomerPicker';
+import { ChosenCustomer, CustomerSearch, NO_CUSTOMER, customerLine, placeTitle } from './CustomerPicker';
 import { hasCustomer, laterTimes, minorOf, missingFieldsOf, nextDays, proofsOf, roleOf, WINDOWS, type DraftPlace, type Join, type NewOrderDraft, type OrderType, type ProofKind, type When } from './model';
 import type { RoutePreview } from './useNewOrder';
 
@@ -297,7 +297,7 @@ export function CustomerStep({
     draft,
     onChange,
     isOnline,
-    onWaypointCustomer,
+    onOpenCustomer,
     trackingText,
     allowCod,
     codLimit,
@@ -308,8 +308,8 @@ export function CustomerStep({
     draft: NewOrderDraft;
     onChange: (patch: Partial<NewOrderDraft>) => void;
     isOnline: boolean;
-    /** Opens the sheet for one waypoint's own customer. */
-    onWaypointCustomer: (index: number) => void;
+    /** Opens the full-screen customer screen: for the order (on its new customer's form) or for one waypoint. */
+    onOpenCustomer: (target: 'order' | number, typed?: string) => void;
     trackingText: boolean;
     allowCod: boolean;
     codLimit: number | null;
@@ -321,37 +321,45 @@ export function CustomerStep({
     const limit = serverCashLimit ?? codLimit;
     const over = amount != null && limit != null && amount > limit;
     const theme = useTheme();
-    // With several waypoints, any of them can have someone other than the order's customer.
+    // Every waypoint shows who is there: the order's customer until another is chosen.
     const filled = draft.waypoints.map((place, index) => ({ place, index })).filter((x): x is { place: DraftPlace; index: number } => Boolean(x.place));
     return (
         <YStack gap={14}>
             <Question>{t('newOrder.customer.question')}</Question>
-            <CustomerPicker value={draft.customer} onChange={(customer) => onChange({ customer })} isOnline={isOnline} t={t} />
-            {filled.length > 2 ? (
+            {hasCustomer(draft.customer) ? (
+                <ChosenCustomer value={draft.customer} onChange={() => onChange({ customer: NO_CUSTOMER })} testID="new-order-customer" t={t} />
+            ) : (
+                <CustomerSearch isOnline={isOnline} onPick={(customer) => onChange({ customer })} onNew={(typed) => onOpenCustomer('order', typed)} testID="new-order-customer" t={t} />
+            )}
+            {filled.length >= 2 ? (
                 <YStack gap={8}>
                     <GroupLabel>{t('newOrder.customer.atWaypoints')}</GroupLabel>
                     <YStack borderRadius={16} borderWidth={1} borderColor="$border" backgroundColor="$surface" overflow="hidden">
                         {filled.map(({ place, index }, row) => {
                             const own = hasCustomer(place.customer);
                             const role = roleOf(draft.waypoints, index);
+                            const last = index === draft.waypoints.length - 1;
+                            const who = own ? customerLine(place.customer) : customerLine(draft.customer) || t('newOrder.customer.sameAsOrder');
                             return (
-                                <XStack key={place.key ?? index} minHeight={56} alignItems="center" gap={10} paddingHorizontal={14} paddingVertical={8} borderTopWidth={row === 0 ? 0 : 1} borderColor="$border" onPress={() => onWaypointCustomer(index)} pressStyle={{ backgroundColor: '$surfaceRaised' }} accessibilityRole="button" testID={`new-order-waypoint-customer-${index}`}>
+                                <XStack key={place.key ?? index} minHeight={60} alignItems="center" gap={10} paddingHorizontal={14} paddingVertical={8} borderTopWidth={row === 0 ? 0 : 1} borderColor="$border" testID={`new-order-waypoint-customer-${index}`}>
                                     <YStack flex={1} minWidth={0}>
-                                        <Body fontSize={12} lineHeight={16} fontWeight="800" letterSpacing={0.7} color={role === 'pickup' ? '$successText' : '$textSecondary'}>
-                                            {`${index + 1} · ${role === 'pickup' ? t('newOrder.waypoints.pickup') : t('newOrder.waypoints.dropoff')}`.toUpperCase()}
+                                        <Body fontSize={12} lineHeight={16} fontWeight="800" letterSpacing={0.7} color={role === 'pickup' ? '$successText' : last ? '$dangerText' : '$textSecondary'}>
+                                            {(role === 'pickup' ? t('newOrder.waypoints.pickup') : last && draft.waypoints.length > 2 ? t('newOrder.waypoints.dropoffLast') : t('newOrder.waypoints.dropoff')).toUpperCase()}
                                         </Body>
                                         <Body fontSize={15} lineHeight={20} fontWeight="800" numberOfLines={1}>
                                             {placeTitle(place)}
                                         </Body>
-                                        <Body fontSize={13} lineHeight={17} tone={own ? undefined : 'secondary'} numberOfLines={1}>
-                                            {own ? customerLine(place.customer) : t('newOrder.customer.sameAsOrder')}
-                                        </Body>
                                     </YStack>
-                                    <NewOrderIcon name="person" size={18} color={(own ? theme.primary?.val : theme.textMuted?.val) as string} />
+                                    <XStack maxWidth={150} height={34} paddingHorizontal={12} borderRadius={17} alignItems="center" borderWidth={1} borderColor={own ? '$primaryBorder' : '$border'} onPress={() => onOpenCustomer(index)} pressStyle={{ opacity: 0.7 }} accessibilityRole="button" accessibilityLabel={t('newOrder.customer.changeAt', { place: placeTitle(place), name: who })} testID={`new-order-waypoint-customer-chip-${index}`}>
+                                        <Body fontSize={13} lineHeight={17} fontWeight="800" numberOfLines={1} color={own ? '$primary' : '$textSecondary'}>
+                                            {who}
+                                        </Body>
+                                    </XStack>
                                 </XStack>
                             );
                         })}
                     </YStack>
+                    <Note>{t('newOrder.customer.atWaypointsNote')}</Note>
                 </YStack>
             ) : null}
             {trackingText ? (

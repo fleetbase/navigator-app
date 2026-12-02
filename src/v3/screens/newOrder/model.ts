@@ -41,6 +41,8 @@ export interface DraftCustomer {
     name: string;
     phone: string;
     email: string;
+    /** An existing one's kind: a contact or a vendor. */
+    kind?: 'contact' | 'vendor';
 }
 
 export function hasCustomer(c?: DraftCustomer | null): boolean {
