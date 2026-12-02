@@ -332,7 +332,8 @@ export function InboxScreen({
         );
     }
 
-    if (failed && !channels) {
+    // Nothing read and nothing kept (`channels` below is always a list, so it cannot say).
+    if (failed && !allChannels) {
         return (
             <YStack flex={1} backgroundColor="$background" testID="inbox-error">
                 {header}

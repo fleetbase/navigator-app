@@ -13,7 +13,7 @@
  */
 import { useContext, useEffect } from 'react';
 import { NavigationContext } from '@react-navigation/native';
-import { useShell } from './DriverShell';
+import { useShell } from './shellContext';
 
 export function useTopInset(): number {
     const { setInsetTop, topInset } = useShell();

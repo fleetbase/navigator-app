@@ -46,7 +46,7 @@ import { space } from '../theme/tokens';
 import { useTranslation } from '../i18n/useTranslation';
 import { useSettings, useResolvedScheme } from '../settings';
 import { useDuty, useSync, useDeviceLocation } from '../shell';
-import { useShell } from '../navigation/DriverShell';
+import { useShell } from '../navigation/shellContext';
 import { useTabBarSpace } from '../navigation/TabBar';
 import { BigButton, CARD_RADIUS } from '../onboarding/AuthScaffold';
 import {
@@ -574,7 +574,8 @@ export function TodayScreen({
             // Legs run from the driver through the waypoints still to do, so the leg into this one sits at its place among those.
             const pendingIndex = firstPending < 0 ? -1 : index - firstPending;
             const legAfterM = pendingIndex >= 0 ? legs[pendingIndex + 1]?.distance_m : undefined;
-            const arriveAt = current && etaAt ? etaAt : undefined;
+            // Only a live estimate is an arrival; an estimated start is when the job begins, not when the driver gets there.
+            const arriveAt = current && etaAt && eta.kind === 'live' ? etaAt : undefined;
             const late = arriveAt && w.windowEnd ? Date.parse(arriveAt) > Date.parse(w.windowEnd) : undefined;
             return {
                 key: w.key,
