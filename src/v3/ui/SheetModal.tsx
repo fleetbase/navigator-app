@@ -12,7 +12,7 @@
  * has left. With reduced motion on, both parts simply appear and disappear.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 const IN_MS = 240;
 const OUT_MS = 180;
@@ -25,10 +25,16 @@ export interface SheetModalProps {
     children: React.ReactNode;
     /** Spoken for the dimmed area, which closes the sheet when tapped. */
     dismissLabel?: string;
+    /**
+     * Called once the sheet is fully gone, native modal included. iOS will not
+     * present a camera, photo or file picker over a modal that is still leaving
+     * (the picker silently never opens), so open one from here, not on a timer.
+     */
+    onClosed?: () => void;
     testID?: string;
 }
 
-export function SheetModal({ visible, onClose, children, dismissLabel = 'Dismiss', testID }: SheetModalProps) {
+export function SheetModal({ visible, onClose, children, dismissLabel = 'Dismiss', onClosed, testID }: SheetModalProps) {
     const progress = useRef(new Animated.Value(0)).current;
     // Mounted from the moment it opens until its closing animation has finished.
     const [mounted, setMounted] = useState(visible);
@@ -59,8 +65,17 @@ export function SheetModal({ visible, onClose, children, dismissLabel = 'Dismiss
         };
     }, [visible, progress]);
 
+    // Android has no onDismiss: the modal is gone once it is unmounted.
+    const wasMounted = useRef(mounted);
+    const closedRef = useRef(onClosed);
+    closedRef.current = onClosed;
+    useEffect(() => {
+        if (wasMounted.current && !mounted && Platform.OS !== 'ios') closedRef.current?.();
+        wasMounted.current = mounted;
+    }, [mounted]);
+
     return (
-        <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+        <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} onDismiss={() => closedRef.current?.()} statusBarTranslucent>
             <View style={styles.root} testID={testID}>
                 {/* The dimming: fades, never moves. */}
                 <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, { opacity: progress }]} pointerEvents="none" />

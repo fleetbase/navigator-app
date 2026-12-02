@@ -3,14 +3,16 @@
  *
  * One card per document the organisation names. Each says where it stands in a
  * word and a colour: not sent, waiting for review, approved, or sent back (with
- * the reason the organisation gave). Tapping the button takes a photo or picks
- * one, and sends it straight away; there is no draft to manage. An approved
+ * the reason the organisation gave). Tapping the button takes a photo, picks
+ * one, or picks a file (a PDF or an image from Files), and sends it straight
+ * away; there is no draft to manage. What happened to the send (sent, no
+ * signal, refused) is said on that document's card, where the driver is looking. An approved
  * document is finished and cannot be replaced from here.
  *
  * A driver who signed themselves up cannot go online until every document is
  * approved, and the banner at the top says so for as long as that is true.
  */
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Linking, PermissionsAndroid, Platform, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Spinner, XStack, YStack } from 'tamagui';
@@ -25,8 +27,14 @@ import { Card, Icon, Screen, SmallButton, useColor, type IconName } from './me/p
 /* Loaded when the driver first asks for a photo, so opening the screen never touches the picker's native module. */
 const picker = () => require('react-native-image-picker') as typeof import('react-native-image-picker');
 
-/** Long enough for the sheet to finish closing; iOS will not present the picker over a modal that is still leaving. */
-const SHEET_CLOSE_MS = 350;
+/* The system file picker (Files on iOS, the document chooser on Android), loaded on first use like the photo picker. */
+const filePicker = () => require('@react-native-documents/picker') as typeof import('@react-native-documents/picker');
+const fs = () => require('react-native-fs') as typeof import('react-native-fs');
+
+/** What the server keeps (12 MB), with room for the base64 travelling inside JSON. */
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+type Source = 'camera' | 'library' | 'file';
 
 /* Legible as a document, small enough for a mobile connection: the bytes travel as base64 inside a JSON body. */
 const PHOTO_OPTIONS = { mediaType: 'photo' as const, includeBase64: true, maxWidth: 2200, maxHeight: 2200, quality: 0.8 as const };
@@ -38,7 +46,7 @@ const TONE: Record<DocumentStatus, { color: string; fill: string; border: string
     rejected: { color: 'danger', fill: '$dangerFill', border: '$dangerBorder', icon: 'issue' },
 };
 
-type Notice = 'needs-connection' | 'failed' | 'no-camera' | 'sent';
+type Notice = 'needs-connection' | 'failed' | 'no-camera' | 'sent' | 'too-large';
 
 function StatusTag({ status, label }: { status: DocumentStatus; label: string }) {
     const tone = TONE[status];
@@ -53,7 +61,7 @@ function StatusTag({ status, label }: { status: DocumentStatus; label: string })
     );
 }
 
-function DocumentCard({ document, sending, onSend, onView }: { document: DriverDocument; sending: boolean; onSend: () => void; onView: () => void }) {
+function DocumentCard({ document, sending, notice, failure, onSend, onView }: { document: DriverDocument; sending: boolean; notice?: Notice | null; failure?: string; onSend: () => void; onView: () => void }) {
     const { t } = useTranslation();
     const done = document.status === 'approved';
     return (
@@ -81,6 +89,12 @@ function DocumentCard({ document, sending, onSend, onView }: { document: DriverD
                     {t('documents.waitingBody')}
                 </Secondary>
             ) : null}
+
+            {notice === 'sent' ? <Banner tone="success" message={t('documents.sent')} testID={`document-${document.key}-sent`} /> : null}
+            {notice === 'needs-connection' ? <Banner tone="neutral" message={t('documents.needsSignal')} testID={`document-${document.key}-no-signal`} /> : null}
+            {notice === 'no-camera' ? <Banner tone="warning" message={t('documents.noCamera')} testID={`document-${document.key}-no-camera`} /> : null}
+            {notice === 'too-large' ? <Banner tone="danger" message={t('documents.tooLarge')} testID={`document-${document.key}-too-large`} /> : null}
+            {notice === 'failed' ? <Banner tone="danger" message={failure || t('documents.sendFailed')} testID={`document-${document.key}-failed`} /> : null}
 
             <XStack gap={space[2]} alignItems="center">
                 {sending ? (
@@ -124,7 +138,7 @@ function SourceTile({ icon, label, onPress, testID }: { icon: IconName; label: s
             testID={testID}
         >
             <Icon name={icon} size={26} color="primary" />
-            <Body fontSize={14} lineHeight={18} fontWeight="800" numberOfLines={1}>
+            <Body fontSize={14} lineHeight={18} fontWeight="800" numberOfLines={2} textAlign="center" paddingHorizontal={6}>
                 {label}
             </Body>
         </YStack>
@@ -136,7 +150,8 @@ export function DocumentsScreen({ driverId, organizationName, reloadToken }: { d
     const insets = useSafeAreaInsets();
     const { documents, summary, isLoading, error, sending, reload, send } = useDriverDocuments(driverId, reloadToken);
     const [choosingFor, setChoosingFor] = useState<DriverDocument | null>(null);
-    const [notice, setNotice] = useState<Notice | null>(null);
+    // What happened to the last send, said on that document's card.
+    const [notice, setNoticeState] = useState<{ key: string; kind: Notice } | null>(null);
     const [failure, setFailure] = useState<string | undefined>();
     const [refreshing, setRefreshing] = useState(false);
 
@@ -146,39 +161,66 @@ export function DocumentsScreen({ driverId, organizationName, reloadToken }: { d
         setRefreshing(false);
     }, [reload]);
 
-    const capture = useCallback(
-        (source: 'camera' | 'library') => {
-            const target = choosingFor;
+    // The picker chosen on the sheet, opened once the sheet has fully gone (SheetModal onClosed).
+    const pending = useRef<{ source: Source; document: DriverDocument } | null>(null);
+
+    const choose = useCallback(
+        (source: Source) => {
+            if (!choosingFor) return;
+            pending.current = { source, document: choosingFor };
+            setNoticeState(null);
             setChoosingFor(null);
-            setNotice(null);
-            if (!target) return;
-            setTimeout(async () => {
-                try {
-                    // The manifest declares CAMERA (for the scanner), and Android then refuses the system camera until it is granted.
-                    if (source === 'camera' && Platform.OS === 'android') {
-                        const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA);
-                        if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
-                            setNotice('no-camera');
-                            return;
-                        }
-                    }
-                    const response = source === 'camera' ? await picker().launchCamera({ ...PHOTO_OPTIONS, saveToPhotos: false }) : await picker().launchImageLibrary({ ...PHOTO_OPTIONS, selectionLimit: 1 });
-                    const asset = response?.assets?.[0];
-                    if (response?.didCancel || !asset) return;
-                    if (!asset.base64) {
-                        setNotice('failed');
-                        return;
-                    }
-                    const outcome = await send(target.key, { base64: asset.base64, contentType: asset.type ?? 'image/jpeg', fileName: asset.fileName ?? undefined });
-                    setFailure(outcome.kind === 'failed' ? outcome.message : undefined);
-                    setNotice(outcome.kind === 'sent' ? 'sent' : outcome.kind);
-                } catch {
-                    setNotice('failed');
-                }
-            }, SHEET_CLOSE_MS);
         },
-        [choosingFor, send]
+        [choosingFor]
     );
+
+    const openPicker = useCallback(async () => {
+        const next = pending.current;
+        pending.current = null;
+        if (!next) return;
+        const { source, document: target } = next;
+        const say = (kind: Notice) => setNoticeState({ key: target.key, kind });
+        try {
+            let file: { base64: string; contentType?: string; fileName?: string } | null = null;
+            if (source === 'file') {
+                const docs = filePicker();
+                let picked;
+                try {
+                    [picked] = await docs.pick({ type: [docs.types.pdf, docs.types.images], allowMultiSelection: false });
+                } catch (err) {
+                    if (docs.isErrorWithCode(err) && err.code === docs.errorCodes.OPERATION_CANCELED) return;
+                    throw err;
+                }
+                if (!picked) return;
+                if (picked.size && picked.size > MAX_FILE_BYTES) return say('too-large');
+                const [copy] = await docs.keepLocalCopy({ files: [{ uri: picked.uri, fileName: picked.name ?? 'document' }], destination: 'cachesDirectory' });
+                if (copy?.status !== 'success') return say('failed');
+                const path = decodeURIComponent(copy.localUri.replace(/^file:\/\//, ''));
+                const stat = await fs().stat(path);
+                if (Number(stat.size) > MAX_FILE_BYTES) return say('too-large');
+                file = { base64: await fs().readFile(path, 'base64'), contentType: picked.type ?? 'application/pdf', fileName: picked.name ?? undefined };
+                void fs().unlink(path).catch(() => undefined);
+            } else {
+                // The manifest declares CAMERA (for the scanner), and Android then refuses the system camera until it is granted.
+                if (source === 'camera' && Platform.OS === 'android') {
+                    const granted = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CAMERA);
+                    if (granted !== PermissionsAndroid.RESULTS.GRANTED) return say('no-camera');
+                }
+                const response = source === 'camera' ? await picker().launchCamera({ ...PHOTO_OPTIONS, saveToPhotos: false }) : await picker().launchImageLibrary({ ...PHOTO_OPTIONS, selectionLimit: 1 });
+                if (response?.errorCode === 'camera_unavailable' || response?.errorCode === 'permission') return say('no-camera');
+                const asset = response?.assets?.[0];
+                if (response?.didCancel || !asset) return;
+                if (!asset.base64) return say('failed');
+                file = { base64: asset.base64, contentType: asset.type ?? 'image/jpeg', fileName: asset.fileName ?? undefined };
+            }
+            const outcome = await send(target.key, file);
+            setFailure(outcome.kind === 'failed' ? outcome.message : undefined);
+            say(outcome.kind === 'sent' ? 'sent' : outcome.kind);
+        } catch (err) {
+            setFailure((err as Error)?.message);
+            say('failed');
+        }
+    }, [send]);
 
     if (documents === null && isLoading) {
         return (
@@ -216,16 +258,13 @@ export function DocumentsScreen({ driverId, organizationName, reloadToken }: { d
                             <Banner tone="warning" message={t(summary.held ? 'documents.neededHeld' : 'documents.needed', { organization })} testID="documents-needed" />
                         ) : null}
 
-                        {notice === 'sent' ? <Banner tone="success" message={t('documents.sent')} testID="documents-sent" /> : null}
-                        {notice === 'needs-connection' ? <Banner tone="neutral" message={t('documents.needsSignal')} testID="documents-no-signal" /> : null}
-                        {notice === 'no-camera' ? <Banner tone="warning" message={t('documents.noCamera')} testID="documents-no-camera" /> : null}
-                        {notice === 'failed' ? <Banner tone="danger" message={failure || t('documents.sendFailed')} testID="documents-failed" /> : null}
-
                         {list.map((document) => (
                             <DocumentCard
                                 key={document.key}
                                 document={document}
                                 sending={sending === document.key}
+                                notice={notice?.key === document.key ? notice.kind : null}
+                                failure={failure}
                                 onSend={() => setChoosingFor(document)}
                                 onView={() => {
                                     if (document.file?.url) void Linking.openURL(document.file.url).catch(() => undefined);
@@ -240,7 +279,7 @@ export function DocumentsScreen({ driverId, organizationName, reloadToken }: { d
                 )}
             </Screen>
 
-            <SheetModal visible={!!choosingFor} onClose={() => setChoosingFor(null)} dismissLabel={t('common.dismiss')} testID="document-source">
+            <SheetModal visible={!!choosingFor} onClose={() => setChoosingFor(null)} onClosed={() => void openPicker()} dismissLabel={t('common.dismiss')} testID="document-source">
                 <YStack
                     paddingTop={10}
                     paddingHorizontal={space[4]}
@@ -263,8 +302,9 @@ export function DocumentsScreen({ driverId, organizationName, reloadToken }: { d
                         </Secondary>
                     </YStack>
                     <XStack gap={space[2]}>
-                        <SourceTile icon="camera" label={t('documents.takePhoto')} onPress={() => capture('camera')} testID="document-source-camera" />
-                        <SourceTile icon="box" label={t('documents.choosePhoto')} onPress={() => capture('library')} testID="document-source-library" />
+                        <SourceTile icon="camera" label={t('documents.takePhoto')} onPress={() => choose('camera')} testID="document-source-camera" />
+                        <SourceTile icon="photo" label={t('documents.choosePhoto')} onPress={() => choose('library')} testID="document-source-library" />
+                        <SourceTile icon="file" label={t('documents.chooseFile')} onPress={() => choose('file')} testID="document-source-file" />
                     </XStack>
                 </YStack>
             </SheetModal>
