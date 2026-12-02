@@ -344,6 +344,16 @@ export function IssueDetailScreen({
     const [unsent, setUnsent] = useState<string[]>([]);
     const [menu, setMenu] = useState(false);
     const [sheet, setSheet] = useState<'fixed' | 'reopen' | null>(null);
+    /*
+     * A sheet chosen from the ••• menu opens once the menu has gone. Two modals
+     * changing in the same moment leave iOS with the closing one still on
+     * screen, invisible, taking every touch: the app froze on "It's fixed".
+     */
+    const afterMenu = useRef<(() => void) | null>(null);
+    const fromMenu = useCallback((next: () => void) => {
+        afterMenu.current = next;
+        setMenu(false);
+    }, []);
     const [statusQueued, setStatusQueued] = useState<string | null>(null);
     // A typed note on its way: the send button spins until it is answered (or saved on the phone).
     const [noteSending, setNoteSending] = useState(false);
@@ -465,9 +475,9 @@ export function IssueDetailScreen({
     const lastMine = [...items].reverse().find((item) => item.kind === 'note' && item.mine);
 
     const menuOptions = [
-        !closed && !resolved ? { key: 'fixed', label: t('issues.menu.fixed'), icon: 'tick' as const, onPress: () => { setMenu(false); setSheet('fixed'); } } : null,
+        !closed && !resolved ? { key: 'fixed', label: t('issues.menu.fixed'), icon: 'tick' as const, onPress: () => fromMenu(() => setSheet('fixed')) } : null,
         resolved && canClose ? { key: 'close', label: t('issues.menu.close'), icon: 'lock' as const, busy, onPress: () => void changeStatus('closed') } : null,
-        (resolved || closed) && canReopen ? { key: 'reopen', label: t('issues.menu.reopen'), icon: 'progress' as const, onPress: () => { setMenu(false); setSheet('reopen'); } } : null,
+        (resolved || closed) && canReopen ? { key: 'reopen', label: t('issues.menu.reopen'), icon: 'progress' as const, onPress: () => fromMenu(() => setSheet('reopen')) } : null,
     ].filter(Boolean) as { key: string; label: string; icon: 'tick' | 'lock' | 'progress'; busy?: boolean; onPress: () => void }[];
 
     return (
@@ -635,7 +645,20 @@ export function IssueDetailScreen({
             </KeyboardFrame>
 
             {/* The ••• menu. */}
-            <SheetModal visible={menu} onClose={() => setMenu(false)} dismissLabel={t('common.dismiss')} testID="issue-menu-sheet">
+            <SheetModal
+                visible={menu}
+                onClose={() => {
+                    afterMenu.current = null;
+                    setMenu(false);
+                }}
+                onClosed={() => {
+                    const next = afterMenu.current;
+                    afterMenu.current = null;
+                    next?.();
+                }}
+                dismissLabel={t('common.dismiss')}
+                testID="issue-menu-sheet"
+            >
                 <MenuSheet options={menuOptions} note={(resolved || closed) && !canClose ? t('issues.dispatchCloses') : undefined} t={t} />
             </SheetModal>
 
@@ -648,7 +671,10 @@ export function IssueDetailScreen({
                 action={t('issues.fixed.action')}
                 busy={busy}
                 onSubmit={(text) => {
-                    void sendNote(text ? t('issues.fixed.note', { text }) : t('issues.fixed.noteBare')).then(() => setSheet(null));
+                    // Kept open when it didn't go, so the words aren't lost.
+                    void sendNote(text ? t('issues.fixed.note', { text }) : t('issues.fixed.noteBare')).then((ok) => {
+                        if (ok) setSheet(null);
+                    });
                 }}
                 onClose={() => setSheet(null)}
                 t={t}
