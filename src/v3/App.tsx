@@ -20,6 +20,7 @@ import { getBuildBranding } from './branding';
 import { TamaguiProvider, Theme } from 'tamagui';
 
 import waypointConfig, { type SchemeName } from './theme';
+import { schemePalettes } from './theme/palette';
 import { useResolvedScheme } from './settings';
 import { type AuthMethod } from './screens/SignInScreen';
 import { PreAuthFlow } from './onboarding/PreAuthFlow';
@@ -256,9 +257,12 @@ function ThemedRoot({ scheme, children }: { scheme?: SchemeName; children: (s: S
     React.useEffect(() => {
         if (!curtain) void ready.then(() => BootSplash.hide({ fade: true }).catch(() => {}));
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // The root paints the theme's background, so nothing behind a screen (the area
+    // under the keyboard's rounded corners, a sheet's gap) ever shows the native white.
+    const active = scheme ?? resolved;
     return (
-        <View style={{ flex: 1 }}>
-            {children(scheme ?? resolved)}
+        <View style={{ flex: 1, backgroundColor: schemePalettes[active]?.background ?? schemePalettes.dark.background }}>
+            {children(active)}
             {curtain ? <LaunchCurtain ready={ready} onShown={() => void BootSplash.hide({ fade: true }).catch(() => {})} onGone={() => setCurtain(false)} /> : null}
         </View>
     );

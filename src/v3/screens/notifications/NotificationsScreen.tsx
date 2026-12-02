@@ -12,7 +12,7 @@
  * once, at the top (H).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RefreshControl, ScrollView } from 'react-native';
+import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { XStack, YStack } from 'tamagui';
 import { Body } from '../../ui/Text';
@@ -32,6 +32,7 @@ import {
 import { EmptyNotifications, GroupLabel, MarkedToast, NoSignalCard, NotificationRow, PushOffCard, RowCard, isToday, usePushOff } from './parts';
 import { OrderGoneSheet, openNotification } from './open';
 import { useTopInset } from '../../navigation/useTopInset';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 export function NotificationsScreen({ onBack }: { onBack?: () => void }) {
     const topInset = useTopInset();
@@ -110,7 +111,7 @@ export function NotificationsScreen({ onBack }: { onBack?: () => void }) {
             <ScrollView
                 style={screen}
                 contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: insets.bottom + (marked ? 88 : 24), gap: 12 }}
-                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+                refreshControl={<PullRefresh refreshing={refreshing} onRefresh={refresh} />}
                 testID="notifications-list"
             >
                 {pushOff.off ? <PushOffCard onDismiss={pushOff.dismiss} t={t} /> : null}

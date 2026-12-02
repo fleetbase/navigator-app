@@ -19,7 +19,7 @@
  *     on the console-only endpoints. It is not drawn.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshControl } from 'react-native';
+
 import { ScrollView } from '../ui/Scroll';
 import { useTopInset } from '../navigation/useTopInset';
 import { XStack, YStack } from 'tamagui';
@@ -59,6 +59,7 @@ import { formatClock, formatDay, formatMeters } from '../format';
 import { useScreenStyle } from '../ui/useScreenStyle';
 import { useNavigatorSettings } from '../data/useNavigatorSettings';
 import { backChevron } from '../i18n/direction';
+import { PullRefresh } from '../ui/PullRefresh';
 
 export interface RouteScreenProps {
     driverId?: string;
@@ -348,7 +349,7 @@ function RouteView({
             <ScrollView
                 style={screen}
                 contentContainerStyle={{ padding: space[4], gap: space[3], paddingBottom: space[7] }}
-                refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />}
+                refreshControl={<PullRefresh refreshing={isRefreshing} onRefresh={refresh} />}
             >
                 {onBack ? (
                     <Button variant="ghost" alignSelf="flex-start" onPress={onBack} testID="route-back">
@@ -484,7 +485,7 @@ export function RouteScreen({ driverId, reloadToken = 0, onOpenStop, onOptimise,
             <ScrollView
                 style={screen}
                 contentContainerStyle={{ padding: space[4], paddingTop: space[2], gap: space[3] }}
-                refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />}
+                refreshControl={<PullRefresh refreshing={isRefreshing} onRefresh={refresh} />}
             >
                 {isLoading ? (
                     <YStack gap={space[3]} testID="route-manifests-loading">

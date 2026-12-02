@@ -13,7 +13,7 @@
  * built-in dispatch channel nor presence for anyone signed in through this app.
  */
 import { useCallback, useMemo, useState } from 'react';
-import { RefreshControl } from 'react-native';
+
 import { XStack, YStack, useTheme } from 'tamagui';
 import { FlatList, ScrollView } from '../ui/Scroll';
 import { Body, Secondary } from '../ui/Text';
@@ -31,6 +31,7 @@ import { ChannelCard } from './chat/ChannelCard';
 import { Entrance } from './chat/Entrance';
 import { ChatIcon } from './chat/icons';
 import { chatName, chatOrderLabel } from './chat/naming';
+import { PullRefresh } from '../ui/PullRefresh';
 
 type Filter = 'all' | 'unread' | 'waypoints' | 'groups' | 'ended';
 const FILTERS: Filter[] = ['all', 'unread', 'waypoints', 'groups'];
@@ -241,7 +242,7 @@ export function InboxScreen({
                 keyboardDismissMode="on-drag"
                 ItemSeparatorComponent={Gap}
                 contentContainerStyle={{ flexGrow: 1, paddingHorizontal: space[4], paddingBottom: tabBarSpace }}
-                refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />}
+                refreshControl={<PullRefresh refreshing={isRefreshing} onRefresh={refresh} />}
                 ListEmptyComponent={
                     hasChats && narrowed ? (
                         <Empty testID="inbox-no-matches" title={t('chat.empty.noMatchesTitle')} body={t('chat.empty.noMatchesBody')} action={{ label: t('chat.empty.showAll'), onPress: () => { setFilter('all'); setQuery(''); setSearching(false); } }} />

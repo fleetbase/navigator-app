@@ -18,7 +18,7 @@
  * under Me › Cash hand-ins.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { RefreshControl, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { Spinner, XStack, YStack } from 'tamagui';
 import { ScrollView } from '../../ui/Scroll';
 import { Body } from '../../ui/Text';
@@ -36,6 +36,7 @@ import { NO_INK, SignaturePad, isSignature, type Ink, type SignaturePadHandle } 
 import { confirmHandover, handInCash, useCashReceivers, useDriverCash, type CashHandover, type CashReceiver, type HandInResult } from '../../data/money';
 import { DepotCode, FieldLabel, FigureRow, HeldHero, OrderMoneyRow, Segments, money, signedMoney } from './parts';
 import { useTopInset } from '../../navigation/useTopInset';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 type Phase =
     | { kind: 'form' }
@@ -280,7 +281,7 @@ export function CashHandInScreen({ driverId, reloadToken = 0, onBack, onOpenHand
         return (
             <YStack style={screen} testID="cash-handin-waiting">
                 {header}
-                <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10, paddingBottom: 16 }} refreshControl={<RefreshControl refreshing={cash.loading} onRefresh={cash.refresh} />}>
+                <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 10, paddingBottom: 16 }} refreshControl={<PullRefresh refreshing={cash.loading} onRefresh={cash.refresh} />}>
                     <IssueMessage
                         tone="calm"
                         icon="progress"
@@ -330,7 +331,7 @@ export function CashHandInScreen({ driverId, reloadToken = 0, onBack, onOpenHand
                 contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: 16 }}
                 keyboardShouldPersistTaps="handled"
                 scrollEnabled
-                refreshControl={<RefreshControl refreshing={cash.loading} onRefresh={cash.refresh} />}
+                refreshControl={<PullRefresh refreshing={cash.loading} onRefresh={cash.refresh} />}
             >
                 <HeldHero
                     label={t('money.handIn.holding')}

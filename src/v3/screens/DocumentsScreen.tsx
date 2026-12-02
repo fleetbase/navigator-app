@@ -13,7 +13,7 @@
  * approved, and the banner at the top says so for as long as that is true.
  */
 import React, { useCallback, useRef, useState } from 'react';
-import { Linking, PermissionsAndroid, Platform, RefreshControl } from 'react-native';
+import { Linking, PermissionsAndroid, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Spinner, XStack, YStack } from 'tamagui';
 import { Body, Secondary } from '../ui/Text';
@@ -23,6 +23,7 @@ import { space } from '../theme/tokens';
 import { useTranslation } from '../i18n/useTranslation';
 import { useDriverDocuments, type DocumentStatus, type DriverDocument } from '../data';
 import { Card, Icon, Screen, SmallButton, useColor, type IconName } from './me/parts';
+import { PullRefresh } from '../ui/PullRefresh';
 
 /* Loaded when the driver first asks for a photo, so opening the screen never touches the picker's native module. */
 const picker = () => require('react-native-image-picker') as typeof import('react-native-image-picker');
@@ -245,7 +246,7 @@ export function DocumentsScreen({ driverId, organizationName, reloadToken }: { d
 
     return (
         <>
-            <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />} testID="documents-screen">
+            <Screen refreshControl={<PullRefresh refreshing={refreshing} onRefresh={() => void refresh()} />} testID="documents-screen">
                 {list.length === 0 ? (
                     <EmptyState title={t('documents.noneTitle')} body={t('documents.noneBody', { organization })} testID="documents-empty" />
                 ) : (

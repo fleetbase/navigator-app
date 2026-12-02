@@ -18,7 +18,7 @@
  * the box says "needs one more fill-up".
  */
 import { useCallback, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView } from 'react-native';
+import { ScrollView } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 import { Body } from '../ui/Text';
 import { Skeleton } from '../ui/Banner';
@@ -33,6 +33,7 @@ import { averageEconomy, latestReport } from './me/fuelSummary';
 import { usePendingRemoval, undoRemoval } from './fuel/session';
 import { ChoiceRow, FuelIcon, FuelSheet, RoundBack, Standing, UndoToast, filledAt, majorOf, money, standingOf, unitsFor, vehicleLabel, whenText } from './fuel/parts';
 import { useTopInset } from '../navigation/useTopInset';
+import { PullRefresh } from '../ui/PullRefresh';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 type Period = 'week' | 'month' | 'all';
@@ -213,7 +214,7 @@ export function FuelLogScreen({
     return (
         <YStack flex={1} backgroundColor="$background" testID="fuel-log">
             {header}
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingBottom: 16, gap: 12 }} refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />}>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingBottom: 16, gap: 12 }} refreshControl={<PullRefresh refreshing={isRefreshing} onRefresh={refresh} />}>
                 {/* This week, this month, all. */}
                 <XStack gap={4} padding={4} borderRadius={16} backgroundColor="$surface" borderWidth={1} borderColor="$border" accessibilityRole="tablist" accessibilityLabel={t('fuel.log.period')}>
                     {(['week', 'month', 'all'] as Period[]).map((p) => (

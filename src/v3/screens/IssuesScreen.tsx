@@ -15,7 +15,7 @@
  * The list is the driver's newest hundred issues, grouped on the phone.
  */
 import { useMemo, useState } from 'react';
-import { RefreshControl } from 'react-native';
+
 import { XStack, YStack } from 'tamagui';
 import { ScrollView } from '../ui/Scroll';
 import { Body } from '../ui/Text';
@@ -31,6 +31,7 @@ import { BottomBar, Icon, SectionLabel } from './me/parts';
 import { groupOf, isUntouchedStatus, needsYou, type IssueGroup } from './me/issueTaxonomy';
 import { IssueHeader, IssueIcon, NeedsYouChip, NewReplyChip, PriorityChip, StatusChip, Sx, TabPill, clockOf, dispatchName, groupLabel, whenFiled } from './me/issueParts';
 import { useTopInset } from '../navigation/useTopInset';
+import { PullRefresh } from '../ui/PullRefresh';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -203,7 +204,7 @@ export function IssuesScreen({
             <ScrollView
                 style={screen}
                 contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingBottom: 12, gap: 8 }}
-                refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />}
+                refreshControl={<PullRefresh refreshing={isRefreshing} onRefresh={refresh} />}
                 testID="issues-list"
             >
                 {shown.map(row)}

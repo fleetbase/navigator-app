@@ -8,7 +8,7 @@
  * thing itself. Chat is untouched: dispatch's chats stay in Chat.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView } from 'react-native';
+import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { XStack, YStack } from 'tamagui';
 import { Body } from '../../ui/Text';
@@ -21,6 +21,7 @@ import { refreshNotifications, useNotifications, type NotificationItem, type Not
 import { EmptyNotifications, KIND_INK, NoSignalCard, NotifIcon, PushOffCard, usePushOff, whenOf, wordsOf, type NotifIconName } from './parts';
 import { OrderGoneSheet, isGone, openNotification } from './open';
 import { useTopInset } from '../../navigation/useTopInset';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -264,7 +265,7 @@ export function ActivityScreen({ onBack }: { onBack?: () => void }) {
             <ScrollView
                 style={screen}
                 contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24, gap: 10 }}
-                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+                refreshControl={<PullRefresh refreshing={refreshing} onRefresh={refresh} />}
                 testID="activity-list"
             >
                 {pushOff.off ? <PushOffCard onDismiss={pushOff.dismiss} t={t} /> : null}

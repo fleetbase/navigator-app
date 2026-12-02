@@ -4,7 +4,7 @@
  * under Me › Cash hand-ins"), newest first, with any hand-in still saved on
  * the phone at the top. A row opens its receipt.
  */
-import { RefreshControl } from 'react-native';
+
 import { XStack, YStack } from 'tamagui';
 import { ScrollView } from '../../ui/Scroll';
 import { Body } from '../../ui/Text';
@@ -18,6 +18,7 @@ import { useCashHandovers, useDriverCash, type CashHandover } from '../../data/m
 import { HandInReceipt } from './CashHandInScreen';
 import { MoneyTag, money } from './parts';
 import { useTopInset } from '../../navigation/useTopInset';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -34,7 +35,7 @@ export function CashHandInsScreen({ driverId, reloadToken = 0, onBack, onOpen }:
     return (
         <YStack style={screen} testID="cash-handins-screen">
             {header}
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: 32 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />}>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: 32 }} refreshControl={<PullRefresh refreshing={loading} onRefresh={refresh} />}>
                 {cash.pending.map((entry) => (
                     <IssueMessage key={entry.key} tone="calm" icon="phone" title={t('money.handIns.savedTitle', { amount: money(entry.amount, entry.currency) })} body={t('money.states.savedBody')} />
                 ))}

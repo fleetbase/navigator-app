@@ -25,7 +25,7 @@
  * as a block of one fixed height at its start time and never as a duration.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, RefreshControl, View } from 'react-native';
+import { PanResponder, View } from 'react-native';
 import { XStack, YStack, useTheme } from 'tamagui';
 import { ScrollView } from '../../ui/Scroll';
 import { Body } from '../../ui/Text';
@@ -38,6 +38,7 @@ import { ArrowButton, CARD_RADIUS, ChipSwitch, Glyph, GUTTER, ListHeading } from
 import { OrderCard } from './JobsOrders';
 import { addDays, addMonths, dayMonth, dayNumber, instantRange, monthGrid, monthYear, rangeLabel, spokenDay, weekOf, weekdayDayMonth, weekdayShort } from './dates';
 import { isOrderStarted, orderPoints, scheduleDayOf, type PointTime } from './model';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -540,7 +541,7 @@ export function JobsSchedule({ driverId, orders, times, isRefreshing, onRefresh,
         onRefresh();
         void ranged.refresh();
     };
-    const refreshControl = <RefreshControl refreshing={isRefreshing || ranged.isRefreshing} onRefresh={refresh} tintColor={theme.primary?.val as string} />;
+    const refreshControl = <PullRefresh refreshing={isRefreshing || ranged.isRefreshing} onRefresh={refresh} tintColor={theme.primary?.val as string} />;
 
     const selectedWork = workOf(selected);
     const count = (work: DayWork) => (work.orders.length ? t('jobs.orders.count', { count: work.orders.length }) : undefined);

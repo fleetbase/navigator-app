@@ -13,7 +13,7 @@
  * kinds, trailer coupling included, which nothing else returns per vehicle.
  */
 import { useMemo, useState } from 'react';
-import { Image, RefreshControl } from 'react-native';
+import { Image } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 import { FlatList } from '../../ui/Scroll';
 import { Body, Secondary } from '../../ui/Text';
@@ -37,6 +37,7 @@ import { FootBar } from '../inspection/parts';
 import { HeaderAction, VanDrawing, VehicleHeader, VIcon, type VehicleIconName } from './parts';
 import { bookedWhen, sameDay } from './words';
 import { useTopInset } from '../../navigation/useTopInset';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 type Filter = 'all' | 'check' | 'issue' | 'fuel' | 'repair';
@@ -306,7 +307,7 @@ export function VehicleHistoryScreen({
                         keyExtractor={(row) => row.key}
                         renderItem={renderItem}
                         contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16 }}
-                        refreshControl={<RefreshControl refreshing={activity.isRefreshing} onRefresh={activity.refresh} />}
+                        refreshControl={<PullRefresh refreshing={activity.isRefreshing} onRefresh={activity.refresh} />}
                         onEndReached={activity.hasMore ? activity.loadMore : undefined}
                         onEndReachedThreshold={0.4}
                         ListEmptyComponent={

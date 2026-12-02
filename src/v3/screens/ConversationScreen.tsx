@@ -568,7 +568,7 @@ export function ConversationScreen({
     return (
         <AudioPlayerProvider>
             <View ref={frameRef} onLayout={measure} style={{ flex: 1 }}>
-                <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={keyboardOffset}>
+                <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background?.val as string }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={keyboardOffset}>
                     <YStack flex={1} backgroundColor="$background" testID="conversation">
                         {/* Who this is with. */}
                         <XStack alignItems="center" gap={space[3]} paddingHorizontal={onBack ? space[2] : space[4]} paddingTop={topInset + space[1]} paddingBottom={space[2]}>

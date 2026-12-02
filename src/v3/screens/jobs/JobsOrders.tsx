@@ -16,7 +16,7 @@
  * no time, and a card with nothing for its footer has no footer.
  */
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshControl } from 'react-native';
+
 import { XStack, YStack, useTheme } from 'tamagui';
 import { FlatList } from '../../ui/Scroll';
 import { Body, Secondary } from '../../ui/Text';
@@ -49,6 +49,7 @@ import { OrderNotices } from './OrderNotices';
 import { addDays, weekdayDayMonth, mondayOf } from './dates';
 import { inWorkingOrder, isOrderStarted, orderPoints, orderTypeLabel, placeTitle, scheduleDayOf, type OrderPoint, type PointTime } from './model';
 import { ORDER_CARD_TRACKERS, trackerLegs, useCachedTracker, useJobTrackers, type PlaceLeg, type TrackerRequest } from './trackers';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -768,7 +769,7 @@ export function JobsOrders({ orders, times, notices, offers, position, units, qu
                 ListHeaderComponent={loading || failed ? null : header}
                 ListEmptyComponent={empty}
                 contentContainerStyle={{ paddingBottom: bottomSpace, flexGrow: 1 }}
-                refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={theme.primary?.val as string} />}
+                refreshControl={<PullRefresh refreshing={isRefreshing} onRefresh={onRefresh} tintColor={theme.primary?.val as string} />}
                 // Long lists of cards: keep the window tight so scrolling a full
                 // day of work does not mount every row.
                 initialNumToRender={6}

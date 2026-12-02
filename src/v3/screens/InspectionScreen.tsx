@@ -25,7 +25,7 @@
  * shows and sends.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RefreshControl, type ScrollView as RNScrollView } from 'react-native';
+import { type ScrollView as RNScrollView } from 'react-native';
 import { ScrollView } from '../ui/Scroll';
 import { XStack, YStack } from 'tamagui';
 import { Body } from '../ui/Text';
@@ -51,6 +51,7 @@ import { formatDateTime, formatNumber } from '../format';
 import { useScreenStyle } from '../ui/useScreenStyle';
 import { FootBar, FootButton, FieldLabel, GUTTER, InlineInput, InspectIcon, KeyboardFrame, Panel, RevealInput, ScreenTop, cleanReading, keyboardScrollProps, partName, useInk, useKeyboardReveal } from './inspection/parts';
 import { useTopInset } from '../navigation/useTopInset';
+import { PullRefresh } from '../ui/PullRefresh';
 
 export interface InspectionScreenProps {
     driverId?: string;
@@ -432,7 +433,7 @@ export function InspectionScreen({ driverId, vehicleId, vehicleName, vehiclePlat
                 onScroll={onScroll}
                 {...keyboardScrollProps}
                 contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: 24, gap: 16 }}
-                refreshControl={<RefreshControl refreshing={history.isRefreshing} onRefresh={history.refresh} />}
+                refreshControl={<PullRefresh refreshing={history.isRefreshing} onRefresh={history.refresh} />}
             >
                 {body}
                 {historyBlock}

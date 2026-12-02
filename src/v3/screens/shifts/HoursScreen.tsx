@@ -12,7 +12,7 @@
  * driver plan and is not a legal record.
  */
 import { useState } from 'react';
-import { RefreshControl } from 'react-native';
+
 import { XStack, YStack } from 'tamagui';
 import { Body, Secondary } from '../../ui/Text';
 import { ScrollView } from '../../ui/Scroll';
@@ -30,6 +30,7 @@ import { Bar, ShiftIcon, ShiftMessage } from './parts';
 import { useLiveClocks, limitReached, limitTitle } from './HomeShiftPanel';
 import { hm } from './words';
 import { useTopInset } from '../../navigation/useTopInset';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -72,7 +73,7 @@ export function HoursScreen({ driverId, reloadToken = 0, onBack, onOpenBreak }: 
                 style={screen}
                 contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 12 }}
                 refreshControl={
-                    <RefreshControl
+                    <PullRefresh
                         refreshing={pulled}
                         onRefresh={() => {
                             setPulled(true);

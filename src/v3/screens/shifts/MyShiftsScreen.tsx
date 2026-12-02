@@ -14,7 +14,7 @@
  * request can be taken back.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RefreshControl } from 'react-native';
+
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { XStack, YStack } from 'tamagui';
 import { Body, Secondary } from '../../ui/Text';
@@ -31,6 +31,7 @@ import { FootBar, FootButton } from '../inspection/parts';
 import { FactLine, ShiftButton, ShiftIcon, ShiftSheet, StatePill, Stepper } from './parts';
 import { compactSpan, dateMonth, dayMonth, dayShort, hm, hoursOf, minutesOf, range, span, timeOf, weekdayName } from './words';
 import { useTopInset } from '../../navigation/useTopInset';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -159,7 +160,7 @@ export function MyShiftsScreen({ driverId, reloadToken = 0, shiftId, onBack, onM
                     style={screen}
                     contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 12 }}
                     refreshControl={
-                        <RefreshControl
+                        <PullRefresh
                             refreshing={pulled}
                             onRefresh={() => {
                                 setPulled(true);

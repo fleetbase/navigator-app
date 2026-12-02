@@ -9,7 +9,7 @@
  * status, so the row omits it — see `useOrderTimeline` for why that is a
  * deliberate omission and not an oversight.
  */
-import { RefreshControl } from 'react-native';
+
 import { ScrollView } from '../ui/Scroll';
 import { XStack, YStack } from 'tamagui';
 import { Body, Caption, Micro, Secondary } from '../ui/Text';
@@ -25,6 +25,7 @@ import { useOrder, useOrderTimeline, placeOf, displayIdOf, type TrackingStatusEv
 import { useSync } from '../shell';
 import { useScreenStyle } from '../ui/useScreenStyle';
 import { currentLocale } from '../i18n';
+import { PullRefresh } from '../ui/PullRefresh';
 
 /** Absolute date + time — a timeline entry needs the day, not just the clock. */
 function formatStamp(iso?: string): string {
@@ -130,7 +131,7 @@ export function OrderTimelineScreen({ orderId }: { orderId: string }) {
             style={screen}
             contentContainerStyle={{ padding: space[4], gap: space[4] }}
             testID="order-timeline"
-            refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />}
+            refreshControl={<PullRefresh refreshing={isRefreshing} onRefresh={refresh} />}
         >
             {failed && events ? (
                 <Banner

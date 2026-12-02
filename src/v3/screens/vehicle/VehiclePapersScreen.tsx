@@ -13,7 +13,7 @@
  * signal; with none, the screen says when the list was read.
  */
 import { useState } from 'react';
-import { RefreshControl } from 'react-native';
+
 import { XStack, YStack } from 'tamagui';
 import { ScrollView } from '../../ui/Scroll';
 import { Body, Secondary } from '../../ui/Text';
@@ -30,6 +30,7 @@ import { FootBar } from '../inspection/parts';
 import { Pill, VehicleHeader, VehicleMessage, VIcon, PaperThumb } from './parts';
 import { paperDay, paperShortName } from './words';
 import { useTopInset } from '../../navigation/useTopInset';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -171,7 +172,7 @@ export function VehiclePapersScreen({
                 }
                 testID="papers-header"
             />
-            <ScrollView style={screen} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 8 }} refreshControl={<RefreshControl refreshing={pulled && papers.state === 'refreshing'} onRefresh={() => { setPulled(true); void papers.retry(); }} />}>
+            <ScrollView style={screen} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 8 }} refreshControl={<PullRefresh refreshing={pulled && papers.state === 'refreshing'} onRefresh={() => { setPulled(true); void papers.retry(); }} />}>
                 {body}
             </ScrollView>
             {onShow && papers.papers.length ? (

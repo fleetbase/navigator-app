@@ -20,7 +20,7 @@
  * belongs to one organisation.
  */
 import { useState } from 'react';
-import { Image, RefreshControl } from 'react-native';
+import { Image } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 import { ScrollView } from '../ui/Scroll';
 import { SheetModal } from '../ui/SheetModal';
@@ -47,6 +47,7 @@ import { useNotificationsUnread } from '../data/notifications';
 import { useMoneyMenu } from '../data/money';
 import { formatMoney } from '../format';
 import { useNavigatorSettings } from '../data/useNavigatorSettings';
+import { PullRefresh } from '../ui/PullRefresh';
 
 export interface AccountLink {
     route: string;
@@ -224,7 +225,7 @@ export function AccountScreen({
             style={screen}
             contentContainerStyle={{ paddingHorizontal: space[4], paddingTop: topInset + space[2], paddingBottom: tabBarSpace, gap: 14 }}
             refreshControl={
-                <RefreshControl
+                <PullRefresh
                     refreshing={pulled && loadingState && !!driver}
                     onRefresh={() => {
                         setPulled(true);

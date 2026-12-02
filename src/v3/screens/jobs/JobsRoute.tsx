@@ -22,7 +22,7 @@
  * saved on the phone shows as "Saved on phone" until it is sent.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RefreshControl } from 'react-native';
+
 import { Spinner, XStack, YStack, useTheme } from 'tamagui';
 import { ScrollView } from '../../ui/Scroll';
 import { Body, Secondary } from '../../ui/Text';
@@ -60,6 +60,7 @@ import { useNavigatorSettings } from '../../data/useNavigatorSettings';
 import { KindBadge, KindIcon, RemoveStopConfirm, openFuelScan, useStartBreakHere } from './StopKinds';
 import { PendingProposalBanners, RouteChangeBanner, pendingProposalsOf } from './RouteNotices';
 import { useRouteNotice, useRouteRevisionSignal } from '../../realtime/routeChanges';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -614,7 +615,7 @@ export function JobsRoute({
             style={{ flex: 1 }}
             scrollEnabled={!dragging}
             contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: bottomSpace, flexGrow: 1 }}
-            refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={theme.primary?.val as string} />}
+            refreshControl={<PullRefresh refreshing={isRefreshing} onRefresh={onRefresh} tintColor={theme.primary?.val as string} />}
             showsVerticalScrollIndicator={false}
             testID="route-list-view"
         >

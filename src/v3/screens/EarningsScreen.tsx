@@ -18,7 +18,7 @@
  * server sent no pay lines. Tap the payout line: the payout history.
  */
 import { useMemo, useState } from 'react';
-import { RefreshControl } from 'react-native';
+
 import { XStack, YStack } from 'tamagui';
 import { ScrollView } from '../ui/Scroll';
 import { Body } from '../ui/Text';
@@ -35,6 +35,7 @@ import { useDriverCash, useEarnings, type EarningsJob, type EarningsPeriod, type
 import { TargetCard } from './money/JobPayScreen';
 import { FigureRow, MoneyIcon, MoneyTag, WeekBars, money } from './money/parts';
 import { useTopInset } from '../navigation/useTopInset';
+import { PullRefresh } from '../ui/PullRefresh';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -221,7 +222,7 @@ export function EarningsScreen({ driverId, reloadToken = 0, organizationName, on
     return (
         <YStack style={screen} testID="earnings-screen">
             {header}
-            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: 32 }} refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />}>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: 32 }} refreshControl={<PullRefresh refreshing={loading} onRefresh={refresh} />}>
                 <XStack gap={6} accessibilityRole="radiogroup" accessibilityLabel={t('money.earnings.periodLabel')} flexWrap="wrap">
                     {PERIODS.map((value) => (
                         <Chip key={value} label={t(`money.earnings.period.${value}`)} selected={period === value} onPress={() => setPeriod(value)} testID={`earnings-period-${value}`} />
