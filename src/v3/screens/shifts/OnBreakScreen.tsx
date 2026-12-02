@@ -12,7 +12,7 @@
  * blue: Back to work. Before that it reads Back to work early, and asks once if
  * the break would not count. Go offline instead ends the break and the day.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Vibration } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Spinner, XStack, YStack } from 'tamagui';
@@ -28,6 +28,7 @@ import { useLocalBreak, useNextWaypointNote } from '../../data/breakStore';
 import { FootBar, FootButton } from '../inspection/parts';
 import { LinkButton } from '../../onboarding/AuthScaffold';
 import { ShiftButton, ShiftIcon, ShiftSheet, useInk } from './parts';
+import { useTopInset } from '../../navigation/useTopInset';
 
 const SIZE = 260;
 const R = 116;
@@ -43,7 +44,16 @@ function stopwatch(seconds: number): string {
     return h ? `${h}:${String(m).padStart(2, '0')}:${rest}` : `${String(m).padStart(2, '0')}:${rest}`;
 }
 
-export function OnBreakScreen({ driverId, onDone }: { driverId?: string; /** Back on Home, after the break ends. */ onDone?: () => void }) {
+export function OnBreakScreen({ driverId, onDone: onDoneProp }: { driverId?: string; /** Back on Home, after the break ends. */ onDone?: () => void }) {
+    // Full bleed: the glow runs under the status bar, and the top row sits below it.
+    const topInset = useTopInset();
+    // Leaving happens once: pressing Back to work also ends the break, which would otherwise call it again.
+    const left = useRef(false);
+    const onDone = useCallback(() => {
+        if (left.current) return;
+        left.current = true;
+        onDoneProp?.();
+    }, [onDoneProp]);
     const { t } = useTranslation();
     const ink = useInk();
     const settings = useNavigatorSettings();
@@ -132,7 +142,7 @@ export function OnBreakScreen({ driverId, onDone }: { driverId?: string; /** Bac
                 <Rect x="0" y="0" width="100%" height="100%" fill="url(#breakGlow)" />
             </Svg>
 
-            <XStack alignItems="center" justifyContent="space-between" paddingHorizontal={16} paddingTop={6}>
+            <XStack alignItems="center" justifyContent="space-between" paddingHorizontal={16} paddingTop={topInset + 6}>
                 <XStack height={44} alignItems="center" gap={8} paddingHorizontal={14} borderRadius={22} backgroundColor="$successFill" borderWidth={1} borderColor="$successBorder">
                     <ShiftIcon name="cup" size={16} color="successText" />
                     <Body fontSize={14} fontWeight="700" tone="success">

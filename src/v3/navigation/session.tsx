@@ -42,6 +42,7 @@ export type Nav = {
     navigate: (route: string, params?: object) => void;
     goBack: () => void;
     popToTop?: () => void;
+    canGoBack?: () => boolean;
 };
 
 /**

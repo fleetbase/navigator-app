@@ -34,8 +34,11 @@ export function OnBreak({ navigation }: { navigation: Nav }) {
     const driverId = useDriverId();
     // Back to work, or the break ended elsewhere: Home, with the break screen gone from under it.
     const done = useCallback(() => {
-        if (navigation.popToTop) navigation.popToTop();
-        else navigation.goBack();
+        // Only when there is something under it: a break screen opened on its own has nothing to pop to.
+        if (navigation.canGoBack?.()) {
+            if (navigation.popToTop) navigation.popToTop();
+            else navigation.goBack();
+        }
         openHome();
     }, [navigation]);
     return <OnBreakScreen driverId={driverId} onDone={done} />;
