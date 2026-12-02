@@ -26,6 +26,8 @@ export type ChatGlyph =
     | 'check'
     | 'checks'
     | 'trash'
+    | 'people'
+    | 'addPerson'
     | 'lock';
 
 const PATHS: Record<Exclude<ChatGlyph, 'search' | 'photo' | 'mic' | 'clock' | 'lock' | 'pin' | 'pause'>, string> = {
@@ -41,6 +43,8 @@ const PATHS: Record<Exclude<ChatGlyph, 'search' | 'photo' | 'mic' | 'clock' | 'l
     check: 'M5 12.5l4.5 4.5L19 7',
     checks: 'M2 12.5l4.5 4.5L15 7M11 12.5l4.5 4.5L24 7',
     trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
+    people: 'M9 4.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6',
+    addPerson: 'M9 4.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7zM2.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6',
 };
 
 export function ChatIcon({ name, size = 20, color, strokeWidth = 2.4 }: { name: ChatGlyph; size?: number; color: string; strokeWidth?: number }) {

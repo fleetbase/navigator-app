@@ -46,6 +46,7 @@ import {
     useSendMessage,
     useMarkChannelRead,
     useDeleteMessage,
+    useChannelPeople,
     useOrder,
     myParticipant,
     otherParticipants,
@@ -59,6 +60,7 @@ import {
     type ChatAttachment,
     type ChatChannelRecord,
     type ChatMessage,
+    type ChatParticipant,
     type FeedEntry,
 } from '../data';
 import { useUploadFile, type UploadedFile } from '../data/useFiles';
@@ -68,6 +70,8 @@ import { AudioPlayerProvider } from './chat/AudioPlayer';
 import { DaySeparator, MessageBubble, SystemLine, SystemNotice, type DeliveryState } from './chat/Bubbles';
 import { ChatIcon } from './chat/icons';
 import { ImagePreview } from './chat/ImagePreview';
+import { PeopleSheet } from './chat/PeopleSheet';
+import { NewChatSheet } from './NewConversationScreen';
 import { chatContext, chatName, chatOrderLabel } from './chat/naming';
 import { RecordPanel, useHoldToRecord, type RecordRefusal } from './chat/Recording';
 import { voiceRecorder } from './chat/recorder';
@@ -290,7 +294,13 @@ export function ConversationScreen({
     onOpenOrder,
     onBack,
     initialText,
+    onOpenChannel,
+    onLeft,
 }: {
+    /** Opens another chat in this one's place: the group started from People in this chat. */
+    onOpenChannel?: (channel: ChatChannelRecord) => void;
+    /** The driver left this chat. */
+    onLeft?: () => void;
     channelId?: string;
     /** Text already in the composer when the chat opens (Job pay's "Something looks wrong?"); the driver edits and sends it. */
     initialText?: string;
@@ -533,6 +543,85 @@ export function ConversationScreen({
         [confirmDelete, isGroup, isOnline, t]
     );
 
+    /*
+     * People in this chat (s275). The sheet and the picker take turns: the
+     * picker opens once the people sheet has gone, so two sheets never stack.
+     */
+    const people = useChannelPeople(channel?.id ?? channelId);
+    const [peopleOpen, setPeopleOpen] = useState(false);
+    const [peoplePicker, setPeoplePicker] = useState<'add' | 'group' | null>(null);
+    const [pickerOpen, setPickerOpen] = useState(false);
+    const nextPicker = useRef<'add' | 'group' | null>(null);
+    const openedGroup = useRef<ChatChannelRecord | null>(null);
+    const leaving = useRef(false);
+
+    const openPicker = useCallback((kind: 'add' | 'group') => {
+        nextPicker.current = kind;
+        setPeopleOpen(false);
+    }, []);
+
+    const peopleClosed = useCallback(() => {
+        if (leaving.current) {
+            leaving.current = false;
+            (onLeft ?? onBack)?.();
+            return;
+        }
+        if (!nextPicker.current) return;
+        setPeoplePicker(nextPicker.current);
+        setPickerOpen(true);
+        nextPicker.current = null;
+    }, [onBack, onLeft]);
+
+    const addPeople = useCallback(
+        async (chosen: ChatParticipant[]) => {
+            const ok = await people.add(chosen.map((p) => (typeof p.id === 'string' && p.id.startsWith('user_') ? p.id : p.user)).filter((u): u is string => !!u));
+            if (ok) void reload();
+            return ok;
+        },
+        [people, reload]
+    );
+
+    const confirmRemove = useCallback(
+        (person: ChatParticipant) => {
+            Alert.alert(t('chatPeople.removeTitle', { name: person.name ?? '' }), t('chatPeople.removeBody'), [
+                { text: t('common.cancel'), style: 'cancel' },
+                {
+                    text: t('chatPeople.remove'),
+                    style: 'destructive',
+                    onPress: () => {
+                        void people.remove(person.id).then((ok) => {
+                            if (ok) void reload();
+                            else Alert.alert(t('chatPeople.removeFailed'));
+                        });
+                    },
+                },
+            ]);
+        },
+        [people, reload, t]
+    );
+
+    const confirmLeave = useCallback(() => {
+        const mine = myParticipant(channel, userId);
+        if (!mine) return;
+        Alert.alert(t('chatPeople.leaveTitle'), t('chatPeople.leaveBody'), [
+            { text: t('common.cancel'), style: 'cancel' },
+            {
+                text: t('chatPeople.leave'),
+                style: 'destructive',
+                onPress: () => {
+                    void people.remove(mine.id).then((ok) => {
+                        if (!ok) {
+                            Alert.alert(t('chatPeople.leaveFailed'));
+                            return;
+                        }
+                        leaving.current = true;
+                        setPeopleOpen(false);
+                    });
+                },
+            },
+        ]);
+    }, [channel, people, t, userId]);
+
     if (isLoading) {
         return (
             <YStack flex={1} backgroundColor="$background" padding={space[4]} paddingTop={topInset + space[4]} gap={space[3]} testID="conversation-loading">
@@ -577,6 +666,16 @@ export function ConversationScreen({
                                     <ChatIcon name="back" size={22} color={theme.textPrimary?.val as string} />
                                 </YStack>
                             ) : null}
+                            <XStack
+                                flex={1}
+                                alignItems="center"
+                                gap={space[3]}
+                                onPress={() => setPeopleOpen(true)}
+                                pressStyle={{ opacity: 0.7 }}
+                                accessibilityRole="button"
+                                accessibilityHint={t('chatPeople.openHint')}
+                                testID="conversation-people"
+                            >
                             <Avatar name={heading} seed={channel.id} group={isGroup} />
                             <YStack flex={1} gap={1}>
                                 <Body fontSize={17} lineHeight={22} fontWeight="800" numberOfLines={1} accessibilityRole="header" testID="conversation-title">
@@ -588,6 +687,7 @@ export function ConversationScreen({
                                     </Body>
                                 ) : null}
                             </YStack>
+                            </XStack>
                             {phone ? (
                                 <YStack
                                     width={44}
@@ -823,6 +923,39 @@ export function ConversationScreen({
                 t={t}
             />
             <ImagePreview url={preview} closeLabel={t('chat.photo.close')} onClose={() => setPreview(null)} />
+            <PeopleSheet
+                visible={peopleOpen}
+                channel={channel}
+                userId={userId}
+                canAdd={!closed && !!me}
+                onClose={() => setPeopleOpen(false)}
+                onClosed={peopleClosed}
+                onAdd={() => openPicker('add')}
+                onNewGroup={() => openPicker('group')}
+                onRemove={confirmRemove}
+                onLeave={confirmLeave}
+            />
+            {peoplePicker ? (
+                <NewChatSheet
+                    visible={pickerOpen}
+                    userId={userId}
+                    mode={peoplePicker}
+                    exclude={peoplePicker === 'add' ? (channel.participants ?? []).map((p) => p.user).filter((u): u is string => !!u) : undefined}
+                    locked={peoplePicker === 'group' ? others : undefined}
+                    onAdd={addPeople}
+                    onClose={() => setPickerOpen(false)}
+                    onOpen={(next) => {
+                        openedGroup.current = next;
+                        setPickerOpen(false);
+                    }}
+                    onClosed={() => {
+                        setPeoplePicker(null);
+                        const next = openedGroup.current;
+                        openedGroup.current = null;
+                        if (next) onOpenChannel?.(next);
+                    }}
+                />
+            ) : null}
         </AudioPlayerProvider>
     );
 }

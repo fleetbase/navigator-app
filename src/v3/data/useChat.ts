@@ -111,6 +111,8 @@ export interface ChatChannelRecord {
     feed_truncated?: boolean;
     /** Order-linked threads: `{ storefront_order_uuid, kind, order_public_id }`. */
     meta?: ChatChannelMeta | null;
+    /** The user (public id) who started the channel: only they may remove other people. */
+    created_by?: string | null;
     updated_at?: string;
     created_at?: string;
 }
@@ -522,6 +524,51 @@ export function useAvailableParticipants(enabled = true) {
     }, [load]);
 
     return { people, isLoading: state === 'loading', failed: state === 'error', retry: load };
+}
+
+/**
+ * Adding people to a channel and taking them out (design s275). Each person is
+ * one `add-participant`; the server logs "added" / "removed" in the thread.
+ * Anyone may leave; removing someone else is for whoever started the channel.
+ */
+export function useChannelPeople(channelId?: string) {
+    const { adapter } = useFleetbase();
+    const [busy, setBusy] = useState(false);
+
+    const add = useCallback(
+        async (userIds: string[]): Promise<boolean> => {
+            if (!channelId || !userIds.length) return false;
+            setBusy(true);
+            try {
+                for (const user of userIds) await adapter.post(`chat-channels/${channelId}/add-participant`, { user });
+                bumpChatRefresh();
+                return true;
+            } catch {
+                return false;
+            } finally {
+                setBusy(false);
+            }
+        },
+        [adapter, channelId]
+    );
+
+    const remove = useCallback(
+        async (participantId: string): Promise<boolean> => {
+            setBusy(true);
+            try {
+                await adapter.delete(`chat-channels/remove-participant/${participantId}`);
+                bumpChatRefresh();
+                return true;
+            } catch {
+                return false;
+            } finally {
+                setBusy(false);
+            }
+        },
+        [adapter]
+    );
+
+    return { add, remove, busy };
 }
 
 export function useCreateChannel() {

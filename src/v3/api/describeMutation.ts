@@ -52,6 +52,7 @@ const RULES: Rule[] = [
     { method: 'POST', test: /^files\/base64$/, labelKey: 'sync.work.photo', fallback: 'Photo' },
     { method: 'POST', test: /^chat-channels\/[^/]+\/send-message$/, labelKey: 'sync.work.message', fallback: 'Message' },
     { method: 'POST', test: /^chat-channels\/[^/]+\/add-participant$/, labelKey: 'sync.work.addParticipant', fallback: 'Added someone to a conversation' },
+    { method: 'DELETE', test: /^chat-channels\/remove-participant\/[^/]+$/, labelKey: 'sync.work.removeParticipant', fallback: 'Took someone out of a conversation' },
     { method: 'POST', test: /^chat-channels$/, labelKey: 'sync.work.newConversation', fallback: 'New conversation' },
     // Notifications read, undone or cleared offline: sent with signal.
     { method: 'POST', test: /^drivers\/[^/]+\/notifications\/(read|unread)$/, labelKey: 'notifications.sync.read', fallback: 'Notifications read' },

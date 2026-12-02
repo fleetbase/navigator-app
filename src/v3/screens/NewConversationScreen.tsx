@@ -34,6 +34,7 @@ import {
     isGroupChannel,
     orderStore,
     otherParticipants,
+    participantRole,
     personUserId,
     useAvailableParticipants,
     useChatChannels,
@@ -44,11 +45,11 @@ import {
 import { Avatar } from './chat/Avatar';
 import { ChatIcon } from './chat/icons';
 
-type Role = 'dispatch' | 'driver' | 'customer';
+export type Role = 'dispatch' | 'driver' | 'customer';
 type Row = { section: string } | { person: ChatParticipant; role: Role };
 
-function roleOf(person: ChatParticipant): Role {
-    const type = (person.type ?? '').toLowerCase();
+export function roleOf(person: ChatParticipant): Role {
+    const type = (person.type ?? participantRole(person) ?? '').toLowerCase();
     if (type === 'driver') return 'driver';
     if (type === 'customer' || type === 'contact') return 'customer';
     return 'dispatch';
@@ -78,7 +79,7 @@ function existingChat(channels: ChatChannelRecord[] | null, userId: string | und
     });
 }
 
-function RoleTag({ role, t }: { role: Role; t: (key: string) => string }) {
+export function RoleTag({ role, t }: { role: Role; t: (key: string) => string }) {
     const fill = role === 'dispatch' ? '$infoFill' : role === 'driver' ? '$primaryFill' : '$warningFill';
     const tone = role === 'dispatch' ? 'secondary' : role === 'driver' ? 'brand' : 'warning';
     return (
@@ -102,13 +103,25 @@ function Tick({ on }: { on: boolean }) {
 export interface NewChatSheetProps {
     visible: boolean;
     userId?: string;
+    /**
+     * `new` (the + on the chat list): tap a person to chat, or New group.
+     * `add` (People in this chat, s275): tick people to add to this chat.
+     * `group` (s275 + s277): a new group with `locked` already in it.
+     */
+    mode?: 'new' | 'add' | 'group';
+    /** User ids left out of the list: the people already in the chat. */
+    exclude?: string[];
+    /** People already ticked who can't be unticked (the new group's starting members). */
+    locked?: ChatParticipant[];
+    /** `add` mode: adds the ticked people; true when they were added. */
+    onAdd?: (people: ChatParticipant[]) => Promise<boolean>;
     onClose: () => void;
     /** A chat to open: one the driver already had, or the one just made. */
     onOpen: (channel: ChatChannelRecord) => void;
     onClosed?: () => void;
 }
 
-export function NewChatSheet({ visible, userId, onClose, onOpen, onClosed }: NewChatSheetProps) {
+export function NewChatSheet({ visible, userId, mode = 'new', exclude, locked, onAdd, onClose, onOpen, onClosed }: NewChatSheetProps) {
     const { t } = useTranslation();
     const theme = useTheme();
     const insets = useSafeAreaInsets();
@@ -119,8 +132,13 @@ export function NewChatSheet({ visible, userId, onClose, onOpen, onClosed }: New
     const { create, isCreating, error } = useCreateChannel();
 
     const [query, setQuery] = useState('');
-    const [grouping, setGrouping] = useState(false);
-    const [picked, setPicked] = useState<Record<string, ChatParticipant>>({});
+    const fixed = mode !== 'new';
+    const lockedIds = useMemo(() => new Set((locked ?? []).map(personUserId).filter((u): u is string => !!u)), [locked]);
+    const seed = useCallback(() => Object.fromEntries((locked ?? []).map((p) => [personUserId(p) as string, p]).filter(([id]) => !!id)) as Record<string, ChatParticipant>, [locked]);
+    const [grouping, setGrouping] = useState(fixed);
+    const [picked, setPicked] = useState<Record<string, ChatParticipant>>(seed);
+    const [adding, setAdding] = useState(false);
+    const [addFailed, setAddFailed] = useState(false);
     const [groupName, setGroupName] = useState('');
     const [opening, setOpening] = useState<string | null>(null);
 
@@ -132,6 +150,7 @@ export function NewChatSheet({ visible, userId, onClose, onOpen, onClosed }: New
             const id = personUserId(person);
             // Never the driver themselves, and never someone the chat could not add.
             if (!id || id === userId) continue;
+            if (exclude?.includes(id) && !lockedIds.has(id)) continue;
             if (needle && ![person.name, person.email, person.username, person.phone].some((f) => typeof f === 'string' && f.toLowerCase().includes(needle))) continue;
             const role = roleOf(person);
             // Customers not on the driver's orders turn up only in a search.
@@ -146,17 +165,18 @@ export function NewChatSheet({ visible, userId, onClose, onOpen, onClosed }: New
             list.forEach((person) => out.push({ person, role }));
         });
         return out;
-    }, [people, query, t, userId]);
+    }, [exclude, lockedIds, people, query, t, userId]);
 
     const chosen = Object.values(picked);
 
     const reset = useCallback(() => {
         setQuery('');
-        setGrouping(false);
-        setPicked({});
+        setGrouping(fixed);
+        setPicked(seed());
         setGroupName('');
         setOpening(null);
-    }, []);
+        setAddFailed(false);
+    }, [fixed, seed]);
 
     const chatWith = useCallback(
         async (person: ChatParticipant) => {
@@ -177,14 +197,25 @@ export function NewChatSheet({ visible, userId, onClose, onOpen, onClosed }: New
 
     const toggle = useCallback((person: ChatParticipant) => {
         const id = personUserId(person);
-        if (!id) return;
+        if (!id || lockedIds.has(id)) return;
         setPicked((current) => {
             const next = { ...current };
             if (next[id]) delete next[id];
             else next[id] = person;
             return next;
         });
-    }, []);
+    }, [lockedIds]);
+
+    const added = chosen.filter((p) => !lockedIds.has(personUserId(p) ?? ''));
+    const addPicked = useCallback(async () => {
+        if (!onAdd || !added.length) return;
+        setAdding(true);
+        setAddFailed(false);
+        const ok = await onAdd(added);
+        setAdding(false);
+        if (ok) onClose();
+        else setAddFailed(true);
+    }, [added, onAdd, onClose]);
 
     const startGroup = useCallback(async () => {
         const name = groupName.trim() || chosen.map((p) => (p.name ?? '').split(/\s+/)[0]).filter(Boolean).join(', ');
@@ -328,21 +359,21 @@ export function NewChatSheet({ visible, userId, onClose, onOpen, onClosed }: New
                         backgroundColor="$surface"
                         borderWidth={1}
                         borderColor="$border"
-                        onPress={grouping ? () => { setGrouping(false); setPicked({}); } : onClose}
+                        onPress={grouping && !fixed ? () => { setGrouping(false); setPicked({}); } : onClose}
                         pressStyle={{ opacity: 0.6 }}
                         accessibilityRole="button"
-                        accessibilityLabel={grouping ? t('newChat.back') : t('common.cancel')}
+                        accessibilityLabel={grouping && !fixed ? t('newChat.back') : t('common.cancel')}
                         testID="cancel-conversation"
                     >
-                        <ChatIcon name={grouping ? 'back' : 'close'} size={18} color={theme.textPrimary?.val as string} strokeWidth={2.6} />
+                        <ChatIcon name={grouping && !fixed ? 'back' : 'close'} size={18} color={theme.textPrimary?.val as string} strokeWidth={2.6} />
                     </YStack>
                     <YStack flex={1} minWidth={0}>
                         <Body fontSize={22} lineHeight={28} fontWeight="800" accessibilityRole="header" numberOfLines={1}>
-                            {grouping ? t('newChat.newGroup') : t('newChat.title')}
+                            {mode === 'add' ? t('chatPeople.addTitle') : grouping ? t('newChat.newGroup') : t('newChat.title')}
                         </Body>
                         {grouping ? (
                             <Secondary fontSize={13} lineHeight={17} testID="selected-count">
-                                {t('newConversation.selected', { count: chosen.length })}
+                                {t('newConversation.selected', { count: mode === 'add' ? added.length : chosen.length })}
                             </Secondary>
                         ) : null}
                     </YStack>
@@ -350,15 +381,30 @@ export function NewChatSheet({ visible, userId, onClose, onOpen, onClosed }: New
 
                 {grouping && chosen.length ? (
                     <XStack flexWrap="wrap" gap={space[2]} paddingBottom={space[3]}>
-                        {chosen.map((person) => (
-                            <XStack key={personUserId(person)} height={32} paddingLeft={4} paddingRight={8} gap={6} alignItems="center" borderRadius={16} backgroundColor="$primaryFill" onPress={() => toggle(person)} accessibilityRole="button" accessibilityLabel={t('newChat.remove', { name: person.name ?? '' })}>
-                                <Avatar name={person.name} seed={personUserId(person)} size={24} />
-                                <Body fontSize={14} lineHeight={18} fontWeight="700">
-                                    {(person.name ?? '').split(/\s+/)[0]}
-                                </Body>
-                                <ChatIcon name="close" size={12} color={theme.primary?.val as string} strokeWidth={2.8} />
-                            </XStack>
-                        ))}
+                        {chosen.map((person) => {
+                            const isLocked = lockedIds.has(personUserId(person) ?? '');
+                            return (
+                                <XStack
+                                    key={personUserId(person)}
+                                    height={32}
+                                    paddingLeft={4}
+                                    paddingRight={8}
+                                    gap={6}
+                                    alignItems="center"
+                                    borderRadius={16}
+                                    backgroundColor="$primaryFill"
+                                    onPress={isLocked ? undefined : () => toggle(person)}
+                                    accessibilityRole={isLocked ? 'text' : 'button'}
+                                    accessibilityLabel={isLocked ? t('chatPeople.alreadyIn', { name: person.name ?? '' }) : t('newChat.remove', { name: person.name ?? '' })}
+                                >
+                                    <Avatar name={person.name} seed={personUserId(person)} size={24} />
+                                    <Body fontSize={14} lineHeight={18} fontWeight="700">
+                                        {(person.name ?? '').split(/\s+/)[0]}
+                                    </Body>
+                                    <ChatIcon name={isLocked ? 'lock' : 'close'} size={12} color={theme.primary?.val as string} strokeWidth={2.8} />
+                                </XStack>
+                            );
+                        })}
                     </XStack>
                 ) : null}
 
@@ -366,13 +412,31 @@ export function NewChatSheet({ visible, userId, onClose, onOpen, onClosed }: New
 
                 <YStack flex={1}>{list}</YStack>
 
+                {mode === 'add' && exclude?.length ? (
+                    <Secondary fontSize={13} lineHeight={18} paddingBottom={space[2]} testID="already-in">
+                        {t('chatPeople.alreadyInHint')}
+                    </Secondary>
+                ) : null}
+
+                {addFailed ? (
+                    <Body fontSize={14} lineHeight={19} tone="danger" paddingBottom={space[2]} testID="add-error">
+                        {t('chatPeople.addFailed')}
+                    </Body>
+                ) : null}
+
                 {error ? (
                     <Body fontSize={14} lineHeight={19} tone="danger" paddingBottom={space[2]} testID="create-error">
                         {t('newConversation.createFailed')}
                     </Body>
                 ) : null}
 
-                {grouping ? (
+                {mode === 'add' ? (
+                    <YStack paddingTop={space[2]}>
+                        <Button disabled={!added.length} loading={adding} onPress={addPicked} testID="add-people">
+                            {added.length ? t('chatPeople.addCount', { count: added.length }) : t('chatPeople.addTitle')}
+                        </Button>
+                    </YStack>
+                ) : grouping ? (
                     <YStack gap={space[2]} paddingTop={space[2]}>
                         <Field value={groupName} onChangeText={setGroupName} placeholder={t('newChat.groupName')} testID="group-name" />
                         <Button disabled={chosen.length < 2} loading={isCreating} onPress={startGroup} testID="start-conversation">

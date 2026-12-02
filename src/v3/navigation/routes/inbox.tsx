@@ -31,6 +31,13 @@ export function Conversation({ navigation, route }: { navigation: Nav; route: { 
             userId={userId}
             // The order lives in the Jobs tab. `initial: false` keeps the jobs list underneath, so Back from the order lands there.
             onOpenOrder={(orderId) => navigation.navigate('Orders', { screen: 'OrderDetail', params: { orderId }, initial: false })}
+            // A group started from People in this chat takes this chat's place, so Back is the chat list.
+            onOpenChannel={(next) => {
+                const nav = navigation as Nav & { replace?: (name: string, params?: object) => void };
+                if (nav.replace) nav.replace('Conversation', { channel: next });
+                else navigation.navigate('Conversation', { channel: next });
+            }}
+            onLeft={navigation.goBack}
         />
     );
 }
