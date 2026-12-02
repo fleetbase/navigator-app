@@ -79,6 +79,15 @@ export function StopExecution({ route, navigation }: StopParams) {
     );
 }
 
-export function OptimisePreview({ route, navigation }: { route: { params?: { manifestId?: string } }; navigation: Nav }) {
-    return <OptimisePreviewScreen manifestId={String(route.params?.manifestId ?? '')} onDone={navigation.goBack} />;
+export function OptimisePreview({ route, navigation }: { route: { params?: { manifestId?: string; choose?: boolean } }; navigation: Nav }) {
+    // The modal's map runs under the status bar, as the waypoint's does.
+    const { setBleedTop } = useShell();
+    useFocusEffect(
+        useCallback(() => {
+            setBleedTop(true);
+            return () => setBleedTop(false);
+        }, [setBleedTop])
+    );
+    // Holding Optimise (`choose`) opens the choice of what to optimise first (s251).
+    return <OptimisePreviewScreen manifestId={String(route.params?.manifestId ?? '')} choose={Boolean(route.params?.choose)} onDone={navigation.goBack} />;
 }

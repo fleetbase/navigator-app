@@ -16,7 +16,7 @@
  *     per order and place, so each is its own row.
  *
  * Stops of the driver's own (route optimisation phase 3): "Add a stop" beside
- * "Optimise route" opens AddStopSheet; a fuel, break, depot or other stop shows its
+ * "Optimise route" opens the add modal (AddWaypointModal); a fuel, break, depot or other stop shows its
  * kind's marker (StopKinds) and, for fuel and a break, a row that opens the fill-up or
  * the break; one the driver added can be swiped away ("Remove", with a confirm), and one
  * saved on the phone shows as "Saved on phone" until it is sent.
@@ -53,7 +53,10 @@ import { RouteReorderList, RowHandle, type ReorderRowExtras } from './RouteReord
 import { SheetModal } from '../../ui/SheetModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isOwnStop, useQueuedStops, useRemoveStop, type QueuedStop } from '../../data/useRouteStops';
-import { AddStopSheet } from './AddStopSheet';
+import { AddWaypointModal, type AddWaypointResult } from './AddWaypointModal';
+import { WaypointToast } from './addWaypointParts';
+import { isDriversOrderWaypoint, useWithdrawRequest } from '../../data/useAddWaypoint';
+import { useNavigatorSettings } from '../../data/useNavigatorSettings';
 import { KindBadge, KindIcon, RemoveStopConfirm, openFuelScan, useStartBreakHere } from './StopKinds';
 import { PendingProposalBanners, RouteChangeBanner, pendingProposalsOf } from './RouteNotices';
 import { useRouteNotice, useRouteRevisionSignal } from '../../realtime/routeChanges';
@@ -339,6 +342,8 @@ export interface JobsRouteProps {
     onOpenOrder?: (orderId: string) => void;
     /** Opens the optimise preview. Given only when the organisation lets drivers optimise today's route. */
     onOptimise?: () => void;
+    /** Holding Optimise: choose what to optimise first (round 3, s251). */
+    onOptimiseChoose?: () => void;
     /**
      * Whether the driver may drag waypoints into a new order and pin one ("Do this one next"):
      * today's route, and the organisation allows it (allowDriverReorder).
@@ -346,6 +351,8 @@ export interface JobsRouteProps {
     canReorder?: boolean;
     /** Whether the driver may add stops of their own (allowDriverAddStops) to this route: today's. */
     canAddStops?: boolean;
+    /** "A new order" in the add modal: leaves for the new-order flow. Given when drivers may create orders. */
+    onNewOrder?: () => void;
     /** Room for the floating tab bar. */
     bottomSpace: number;
 }
@@ -365,8 +372,10 @@ export function JobsRoute({
     onOpenWaypoint,
     onOpenOrder,
     onOptimise,
+    onOptimiseChoose,
     canReorder,
     canAddStops,
+    onNewOrder,
     bottomSpace,
 }: JobsRouteProps) {
     const { t } = useTranslation();
@@ -508,7 +517,16 @@ export function JobsRoute({
 
     // Stops of the driver's own: added from the sheet, saved on the phone without signal, taken off by swipe.
     const insets = useSafeAreaInsets();
-    const addable = Boolean(canAddStops && manifest && revision !== undefined && manifest.status !== 'cancelled');
+    // The one add modal (AZ): your own waypoints (allowDriverAddStops) and waypoints on today's orders (allowDriverAddOrderWaypoints).
+    const navigatorSettings = useNavigatorSettings();
+    const addable = Boolean((canAddStops || navigatorSettings.allowDriverAddOrderWaypoints) && manifest && revision !== undefined && manifest.status !== 'cancelled');
+    const [added, setAdded] = useState<AddWaypointResult | null>(null);
+    useEffect(() => {
+        if (!added) return undefined;
+        const id = setTimeout(() => setAdded(null), 10_000);
+        return () => clearTimeout(id);
+    }, [added]);
+    const { withdraw } = useWithdrawRequest();
     const [adding, setAdding] = useState(false);
     const queued = useQueuedStops(manifest?.id);
     const rows = useMemo(() => withQueued(waypoints, queued.stops, manifest?.id), [manifest?.id, queued.stops, waypoints]);
@@ -517,7 +535,7 @@ export function JobsRoute({
     const [removeError, setRemoveError] = useState<string | null>(null);
     const removingRef = useRef(false);
     const canRemove = useCallback(
-        (w: JobWaypoint) => Boolean(w.queuedId) || ((w.state === 'later' || w.state === 'current') && !w.arrived && Boolean(w.stopId) && isOwnStop(stopById.get(w.stopId as string))),
+        (w: JobWaypoint) => Boolean(w.queuedId) || ((w.state === 'later' || w.state === 'current') && !w.arrived && Boolean(w.stopId) && (isOwnStop(stopById.get(w.stopId as string)) || isDriversOrderWaypoint(stopById.get(w.stopId as string)))),
         [stopById]
     );
     const confirmRemove = useCallback(async () => {
@@ -626,6 +644,7 @@ export function JobsRoute({
                                 borderWidth={1}
                                 borderColor="$primaryBorder"
                                 onPress={onOptimise}
+                                onLongPress={onOptimiseChoose}
                                 pressStyle={{ opacity: 0.7 }}
                                 accessibilityRole="button"
                                 accessibilityLabel={t('routeOptimise.entryHint')}
@@ -714,16 +733,25 @@ export function JobsRoute({
             )}
         </ScrollView>
         {manifest && addable ? (
-            <AddStopSheet
+            <AddWaypointModal
                 visible={adding}
                 onClose={() => setAdding(false)}
                 manifest={manifest}
                 stops={stops}
                 isOnline={isOnline}
                 units={units}
-                onDone={({ message }) => {
+                onNewOrder={
+                    onNewOrder && navigatorSettings.allowDriverCreateOrders
+                        ? () => {
+                              setAdding(false);
+                              onNewOrder();
+                          }
+                        : undefined
+                }
+                onDone={(result) => {
                     setAdding(false);
-                    setToast(message);
+                    setToast(null);
+                    setAdded(result);
                 }}
             />
         ) : null}
@@ -741,6 +769,25 @@ export function JobsRoute({
                 ) : null}
             </YStack>
         </SheetModal>
+        {added ? (
+            // What the add modal did (s247): where it went and what it cost, Undo or Withdraw, for ten seconds.
+            <WaypointToast
+                icon={added.kind === 'asked' ? 'clock' : 'check'}
+                title={added.title}
+                line={added.line}
+                action={added.kind === 'added' && added.stopId ? t('addWaypoint.undo') : added.kind === 'asked' && added.withdraw?.requestId ? t('addWaypoint.withdraw') : undefined}
+                onAction={() => {
+                    const done = added;
+                    setAdded(null);
+                    if (done.withdraw) void withdraw(done.withdraw.manifestId, done.withdraw.requestId);
+                    else {
+                        const stop = done.stopId ? stopById.get(done.stopId) : undefined;
+                        if (stop) void remove(stop);
+                    }
+                }}
+                bottom={bottomSpace + 8}
+            />
+        ) : null}
         {toast ? (
             // Over the list, above the tab bar, for a few seconds: what happened to a move or a pin.
             <XStack

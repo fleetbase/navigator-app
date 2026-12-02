@@ -9,6 +9,7 @@ import TodayScreen from '../../screens/TodayScreen';
 import type { Destination } from '../../navigate/handoff';
 import { useNavigationHandoffSheet } from '../../navigate/useNavigationHandoffSheet';
 import { useDriverId, useFocusCount, useHandoffDestination, useLeaveWhenRemoved, type Nav } from '../session';
+import { openNewOrder, useCanCreateOrders } from './newOrder';
 
 /*
  * The dashboard is an index of the driver's day, so most of what it opens lives
@@ -20,6 +21,7 @@ export function TodayHome({ navigation }: { navigation: Nav }) {
     const reloadToken = useFocusCount();
     // Navigate opens the choice of app over Home, not on a screen of its own.
     const handoff = useNavigationHandoffSheet();
+    const canCreateOrders = useCanCreateOrders();
     return (
         <>
         <TodayScreen
@@ -37,6 +39,8 @@ export function TodayHome({ navigation }: { navigation: Nav }) {
             onLogFuel={() => navigation.navigate('Account', { screen: 'FuelScan', params: {}, initial: false })}
             onOpenCash={() => navigation.navigate('Account', { screen: 'CashHandIn', params: {}, initial: false })}
             onOpenNotifications={() => navigation.navigate('Notifications')}
+            // The New order tile (s226 C): the form in Jobs, Jobs underneath.
+            onNewOrder={canCreateOrders ? () => openNewOrder(navigation, { from: 'home' }) : undefined}
         />
         {handoff.sheet}
         </>

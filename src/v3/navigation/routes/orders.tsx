@@ -15,11 +15,13 @@ import { proofMethodOf } from '../../data/useProofCapture';
 import { useAssignedVehicle, useDriverId, useFocusCount, useLeaveWhenRemoved, type Nav } from '../session';
 import type { InspectionOrderContext } from '../../data';
 import { useNavigationHandoffSheet } from '../../navigate/useNavigationHandoffSheet';
+import { useCanCreateOrders } from './newOrder';
 
 export function OrdersHome({ navigation, route }: { navigation: Nav; route?: { params?: { mode?: 'orders' | 'route' | 'map' | 'schedule' } } }) {
     const driverId = useDriverId();
     // Focus is a refetch: back from a waypoint or an order, the route may have moved on.
     const reloadToken = useFocusCount();
+    const canCreateOrders = useCanCreateOrders();
     return (
         <OrdersScreen
             driverId={driverId}
@@ -32,7 +34,9 @@ export function OrdersHome({ navigation, route }: { navigation: Nav; route?: { p
             onOpenOffers={() => navigation.navigate('Offers')}
             // The manifest screens are registered in this stack too, so the route is worked from Jobs.
             onOpenStop={(manifestId, stopId) => navigation.navigate('StopDetail', { manifestId, stopId })}
-            onOptimise={(manifestId) => navigation.navigate('OptimisePreview', { manifestId })}
+            onOptimise={(manifestId, choose) => navigation.navigate('OptimisePreview', { manifestId, choose })}
+            // The + in the header (s226 A): only while the organisation lets drivers create orders.
+            onNewOrder={canCreateOrders ? () => navigation.navigate('NewOrder', { from: 'jobs' }) : undefined}
         />
     );
 }

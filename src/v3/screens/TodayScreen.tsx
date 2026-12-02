@@ -125,6 +125,8 @@ export interface TodayScreenProps {
     onReportIssue?: () => void;
     /** The bell beside the online / offline chip opens the driver's notifications. */
     onOpenNotifications?: () => void;
+    /** The New order tile (s226 C), only while the organisation lets drivers create orders. */
+    onNewOrder?: () => void;
 }
 
 /** How much of the map shows between the status bar and the sheet where the sheet rests. */
@@ -205,6 +207,7 @@ export function TodayScreen({
     onOpenCash,
     onReportIssue,
     onOpenNotifications,
+    onNewOrder,
 }: TodayScreenProps) {
     const { t } = useTranslation();
     const theme = useTheme();
@@ -539,6 +542,8 @@ export function TodayScreen({
         <Shortcuts
             testID="home-shortcuts"
             items={[
+                // A new order of the driver's own (s226 C), first when the organisation allows it.
+                { key: 'newOrder', icon: 'plus', label: t('newOrder.entry.tile'), onPress: onNewOrder },
                 { key: 'issue', icon: 'issue', label: t('home.shortcuts.issue'), onPress: onReportIssue },
                 { key: 'fuel', icon: 'fuel', label: t('home.shortcuts.fuel'), onPress: onLogFuel },
                 {
@@ -934,7 +939,7 @@ export function TodayScreen({
                         {t('home.empty.headline')}
                     </Body>
                     <Secondary fontSize={14} lineHeight={19} numberOfLines={2}>
-                        {offers.length ? t('home.empty.offersNearby') : t('home.empty.waiting')}
+                        {offers.length ? t('home.empty.offersNearby') : onNewOrder ? t('newOrder.entry.empty') : t('home.empty.waiting')}
                     </Secondary>
                 </YStack>
                 {onlineSecondsNow ? (
@@ -952,7 +957,14 @@ export function TodayScreen({
                 <HeroText eyebrowTone="muted" eyebrow={t('home.before.today')} title={t('home.before.nothingTitle')} lines={[t('home.before.nothingBody')]} titleTestID="home-empty-title" />
             </XStack>
         );
-        actions = onDuty ? null : (
+        actions = onDuty ? (
+            // Idle and online with no work, the empty state leads with a new order (s226 C).
+            onNewOrder ? (
+                <BigButton onPress={onNewOrder} testID="home-new-order">
+                    {t('newOrder.entry.startOne')}
+                </BigButton>
+            ) : null
+        ) : (
             <YStack gap={space[2]}>
                 {goOnline}
                 {locationNote}

@@ -30,12 +30,15 @@ export class ApiError extends Error {
     readonly isTransport: boolean;
     /** The server's reason code, when it sends one (`password_changed` on a 401, …). */
     readonly code?: string;
-    constructor(message: string, status?: number, isTransport = false, code?: string) {
+    /** The server's whole answer, for a refusal that carries more than a message (a new order's duplicate, …). */
+    readonly data?: unknown;
+    constructor(message: string, status?: number, isTransport = false, code?: string, data?: unknown) {
         super(message);
         this.name = 'ApiError';
         this.status = status;
         this.isTransport = isTransport;
         this.code = code;
+        this.data = data;
     }
 }
 
@@ -92,6 +95,8 @@ const NEVER_QUEUE = [
      * and the preview they confirmed would no longer be what is applied.
      */
     /manifests\/[^/]+\/optimize\b/,
+    // A new order's road distance and best waypoint order are about now; the create itself queues.
+    /navigator\/order-preview\b/,
     // Where a new stop would fit is a question about the route as it is now; the add itself queues.
     /manifests\/[^/]+\/stops\?dry_run=1/,
     /*
@@ -307,7 +312,7 @@ export class NavigatorAdapter extends BrowserAdapter {
         if (!response.ok) {
             const message = extractError(json) ?? response.statusText ?? `Request failed with ${response.status}`;
             const code = typeof (json as { code?: unknown })?.code === 'string' ? (json as { code: string }).code : undefined;
-            throw new ApiError(message, response.status, false, code);
+            throw new ApiError(message, response.status, false, code, json);
         }
 
         return json;

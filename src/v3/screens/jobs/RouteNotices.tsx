@@ -15,6 +15,7 @@
 import { YStack } from 'tamagui';
 import { Banner } from '../../ui/Banner';
 import { useTranslation } from '../../i18n/useTranslation';
+import { formatClock } from '../../format';
 import { dismissRouteNotice, useRouteNotice } from '../../realtime/routeChanges';
 import type { ManifestRecord, ManifestStopRecord } from '../../data';
 
@@ -64,8 +65,23 @@ export function RouteChangeBanner({ manifestId, onOpen, testID = 'route-change-n
     const notice = useRouteNotice(manifestId);
     if (!notice) return null;
 
-    const message =
-        notice.kind === 'approved'
+    // A waypoint the driver asked to add to an order (AZ, s248 B and C): named, with who answered and when.
+    const who = [notice.decidedBy, notice.decidedAt ? formatClock(notice.decidedAt) : null].filter(Boolean).join(', ');
+    const orderWaypoint = notice.change === 'order_waypoint' && notice.kind !== 'changed';
+    const meta = orderWaypoint
+        ? notice.kind === 'approved'
+            ? notice.decidedBy
+                ? notice.decidedAt
+                    ? t('addWaypoint.answer.agreedAt', { name: notice.decidedBy, time: formatClock(notice.decidedAt) })
+                    : t('addWaypoint.answer.agreed', { name: notice.decidedBy })
+                : undefined
+            : [notice.reason ? `"${notice.reason}"` : null, who || null].filter(Boolean).join(' · ') || undefined
+        : undefined;
+    const message = orderWaypoint
+        ? notice.kind === 'approved'
+            ? t('addWaypoint.answer.added', { place: notice.place ?? t('addWaypoint.answer.theWaypoint') })
+            : t('addWaypoint.answer.kept')
+        : notice.kind === 'approved'
             ? t('routeLive.approved')
             : notice.kind === 'declined'
               ? notice.reason
@@ -75,8 +91,9 @@ export function RouteChangeBanner({ manifestId, onOpen, testID = 'route-change-n
 
     return (
         <Banner
-            tone={notice.kind === 'declined' ? 'warning' : notice.kind === 'approved' ? 'success' : 'brand'}
+            tone={notice.kind === 'declined' ? (orderWaypoint ? 'neutral' : 'warning') : notice.kind === 'approved' ? 'success' : 'brand'}
             message={message}
+            meta={meta}
             action={
                 onOpen
                     ? {

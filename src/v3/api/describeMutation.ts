@@ -34,6 +34,8 @@ const RULES: Rule[] = [
     { method: 'POST', test: /^manifests\/[^/]+\/stops$/, labelKey: 'routeStops.sync.add', fallback: 'Stop added' },
     { method: 'DELETE', test: /^manifest-stops\/[^/]+$/, labelKey: 'routeStops.sync.remove', fallback: 'Stop removed' },
     { method: 'POST', test: /^orders\/[^/]+\/waypoint-requests$/, labelKey: 'routeStops.sync.request', fallback: 'Waypoint request' },
+    // A new order the driver made (offline: saved on the phone, sent with signal).
+    { method: 'POST', test: /^orders$/, labelKey: 'newOrder.sync', fallback: 'New order' },
     { method: 'POST', test: /^orders\/[^/]+\/work-orders$/, labelKey: 'workOrderStep.sync', fallback: 'Work order' },
     // A failed delivery, and its parcel handed in at the depot.
     { method: 'POST', test: /^orders\/[^/]+\/fail$/, labelKey: 'failedDelivery.sync.fail', fallback: "Can't deliver" },

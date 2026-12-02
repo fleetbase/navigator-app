@@ -92,7 +92,7 @@ import { OrderWorkOrders } from './workOrder/OrderWorkOrders';
 import { answerLetsStepGo, clearStepAnswer, failedCheckFor, stepAnswerFor, takeWorkOrderAutoAdvance, useOrderWorkOrders, useWorkOrderLedgerRevision, workOrderSettingsOf } from '../data/workOrderSteps';
 import { awaitingAttempt, latestAttempt, returningToDepot, triesLater, useFailDelivery } from '../data/deliveryAttempts';
 import { useNavigatorSettings } from '../data/useNavigatorSettings';
-import { WaypointRequestButton } from './orderDetail/WaypointRequest';
+import { AddWaypointButton } from './orderDetail/AddWaypointButton';
 import { useCollectedMark } from '../data/money';
 import { useFleetbase, isQueuedAck } from '../api';
 import { useSettings, useResolvedScheme } from '../settings';
@@ -1255,9 +1255,15 @@ export function OrderDetailScreen({
 
                     <View onLayout={placeSection('info')} style={{ gap: SHEET_GAP }}>
                         <OrderReference order={order} config={config} t={t} />
-                        {onReportIssue ? <ReportIssueButton label={t('orderDetail.reportIssue')} onPress={() => onReportIssue({ id: order.id, label: trackingNumber })} /> : null}
-                        {/* "Ask to add a waypoint": only when the organisation takes such requests (route optimisation phase 3). */}
-                        <WaypointRequestButton orderId={order.id} finished={['completed', 'canceled', 'cancelled', 'expired'].includes(String(order.status))} />
+                        {/* "Add a waypoint" beside "Report an issue" (s246): only when the organisation lets drivers add waypoints to orders. */}
+                        <XStack gap={8}>
+                            <AddWaypointButton orderId={order.id} finished={['completed', 'canceled', 'cancelled', 'expired'].includes(String(order.status))} />
+                            {onReportIssue ? (
+                                <YStack flex={1}>
+                                    <ReportIssueButton label={t('orderDetail.reportIssue')} onPress={() => onReportIssue({ id: order.id, label: trackingNumber })} />
+                                </YStack>
+                            ) : null}
+                        </XStack>
                     </View>
                 </BottomSheetScrollView>
             </BottomSheet>

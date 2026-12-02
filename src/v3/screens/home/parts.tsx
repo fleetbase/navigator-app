@@ -50,7 +50,7 @@ export function Rise({ delay = 0, children }: { delay?: number; children: React.
 
 /* -- Icons ----------------------------------------------------------------- */
 
-export type HomeIconName = 'navigate' | 'power' | 'chat' | 'check' | 'bolt' | 'upload' | 'vehicle' | 'chevron' | 'fuel' | 'tick' | 'issue' | 'box' | 'cash' | 'pen' | 'note' | 'calendar' | 'camera' | 'scan' | 'clock' | 'phone';
+export type HomeIconName = 'navigate' | 'power' | 'chat' | 'check' | 'bolt' | 'upload' | 'vehicle' | 'chevron' | 'fuel' | 'tick' | 'issue' | 'box' | 'cash' | 'pen' | 'note' | 'calendar' | 'camera' | 'scan' | 'clock' | 'phone' | 'plus';
 
 const ICON_PATHS: Record<Exclude<HomeIconName, 'navigate'>, string[]> = {
     power: ['M12 3v9', 'M6.3 7.5a8 8 0 1 0 11.4 0'],
@@ -73,6 +73,7 @@ const ICON_PATHS: Record<Exclude<HomeIconName, 'navigate'>, string[]> = {
     clock: ['M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17z', 'M12 7.500V12l3 2'],
     phone: ['M6 3h4l2 5-2.500 1.500a11 11 0 0 0 5 5L16 12l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z'],
     fuel: ['M5 20V5h9v15', 'M4 20h11', 'M7 9h5', 'M14 11h3v6a1.5 1.5 0 0 0 3 0V9l-3-3'],
+    plus: ['M12 5v14', 'M5 12h14'],
 };
 
 export function HomeIcon({ name, color, size = 20 }: { name: HomeIconName; color: string; size?: number }) {

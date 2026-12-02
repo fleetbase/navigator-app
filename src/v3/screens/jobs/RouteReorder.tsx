@@ -24,7 +24,7 @@
  * screen to send; the server's answer (new arrival estimates) replaces it.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { type LayoutChangeEvent } from 'react-native';
+import { View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -71,13 +71,20 @@ export interface RouteReorderListProps {
     /** Whether a row offers "Remove" (a stop the driver added, still to do). Offered even when nothing can move. */
     canRemove?: (waypoint: JobWaypoint) => boolean;
     onRemove?: (waypoint: JobWaypoint) => void;
+    /**
+     * While a row is held: the order it would make if dropped now, and the held row's key;
+     * null when it is let go. The optimise modal prices each row's change with it (s250).
+     */
+    onPreview?: (keys: string[] | null, heldKey: string | null) => void;
+    /** Drawn where the held row would land (behind the rows): "Drop here · becomes 4 · +3 min". */
+    renderGap?: (heldKey: string, keys: string[]) => ReactNode;
     t: T;
 }
 
 const LONG_PRESS_MS = 280;
 const SETTLE = { duration: 160 };
 
-export function RouteReorderList({ waypoints, stops, enabled, renderCard, onCommit, onRefused, onPin, busyStopId, onDragging, canRemove, onRemove, t }: RouteReorderListProps) {
+export function RouteReorderList({ waypoints, stops, enabled, renderCard, onCommit, onRefused, onPin, busyStopId, onDragging, canRemove, onRemove, onPreview, renderGap, t }: RouteReorderListProps) {
     const stopById = useMemo(() => new Map(stops.map((s) => [s.id, s])), [stops]);
 
     // A new order shown at once on a valid drop, until the server's answer (or the queue's) replaces it.
@@ -129,12 +136,23 @@ export function RouteReorderList({ waypoints, stops, enabled, renderCard, onComm
         return () => clearTimeout(id);
     }, [keys, animate, offsets, drag, active]);
 
+    // The same heights on the JS side, for where the gap is drawn.
+    const rowHeights = useRef<Record<string, number>>({});
     const onLayoutRow = useCallback(
         (key: string, height: number) => {
+            rowHeights.current[key] = height;
             if (heights.value[key] === height) return;
             heights.value = { ...heights.value, [key]: height };
         },
         [heights]
+    );
+    const [gap, setGap] = useState<{ held: string; keys: string[] } | null>(null);
+    const preview = useCallback(
+        (next: string[] | null, held: string | null) => {
+            setGap(next && held && renderGap ? { held, keys: next } : null);
+            onPreview?.(next, held);
+        },
+        [onPreview, renderGap]
     );
 
     const lift = useCallback(
@@ -186,7 +204,7 @@ export function RouteReorderList({ waypoints, stops, enabled, renderCard, onComm
         [commit, info, keys, movable, refuse]
     );
 
-    return (
+    const rows = (
         <>
             {shown.map((waypoint, index) => {
                 const stop = waypoint.stopId ? stopById.get(waypoint.stopId) : undefined;
@@ -244,6 +262,7 @@ export function RouteReorderList({ waypoints, stops, enabled, renderCard, onComm
                         release={release}
                         commit={commit}
                         refuse={refuse}
+                        preview={onPreview || renderGap ? preview : undefined}
                         t={t}
                     >
                         {renderCard(waypoint, index, extras)}
@@ -251,6 +270,25 @@ export function RouteReorderList({ waypoints, stops, enabled, renderCard, onComm
                 );
             })}
         </>
+    );
+
+    if (!renderGap) return rows;
+    let gapTop = 0;
+    if (gap) {
+        for (const key of gap.keys) {
+            if (key === gap.held) break;
+            gapTop += rowHeights.current[key] ?? 0;
+        }
+    }
+    return (
+        <View>
+            {gap ? (
+                <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: gapTop, height: rowHeights.current[gap.held] ?? 0 }}>
+                    {renderGap(gap.held, gap.keys)}
+                </View>
+            ) : null}
+            {rows}
+        </View>
     );
 }
 
@@ -294,11 +332,13 @@ interface DragRowProps {
     release: () => void;
     commit: (keys: string[]) => void;
     refuse: (first: string, ahead: string) => void;
+    /** The order a drop here would make, while the row is held; null when it is let go. */
+    preview?: (keys: string[] | null, heldKey: string | null) => void;
     t: T;
     children: ReactNode;
 }
 
-function DragRow({ rowKey, index, canMove, swipe, onSwipe, onRemove, keysSV, movableSV, infoSV, heights, offsets, active, drag, target, animate, onLayoutRow, lift, release, commit, refuse, t, children }: DragRowProps) {
+function DragRow({ rowKey, index, canMove, swipe, onSwipe, onRemove, keysSV, movableSV, infoSV, heights, offsets, active, drag, target, animate, onLayoutRow, lift, release, commit, refuse, preview, t, children }: DragRowProps) {
     const theme = useTheme();
     const swipeable = useRef<SwipeableMethods>(null);
 
@@ -312,6 +352,7 @@ function DragRow({ rowKey, index, canMove, swipe, onSwipe, onRemove, keysSV, mov
                     drag.value = 0;
                     target.value = index;
                     runOnJS(lift)(rowKey);
+                    if (preview) runOnJS(preview)(keysSV.value, rowKey);
                 })
                 .onUpdate((e) => {
                     drag.value = e.translationY;
@@ -332,7 +373,9 @@ function DragRow({ rowKey, index, canMove, swipe, onSwipe, onRemove, keysSV, mov
                     const to = nearestMovable(movableSV.value, over, e.translationY > 0);
                     if (to >= 0 && to !== target.value) {
                         target.value = to;
-                        offsets.value = offsetsFor(keys, moveWithin(keys, movableSV.value, index, to), h);
+                        const next = moveWithin(keys, movableSV.value, index, to);
+                        offsets.value = offsetsFor(keys, next, h);
+                        if (preview) runOnJS(preview)(next, rowKey);
                     }
                 })
                 .onEnd(() => {
@@ -357,8 +400,9 @@ function DragRow({ rowKey, index, canMove, swipe, onSwipe, onRemove, keysSV, mov
                 .onFinalize(() => {
                     target.value = -1;
                     runOnJS(release)();
+                    if (preview) runOnJS(preview)(null, null);
                 }),
-        [active, canMove, commit, drag, heights, index, infoSV, keysSV, lift, movableSV, offsets, refuse, release, rowKey, target]
+        [active, canMove, commit, drag, heights, index, infoSV, keysSV, lift, movableSV, offsets, preview, refuse, release, rowKey, target]
     );
 
     const style = useAnimatedStyle(() => {

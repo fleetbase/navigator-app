@@ -48,6 +48,8 @@ import { JobsOrders } from './jobs/JobsOrders';
 import { JobsMap } from './jobs/JobsMap';
 import { JobsSchedule } from './jobs/JobsSchedule';
 import { useNavigatorSettings } from '../data/useNavigatorSettings';
+import { NewOrderIcon } from './newOrder/parts';
+import { NewOrderSendingBanner } from './newOrder/SendingBanner';
 
 export type JobsMode = 'orders' | 'route' | 'map' | 'schedule';
 
@@ -85,6 +87,7 @@ export function OrdersScreen({
     onOpenOffers,
     onOpenStop,
     onOptimise,
+    onNewOrder,
 }: {
     driverId?: string;
     /** Bumped on screen focus: the orders and the manifest are asked again. */
@@ -99,7 +102,9 @@ export function OrdersScreen({
     /** Opens a manifest waypoint's own screen. */
     onOpenStop?: (manifestId: string, stopId: string) => void;
     /** Opens the before / after preview that re-orders what is left of the manifest. */
-    onOptimise?: (manifestId: string) => void;
+    onOptimise?: (manifestId: string, choose?: boolean) => void;
+    /** The + in the header: a new order (s226 A). Only passed when the organisation allows it. */
+    onNewOrder?: () => void;
 }) {
     const { t } = useTranslation();
     const theme = useTheme();
@@ -124,6 +129,8 @@ export function OrdersScreen({
     // Optimising is offered for today's route when the organisation lets drivers do it.
     const { allowDriverOptimise, allowDriverReorder, allowDriverAddStops } = useNavigatorSettings();
     const optimise = todays && onOptimise && allowDriverOptimise !== false ? () => onOptimise(todays.id) : undefined;
+    // Holding Optimise: choose what to optimise first (round 3, s251).
+    const chooseOptimise = todays && onOptimise && allowDriverOptimise !== false ? () => onOptimise(todays.id, true) : undefined;
 
     // Opens on Orders, the first view, unless another screen asked for one.
     const [mode, setMode] = useState<JobsMode>(initialMode && MODES.includes(initialMode) ? initialMode : 'orders');
@@ -259,7 +266,30 @@ export function OrdersScreen({
                         ) : null}
                     </XStack>
                 ) : null}
+                {onNewOrder ? (
+                    // A new order (s226 A): the brand + with its soft ring, last in the header.
+                    <YStack
+                        width={48}
+                        height={48}
+                        borderRadius={24}
+                        alignItems="center"
+                        justifyContent="center"
+                        backgroundColor="$primary"
+                        borderWidth={4}
+                        borderColor="$primaryBorder"
+                        onPress={onNewOrder}
+                        pressStyle={{ opacity: 0.8 }}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('newOrder.entry.plus')}
+                        testID="jobs-new-order"
+                    >
+                        <NewOrderIcon name="plus" size={22} color={theme.onPrimary?.val as string} strokeWidth={3} />
+                    </YStack>
+                ) : null}
             </XStack>
+
+            {/* New orders saved without signal, being sent (s227 C). */}
+            <NewOrderSendingBanner marginHorizontal={GUTTER} marginTop={8} />
 
             <YStack paddingHorizontal={GUTTER} paddingTop={12} paddingBottom={mode === 'map' ? 12 : 0}>
                 <JobsTabs options={modes} value={mode} onChange={pickMode} label={t('jobs.modeLabel')} testID="jobs-mode" />
@@ -307,10 +337,13 @@ export function OrdersScreen({
                     onOpenWaypoint={openWaypoint}
                     onOpenOrder={onOpenOrder}
                     onOptimise={optimise}
+                    onOptimiseChoose={chooseOptimise}
                     // Drag to reorder and "Do this one next": today's route, when the organisation allows it.
                     canReorder={Boolean(todays) && allowDriverReorder === true}
                     // "Add a stop" (fuel, break, depot, other): today's route, when the organisation allows it.
                     canAddStops={Boolean(todays) && allowDriverAddStops === true}
+                    // "A new order" in Route's add menu (s226 B): the same form, which opens with Now and Best fit.
+                    onNewOrder={onNewOrder}
                     bottomSpace={bottomSpace}
                 />
             ) : mode === 'map' ? (
@@ -323,6 +356,7 @@ export function OrdersScreen({
                     offDuty={!onDuty}
                     onOpenWaypoint={openWaypoint}
                     onOptimise={optimise}
+                    onOptimiseChoose={chooseOptimise}
                     bottomSpace={bottomSpace}
                 />
             ) : (

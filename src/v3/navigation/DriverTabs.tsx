@@ -52,6 +52,7 @@ import { withHeader } from './withHeader';
 import { PhotoCameraRoute } from './routes/camera';
 import { FailedDeliveryRoute } from './routes/failedDelivery';
 import { FuelScan } from './routes/fuel';
+import { NewOrderRoute } from './routes/newOrder';
 import { PermissionsPrimer } from './routes/fixed';
 import { ActivityRoute, NotificationsRoute } from './routes/notifications';
 import { NotificationsWatcher } from '../screens/notifications/NotificationsWatcher';
@@ -100,7 +101,9 @@ const NavigationHandoffH = withHeader('nav.navigationHandoff', screenSlot('navig
 // The Waypoint screen draws its own back button over its map (round 3, s205), so it takes no title bar.
 const StopDetailH = screenSlot('route.stopDetail');
 const StopExecutionH = withHeader('nav.stopExecution', screenSlot('route.stopExecution'));
-const OptimisePreviewH = withHeader('nav.optimisePreview', screenSlot('route.optimise'));
+// Optimise is one modal over its own map (round 3, s249–s252): no title bar, and it fades in over Jobs.
+const OptimisePreviewH = screenSlot('route.optimise');
+const optimiseOptions = { animation: 'fade', gestureEnabled: false } as const;
 // The order draws its own back button over its map, so it takes no title bar.
 const OrderDetailH = screenSlot('order.detail');
 // The conversation draws its own header (who the chat is with), so it is not wrapped in a title bar.
@@ -197,7 +200,7 @@ function RouteStack() {
             <Stack.Screen name="RouteHome" component={RouteHome} />
             <Stack.Screen name="StopDetail" component={StopDetailH} />
             <Stack.Screen name="StopExecution" component={StopExecutionH} />
-            <Stack.Screen name="OptimisePreview" component={OptimisePreviewH} />
+            <Stack.Screen name="OptimisePreview" component={OptimisePreviewH} options={optimiseOptions} />
             {/* Shared with Today and Orders — `navigate` resolves within the stack. */}
             <Stack.Screen name="NavigationHandoff" component={NavigationHandoffH} />
             {ROUTE_ROUTES.map((route) => (
@@ -214,7 +217,7 @@ function OrdersStack() {
             {/* The route lives inside Jobs now, so its screens are reachable from this stack too. */}
             <Stack.Screen name="StopDetail" component={StopDetailH} />
             <Stack.Screen name="StopExecution" component={StopExecutionH} />
-            <Stack.Screen name="OptimisePreview" component={OptimisePreviewH} />
+            <Stack.Screen name="OptimisePreview" component={OptimisePreviewH} options={optimiseOptions} />
             <Stack.Screen name="OrderDetail" component={OrderDetailH} />
             <Stack.Screen name="Offers" component={OffersH} />
             <Stack.Screen name="CashCollect" component={CashCollectH} />
@@ -233,6 +236,8 @@ function OrdersStack() {
             <Stack.Screen name="WorkOrderStep" component={WorkOrderStepH} />
             <Stack.Screen name="WorkOrderChoice" component={WorkOrderChoiceH} options={sheetOverOptions} />
             <Stack.Screen name="WorkOrder" component={WorkOrderH} />
+            {/* A new order the driver makes (s222): from Jobs' +, Route's add menu and Home's tile (routes/newOrder). */}
+            <Stack.Screen name="NewOrder" component={NewOrderRoute} />
             {ORDERS_ROUTES.map((route) => (
                 <Stack.Screen key={route.name} name={route.name} component={route.component} options={route.options} />
             ))}

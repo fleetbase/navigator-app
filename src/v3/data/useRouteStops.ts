@@ -1,13 +1,12 @@
 /**
  * Stops of the driver's own on today's route: fuel, a break, the depot, another place
- * (route optimisation phase 3), and asking dispatch to add a waypoint to an order.
+ * (route optimisation phase 3). Waypoints on an order: data/useAddWaypoint.
  *
  *   GET    /v1/navigator/places/search?query=&near=lat,lng   places to pick: the organisation's
  *                                                            own (no customer's) and the geocoder's
  *   POST   /v1/manifests/{id}/stops?dry_run=1                where it would fit, nothing stored
  *   POST   /v1/manifests/{id}/stops                          add it (`position: 'best'`)
  *   DELETE /v1/manifest-stops/{id}                           take one the driver added off
- *   POST   /v1/orders/{id}/waypoint-requests                 ask dispatch (FleetOps 0.7.4+)
  *
  * Adding and removing queue without signal. A stop saved on the phone is shown on the route
  * from the queue itself ("Saved on phone"), where the phone estimates it fits, until it is
@@ -165,10 +164,12 @@ export interface AddStopInput {
     label?: string;
     plannedDurationS?: number | null;
     from?: LatLng | null;
+    /** Right after this waypoint (a gap chosen on the route); else where it fits best. */
+    afterStopId?: string | null;
 }
 
 function bodyOf(input: AddStopInput): Record<string, unknown> {
-    const body: Record<string, unknown> = { kind: input.kind, position: 'best' };
+    const body: Record<string, unknown> = input.afterStopId ? { kind: input.kind, after_stop_id: input.afterStopId } : { kind: input.kind, position: 'best' };
     if (input.place.id) body.place = input.place.id;
     else {
         body.latitude = input.place.latitude;
@@ -388,42 +389,4 @@ export function useQueuedStops(manifestId?: string): { stops: QueuedStop[]; disc
     }, []);
 
     return { stops, discard };
-}
-
-/* -- Asking dispatch to add a waypoint to an order ---------------------------------------------- */
-
-export type WaypointRequestOutcome = 'sent' | 'queued' | 'refused' | 'failed';
-
-export function useWaypointRequest(orderId?: string) {
-    const { adapter } = useFleetbase();
-    const [isSending, setIsSending] = useState(false);
-
-    const send = useCallback(
-        async (place: StopPlace, note: string, afterWaypoint?: string | null): Promise<WaypointRequestOutcome> => {
-            if (!orderId) return 'failed';
-            setIsSending(true);
-            try {
-                const body: Record<string, unknown> = {};
-                if (place.id) body.place = place.id;
-                else {
-                    body.latitude = place.latitude;
-                    body.longitude = place.longitude;
-                    if (place.name) body.name = place.name;
-                    if (place.address) body.address = place.address;
-                }
-                if (note.trim()) body.note = note.trim();
-                if (afterWaypoint) body.after_waypoint = afterWaypoint;
-                const result = await adapter.post(`orders/${orderId}/waypoint-requests`, body);
-                return isQueuedAck(result) ? 'queued' : 'sent';
-            } catch (err) {
-                const e = err as ApiError;
-                return e?.status === 403 || e?.status === 422 || e?.status === 409 ? 'refused' : 'failed';
-            } finally {
-                setIsSending(false);
-            }
-        },
-        [adapter, orderId]
-    );
-
-    return { send, isSending };
 }

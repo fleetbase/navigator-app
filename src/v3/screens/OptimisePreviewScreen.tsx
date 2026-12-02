@@ -1,438 +1,788 @@
 /**
- * Optimise preview — R2 frame B3, before / after (Navigator Redesign R2, "Optimise
- * preview — before / after"). Round 3 has no board of its own for it, so B3 is the
- * layout: the saving up top, the current order beside the optimised one with the
- * waypoints that move marked, each column's totals under it, then Keep mine / Use
- * this route.
+ * Optimise my route — one modal over Route's map (round 3, section BA: s249–s252).
  *
- * The proposal is the server's (`optimize?dry_run=1`): road distance and drive time
- * before and after, the finish time, which waypoints move (from → to), time windows
- * it misses and the waypoints that cannot move. Nothing is stored until "Use this
- * route", which sends the order with the revision it was made against; "Keep mine"
- * sends nothing.
+ *   - s249 Optimising: the map keeps the day's route behind the sheet. At once the phone's
+ *     own straight-line order fills the list, labelled a first guess and drawn dashed; the
+ *     card names the server's steps as it reports them (road times between N places, the
+ *     best order with the engine's name, windows and the shift end), with a seconds counter
+ *     and a bar that moves a step at a time. Cancel keeps your order.
+ *   - s250 The result: the saving strip (distance and time, finish before and after, how
+ *     many moved), the road of the new order on the map, and the rows, which the driver can
+ *     hold and drag (Route's own RouteReorder drag) where the organisation lets drivers
+ *     reorder: the gap says the number it becomes and what it costs the day, each row its
+ *     change, the pill the day's finish and windows. No saving shows in grey, with Done.
+ *   - s251 Hold Optimise (`choose`): the scope sheet first (ScopeSheet).
+ *   - s252 The states: no signal (a straight-line estimate), locks, a late window (Meet every
+ *     window / Use it anyway), dispatch changed it meanwhile, over 50, approval, saved on the
+ *     phone, an error.
  *
- * With no signal the on-phone nearest-first walk (routeGeo) stands in, labelled a
- * straight-line estimate, and using it waits for signal.
+ * The proposal is the server's dry run (`useOptimiseRun`); nothing is stored until Use this
+ * route, which sends the order with the revision it was made against (`POST sequence`): as
+ * the optimiser's when untouched, as the driver's own change once a row was moved.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Svg, { Path } from 'react-native-svg';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useWindowDimensions } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScrollView } from '../ui/Scroll';
 import { XStack, YStack, useTheme } from 'tamagui';
-import { Body, Heading, Micro, Secondary } from '../ui/Text';
+import { Body, Micro } from '../ui/Text';
 import { Button } from '../ui/Button';
-import { Banner, EmptyState, Skeleton } from '../ui/Banner';
-import { FailureState } from '../ui/FailureState';
-import { space } from '../theme/tokens';
 import { useTranslation } from '../i18n/useTranslation';
-import { useSettings } from '../settings';
 import { useSync, useDeviceLocation } from '../shell';
-import {
-    useManifest,
-    usePlanOptimise,
-    useResequence,
-    previewOptimise,
-    isStopDone,
-    type ManifestStopRecord,
-    type OptimiseProposal,
-} from '../data';
-import { formatClock, formatDuration, formatMeters } from '../format';
-import { useScreenStyle } from '../ui/useScreenStyle';
+import { useManifest, useResequence, isStopDone, coordsOfStop, haversineM, type LatLng, type ManifestStopRecord } from '../data';
+import { useNavigatorSettings } from '../data/useNavigatorSettings';
+import { useOptimiseRun, type OptimiseRunOptions } from '../data/useOptimiseRun';
+import { lockedByOf, rankOf } from '../data/useRouteReorder';
+import { useRouteNotice } from '../realtime/routeChanges';
+import { colorForId, describeWaypoint, type WaypointMarkerKind } from '../ui/routeColors';
+import { formatClock, formatMeters } from '../format';
+import { useSettings } from '../settings';
+import { orderStore } from '../data/orderStore';
+import { fromManifest } from './jobs/model';
+import { RouteReorderList, type ReorderRowExtras } from './jobs/RouteReorder';
+import { Glyph } from './jobs/parts';
+import { OptimiseMap, type OptimiseMapMode } from './optimise/OptimiseMap';
+import { ScopeSheet, type ScopeChoice } from './optimise/ScopeSheet';
+import { firstGuess, heldIds, lineLengthM, simulate } from './optimise/plan';
+import { DayPill, DropGap, GuessRow, ListLabel, ProgressCard, ResultRow, RowMark, SavingStrip, StateMessage, type ProgressStep } from './optimise/parts';
 
 export interface OptimisePreviewScreenProps {
     manifestId: string;
+    /** Opened by holding Optimise: choose what to optimise first (s251). */
+    choose?: boolean;
     onDone?: () => void;
 }
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
-/** One waypoint as a column shows it. */
-interface Row {
-    id: string;
-    name: string;
-    sequence: number;
-    /** Moved up (earlier) or down (later) in the optimised order. */
-    move?: 'up' | 'down';
-    locked?: boolean;
-    here?: boolean;
-    /** False when the optimised order reaches it after its window closes. */
-    windowOk?: boolean | null;
-}
+/** The server caps a run at this many waypoints (ManifestSequencer::MAX_STOPS). */
+const MAX_STOPS = 50;
 
-/** What each column says under its waypoints. */
-interface Totals {
-    distanceM?: number | null;
-    durationS?: number | null;
-    finishAt?: string | null;
-    windowsMissed?: number | null;
-}
+const MIN = 60_000;
 
 function nameOf(stop: ManifestStopRecord | undefined, t: T): string {
     if (!stop) return '—';
-    return (stop.label as string | null) ?? stop.place?.name ?? stop.place?.address ?? t('routeOptimise.unnamed', { sequence: stop.sequence ?? '' });
+    return (stop.place?.name as string | undefined) ?? (stop.label as string | undefined) ?? stop.place?.address ?? t('jobs.kind.waypoint');
 }
 
-/** The 18 px arrow between the two columns, as drawn. */
-function ArrowRight({ color }: { color: string }) {
-    return (
-        <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" accessibilityElementsHidden importantForAccessibility="no">
-            <Path d="M4 12 h15 M14 7 L19 12 L14 17" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
-        </Svg>
-    );
+function kindOf(stop: ManifestStopRecord): WaypointMarkerKind | undefined {
+    const role = stop.role ?? stop.type;
+    if (role === 'pickup' || role === 'dropoff' || role === 'return') return role;
+    return stop.order?.id ? 'waypoint' : undefined;
 }
 
-/** The small up / down arrow on a waypoint that moved. */
-function MoveArrow({ direction, color }: { direction: 'up' | 'down'; color: string }) {
-    return (
-        <Svg width={12} height={12} viewBox="0 0 24 24" fill="none" accessibilityElementsHidden importantForAccessibility="no">
-            <Path d={direction === 'up' ? 'M12 5 V19 M7 10 L12 5 L17 10' : 'M12 19 V5 M7 14 L12 19 L17 14'} stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
-        </Svg>
-    );
-}
+const secondsText = (ms?: number) => (ms == null ? undefined : `${Math.max(0.1, ms / 1000).toFixed(1)} s`);
+const minutes = (ms: number) => Math.round(ms / MIN);
+const signedMin = (ms: number, t: T) => {
+    const m = minutes(ms);
+    return m === 0 ? t('optimiseFlow.noChange') : t('optimiseFlow.minutesSigned', { sign: m > 0 ? '+' : '−', count: Math.abs(m) });
+};
 
-/** A waypoint tile: its number in a rounded square, its name, and what is special about it. */
-function Tile({ row, highlight, t, testID }: { row: Row; highlight: boolean; t: T; testID: string }) {
-    const theme = useTheme();
-    const late = row.windowOk === false;
-    return (
-        <XStack
-            borderRadius={13}
-            backgroundColor={highlight ? '$primaryFill' : '$surface'}
-            borderWidth={highlight ? 1.5 : 1}
-            borderColor={late ? '$warningBorder' : highlight ? '$primary' : '$border'}
-            paddingVertical={10}
-            paddingHorizontal={11}
-            gap={9}
-            alignItems="center"
-            accessibilityLabel={[`${row.sequence}. ${row.name}`, row.here ? t('routeOptimise.here') : row.locked ? t('routeOptimise.locked') : null, late ? t('routeOptimise.late') : null].filter(Boolean).join(', ')}
-            testID={testID}
-        >
-            <YStack width={24} height={24} borderRadius={8} backgroundColor={highlight ? '$primary' : '$surfaceRaised'} alignItems="center" justifyContent="center" flexShrink={0}>
-                <Body fontSize={12} lineHeight={15} fontWeight="800" tabular tone={highlight ? 'onPrimary' : 'secondary'}>
-                    {row.sequence}
-                </Body>
-            </YStack>
-            <YStack flex={1} minWidth={0}>
-                <Body fontSize={12} lineHeight={16} fontWeight={highlight ? '700' : '600'} numberOfLines={1}>
-                    {row.name}
-                </Body>
-                {row.here || row.locked || late ? (
-                    <Micro fontSize={10} lineHeight={13} fontWeight="800" letterSpacing={0.5} tone={late ? 'warning' : 'muted'} numberOfLines={1}>
-                        {(late ? t('routeOptimise.late') : row.here ? t('routeOptimise.here') : t('routeOptimise.locked')).toUpperCase()}
-                    </Micro>
-                ) : null}
-            </YStack>
-            {highlight && row.move ? <MoveArrow direction={row.move} color={theme.primary?.val as string} /> : null}
-        </XStack>
-    );
-}
-
-function Column({ label, rows, totals, better, proposed, units, t, testID }: { label: string; rows: Row[]; totals: Totals; better?: boolean; proposed?: boolean; units: 'metric' | 'imperial'; t: T; testID: string }) {
-    const lines = [
-        totals.distanceM != null ? formatMeters(totals.distanceM, units) : null,
-        totals.durationS != null ? formatDuration(totals.durationS) : null,
-        totals.finishAt ? t('routeOptimise.finish', { time: formatClock(totals.finishAt) }) : null,
-        totals.windowsMissed != null ? (totals.windowsMissed > 0 ? t('routeOptimise.windowsAtRisk', { count: totals.windowsMissed }) : t('routeOptimise.windowsMet')) : null,
-    ].filter(Boolean) as string[];
-    return (
-        <YStack flex={1} gap={8} minWidth={0} testID={testID}>
-            <Micro fontSize={10} fontWeight="800" letterSpacing={0.8} tone={proposed ? 'brand' : 'muted'}>
-                {label}
-            </Micro>
-            {rows.map((row) => (
-                <Tile key={row.id} row={row} highlight={Boolean(proposed && row.move)} t={t} testID={`${testID}-${row.id}`} />
-            ))}
-            {lines.length ? (
-                <YStack marginTop={6} testID={`${testID}-totals`}>
-                    {lines.map((line) => (
-                        <Body key={line} fontSize={11.5} lineHeight={18} tabular fontWeight={better ? '700' : '400'} tone={better ? 'success' : 'muted'}>
-                            {line}
-                        </Body>
-                    ))}
-                </YStack>
-            ) : null}
-        </YStack>
-    );
-}
-
-/** One figure in the saving card: big number, small capitals under it. */
-function Stat({ value, label, tone, flex = 1, testID }: { value: string; label: string; tone: 'success' | 'danger' | 'primary'; flex?: number; testID?: string }) {
-    return (
-        <YStack flex={flex} gap={4} testID={testID}>
-            <Body fontSize={24} lineHeight={26} fontWeight="800" tabular tone={tone}>
-                {value}
-            </Body>
-            <Micro fontSize={10} fontWeight="800" letterSpacing={0.5} tone={tone === 'primary' ? 'muted' : tone}>
-                {label}
-            </Micro>
-        </YStack>
-    );
-}
-
-const signed = (n: number, format: (abs: number) => string) => `${n < 0 ? '−' : n > 0 ? '+' : ''}${format(Math.abs(n))}`;
-
-/** The current and optimised columns, from the server's proposal. */
-function rowsFromProposal(proposal: OptimiseProposal, stops: ManifestStopRecord[], t: T): { before: Row[]; after: Row[] } {
-    const byId = new Map(stops.map((s) => [s.id, s]));
-    const pending = proposal.stops.filter((p) => !['completed', 'skipped'].includes(String(p.status ?? byId.get(p.id)?.status ?? '')));
-    const after: Row[] = pending.map((p) => {
-        const stop = byId.get(p.id);
-        const from = p.from_sequence ?? p.to_sequence;
-        return {
-            id: p.id,
-            name: nameOf(stop, t),
-            sequence: p.to_sequence,
-            move: from === p.to_sequence ? undefined : p.to_sequence < from ? 'up' : 'down',
-            locked: Boolean(p.locked) && p.status !== 'arrived',
-            here: p.status === 'arrived',
-            windowOk: p.window_ok,
-        };
-    });
-    const before: Row[] = [...pending]
-        .sort((a, b) => (a.from_sequence ?? 0) - (b.from_sequence ?? 0))
-        .map((p) => ({ id: p.id, name: nameOf(byId.get(p.id), t), sequence: p.from_sequence ?? p.to_sequence, locked: Boolean(p.locked) && p.status !== 'arrived', here: p.status === 'arrived' }));
-    return { before, after };
-}
-
-export function OptimisePreviewScreen({ manifestId, onDone }: OptimisePreviewScreenProps) {
+export function OptimisePreviewScreen({ manifestId, choose, onDone }: OptimisePreviewScreenProps) {
     const { t } = useTranslation();
     const theme = useTheme();
-    const screen = useScreenStyle();
+    const insets = useSafeAreaInsets();
+    const { height } = useWindowDimensions();
     const { units } = useSettings();
     const { isOnline } = useSync();
     const position = useDeviceLocation();
-    const { manifest, stops, revision, isLoading, failed, error, retry } = useManifest(manifestId);
-    const { plan, proposal, isPlanning, error: planError } = usePlanOptimise(manifestId);
+    const { allowDriverReorder } = useNavigatorSettings();
+    const { manifest, stops, revision, isLoading } = useManifest(manifestId);
+    const runner = useOptimiseRun(manifestId);
     const { resequence, isSaving } = useResequence(manifestId);
-    const [notice, setNotice] = useState<'conflict' | 'failed' | 'pending' | null>(null);
-    const [planFailed, setPlanFailed] = useState(false);
+    const routeNotice = useRouteNotice(manifestId);
 
-    const remaining = stops.filter((s) => !isStopDone(s));
-    const canPlan = isOnline && remaining.length >= 3 && Boolean(manifest);
+    const [view, setView] = useState<'scope' | 'run'>(choose ? 'scope' : 'run');
+    const [choice, setChoice] = useState<ScopeChoice | null>(null);
+    const [overLimitOk, setOverLimitOk] = useState(false);
+    const [estimateOnly, setEstimateOnly] = useState(false);
+    const [notice, setNotice] = useState<'conflict' | 'pending' | 'queued' | 'failed' | null>(null);
+    /** The driver's own order of the waypoints still to do, after a drag. */
+    const [draft, setDraft] = useState<string[] | null>(null);
+    const [preview, setPreview] = useState<{ keys: string[]; held: string } | null>(null);
+    const [dragging, setDragging] = useState(false);
+    const [toast, setToast] = useState<string | null>(null);
 
-    // Asked once the route is loaded and there is signal, and again when signal comes back.
+    const doneCount = stops.filter(isStopDone).length;
+    const pending = useMemo(() => stops.filter((s) => !isStopDone(s)), [stops]);
+    const arrived = stops.some((s) => s.status === 'arrived');
+    const stopById = useMemo(() => new Map(stops.map((s) => [s.id, s])), [stops]);
+    const overLimit = pending.length > MAX_STOPS && !overLimitOk && !choice;
+
+    /* -- The phone's first guess (s249) ------------------------------------------------------ */
+
+    // Worked out from where the driver was when the modal opened, not on every position tick.
+    const startPoint = useRef(position);
+    if (!startPoint.current && position) startPoint.current = position;
+    const guess = useMemo(() => {
+        const begun = Date.now();
+        const held = heldIds(stops, { keepNext: true, scope: choice?.scope ?? { type: 'all' } });
+        const order = firstGuess(stops, held, startPoint.current);
+        return { order, ms: Date.now() - begun, beforeM: lineLengthM(stops, startPoint.current), afterM: lineLengthM(order, startPoint.current) };
+    }, [choice, stops]);
+
+    /* -- Running ------------------------------------------------------------------------------ */
+
+    const options = useCallback(
+        (over?: Partial<OptimiseRunOptions>): OptimiseRunOptions => ({
+            aim: choice?.aim ?? 'time',
+            scope: choice?.scope ?? { type: 'all' },
+            endAtDepot: choice?.endAtDepot ?? null,
+            from: position,
+            ...over,
+        }),
+        [choice, position]
+    );
+    const start = useCallback(
+        (over?: Partial<OptimiseRunOptions>) => {
+            setDraft(null);
+            setPreview(null);
+            setNotice(null);
+            setEstimateOnly(false);
+            void runner.run(options(over));
+        },
+        [options, runner]
+    );
     const asked = useRef(false);
-    const planning = useRef(false);
-    const ask = useCallback(async () => {
-        // "Plan again" pressed twice asks once.
-        if (planning.current) return;
-        planning.current = true;
-        setPlanFailed(false);
-        setNotice((was) => (was === 'conflict' ? null : was));
-        const outcome = await plan(position).finally(() => {
-            planning.current = false;
-        });
-        if (outcome.kind === 'applied') onDone?.();
-        else if (outcome.kind === 'failed') setPlanFailed(true);
-    }, [onDone, plan, position]);
+    const enough = pending.length - (arrived ? 1 : 0) >= 2 && pending.length >= 3;
     useEffect(() => {
-        if (!canPlan || asked.current) return;
+        if (view !== 'run' || asked.current || !manifest || !isOnline || !enough || overLimit) return;
         asked.current = true;
-        void ask();
-    }, [ask, canPlan]);
+        start();
+    }, [enough, isOnline, manifest, overLimit, start, view]);
     useEffect(() => {
-        if (!isOnline) asked.current = false;
-    }, [isOnline]);
+        // Signal back: the estimate is replaced by the server's answer before anything can change.
+        if (!isOnline && runner.state !== 'done') asked.current = false;
+    }, [isOnline, runner.state]);
+    useEffect(() => {
+        if (runner.appliedByServer) onDone?.();
+    }, [onDone, runner.appliedByServer]);
 
-    /*
-     * Dispatch changed the route while the proposal was open (`manifest.changed` refetched it
-     * at a newer revision): the proposal no longer applies. The current order shows, with
-     * "Dispatch changed your route" and Optimise again.
-     */
-    const stale = Boolean(proposal && typeof proposal.revision === 'number' && typeof revision === 'number' && revision > proposal.revision && notice !== 'pending');
+    // The seconds counter.
+    const [now, setNow] = useState(Date.now());
+    useEffect(() => {
+        if (runner.state !== 'running') return;
+        const id = setInterval(() => setNow(Date.now()), 250);
+        return () => clearInterval(id);
+    }, [runner.state]);
+    // When the server said it started solving, for the bar's honest bound (the solver's time limit).
+    const solveSince = useRef<number | null>(null);
+    useEffect(() => {
+        if (runner.progress?.phase === 'solve' && solveSince.current == null) solveSince.current = Date.now();
+        if (runner.progress?.phase !== 'solve') solveSince.current = null;
+    }, [runner.progress?.phase]);
 
-    /* With no signal: the phone's own straight-line walk, to look at only. */
-    const local = useMemo(() => (proposal ? null : previewOptimise(manifest, position ?? undefined)), [manifest, position, proposal]);
+    const proposal = runner.proposal;
+    const stale = Boolean(proposal && typeof revision === 'number' && revision > proposal.revision && notice !== 'pending' && notice !== 'queued');
+    useEffect(() => {
+        // Dispatch changed the route under a drag: the drag is dropped.
+        if (stale) {
+            setDraft(null);
+            setPreview(null);
+        }
+    }, [stale]);
+    useEffect(() => {
+        if (!toast) return;
+        const id = setTimeout(() => setToast(null), 3500);
+        return () => clearTimeout(id);
+    }, [toast]);
+
+    const close = useCallback(() => {
+        runner.cancel();
+        onDone?.();
+    }, [onDone, runner]);
+
+    /* -- The result's order and its figures (s250) ------------------------------------------- */
+
+    const proposedOrder = useMemo(() => (proposal ? proposal.stops.map((s) => s.id) : []), [proposal]);
+    const pendingOrder = useMemo(() => proposedOrder.filter((id) => stopById.get(id) && !isStopDone(stopById.get(id) as ManifestStopRecord)), [proposedOrder, stopById]);
+    const baseOrder = draft ?? pendingOrder;
+    const shownOrder = preview?.keys ?? baseOrder;
+    const propSim = useMemo(() => simulate(pendingOrder, proposal), [pendingOrder, proposal]);
+    const baseSim = useMemo(() => (draft ? simulate(draft, proposal) : propSim), [draft, proposal, propSim]);
+    const shownSim = useMemo(() => (preview ? simulate(preview.keys, proposal) : baseSim), [baseSim, preview, proposal]);
+    const proposedEta = useMemo(() => new Map((proposal?.stops ?? []).map((s) => [s.id, s.eta ? Date.parse(s.eta) : NaN])), [proposal]);
+    /** A row's arrival in the order shown: the server's for its order, moved by what the matrix says the change costs. */
+    const etaOf = useCallback(
+        (id: string, sim = shownSim) => {
+            const base = proposedEta.get(id);
+            if (base == null || !Number.isFinite(base)) return undefined;
+            if (!sim || !propSim) return base;
+            const a = sim.eta.get(id);
+            const b = propSim.eta.get(id);
+            return a != null && b != null ? base + (a - b) : base;
+        },
+        [propSim, proposedEta, shownSim]
+    );
+    const finishOf = (sim: typeof propSim) => {
+        const base = proposal?.after?.finish_at ? Date.parse(proposal.after.finish_at) : NaN;
+        if (!Number.isFinite(base)) return undefined;
+        return sim && propSim ? base + (sim.finish - propSim.finish) : base;
+    };
+
+    const finishBefore = proposal?.before?.finish_at ? Date.parse(proposal.before.finish_at) : undefined;
+    const finishShown = finishOf(shownSim);
+    const driveDeltaS = (() => {
+        if (proposal?.before?.duration_s == null || proposal.after?.duration_s == null) return undefined;
+        const extra = baseSim && propSim ? (baseSim.finish - propSim.finish) / 1000 : 0;
+        return proposal.after.duration_s - proposal.before.duration_s + extra;
+    })();
+    const distDeltaM = (() => {
+        if (proposal?.before?.distance_m == null || proposal.after?.distance_m == null) return undefined;
+        const extra = baseSim && propSim ? baseSim.distanceM - propSim.distanceM : 0;
+        return proposal.after.distance_m - proposal.before.distance_m + extra;
+    })();
+    const fromSeq = useMemo(() => new Map((proposal?.stops ?? []).map((s) => [s.id, s.from_sequence ?? s.to_sequence])), [proposal]);
+    const firstSeq = doneCount + 1;
+    const movedCount = baseOrder.filter((id, i) => fromSeq.get(id) !== firstSeq + i).length;
+    const lateShown = useMemo(() => {
+        const late = new Set<string>();
+        for (const s of proposal?.stops ?? []) {
+            const eta = etaOf(s.id);
+            const closes = s.window_end ? Date.parse(s.window_end) : NaN;
+            if (eta != null && Number.isFinite(closes) && eta > closes) late.add(s.id);
+        }
+        return late;
+    }, [etaOf, proposal]);
+
+    /* -- Use it ---------------------------------------------------------------------------------- */
 
     const using = useRef(false);
     const use = useCallback(async () => {
         if (!proposal || using.current) return;
         using.current = true;
         setNotice(null);
+        // Done and arrived first as the server has them, then the waypoints in the order shown.
+        const front = proposedOrder.filter((id) => !baseOrder.includes(id));
         const outcome = await resequence({
-            stopIds: proposal.stops.map((s) => s.id),
+            stopIds: [...front, ...baseOrder],
             revision: proposal.revision ?? revision ?? 0,
-            source: 'optimise',
-            proposalToken: proposal.proposal_token,
+            source: draft ? 'manual' : 'optimise',
+            proposalToken: draft ? undefined : proposal.proposal_token,
             from: position,
         }).finally(() => {
             using.current = false;
         });
-        if (outcome === 'applied' || outcome === 'queued') onDone?.();
-        else if (outcome === 'pending') setNotice('pending');
-        else if (outcome === 'conflict') {
-            setNotice('conflict');
-            asked.current = false;
-        } else setNotice('failed');
-    }, [onDone, position, proposal, resequence, revision]);
+        if (outcome === 'applied') onDone?.();
+        else setNotice(outcome === 'queued' ? 'queued' : outcome === 'pending' ? 'pending' : outcome === 'conflict' ? 'conflict' : 'failed');
+    }, [baseOrder, draft, onDone, position, proposal, proposedOrder, resequence, revision]);
 
-    if (isLoading && !stops.length) {
+    /* -- The drag: Route's own, on rows of this modal ------------------------------------------- */
+
+    const held = useMemo(() => new Set((proposal?.stops ?? []).filter((s) => s.held_by || s.locked).map((s) => s.id)), [proposal]);
+    const dragStops = useMemo(
+        () =>
+            baseOrder
+                .map((id, i) => {
+                    const s = stopById.get(id);
+                    // Held by this run (the one headed to, the scope) behaves as a lock in the drag.
+                    return s ? { ...s, sequence: firstSeq + i, locked: s.locked || held.has(id) } : undefined;
+                })
+                .filter(Boolean) as ManifestStopRecord[],
+        [baseOrder, firstSeq, held, stopById]
+    );
+    const dragWaypoints = useMemo(() => fromManifest(manifestId, dragStops, (id) => orderStore.get(id)), [dragStops, manifestId]);
+    const canDrag = Boolean(allowDriverReorder === true && proposal && !proposal.unchanged && !stale && notice !== 'pending' && notice !== 'queued');
+
+    const liftedNote = useCallback(
+        (id: string) => {
+            const stop = stopById.get(id);
+            const was = fromSeq.get(id);
+            const prefix = was ? t('optimiseFlow.wasN', { n: was }) : '';
+            let why = t('optimiseFlow.why.own');
+            if (stop?.order?.id) {
+                const earlier = stops.filter((s) => s.order?.id === stop.order?.id && s.id !== id && rankOf(s) < rankOf(stop));
+                why = earlier.length && earlier.every(isStopDone) ? t('optimiseFlow.why.pickupDone') : earlier.length ? t('optimiseFlow.why.afterPickup') : t('optimiseFlow.why.first');
+            }
+            return [prefix, why].filter(Boolean).join(' · ');
+        },
+        [fromSeq, stopById, stops, t]
+    );
+
+    const renderResultRow = (id: string, index: number, extras?: ReorderRowExtras) => {
+        const stop = stopById.get(id);
+        const ps = proposal?.stops.find((s) => s.id === id);
+        const seq = firstSeq + index;
+        const color = stop?.order?.id ? colorForId(stop.order.id) : (theme.primary?.val as string);
+        const heading = index === 0;
+        const label = heading && stop ? describeWaypoint(kindOf(stop), seq, color).label : String(seq);
+        const eta = etaOf(id);
+        const baseEta = preview ? etaOf(id, baseSim) : undefined;
+        const delta = preview && eta != null && baseEta != null && id !== preview.held ? eta - baseEta : undefined;
+        const late = lateShown.has(id);
+        const sub = heading ? t('optimiseFlow.headingHere') : ps?.window_end ? t('jobs.byTime', { time: formatClock(ps.window_end) }) : ((stop?.place?.address as string | undefined) ?? '');
+        const by = stop ? lockedByOf(stop) : undefined;
         return (
-            <YStack flex={1} backgroundColor="$background" padding={space[4]} gap={space[3]} testID="optimise-loading">
-                <Skeleton height={80} />
-                <Skeleton height={240} />
-            </YStack>
+            <ResultRow
+                key={id}
+                was={fromSeq.get(id) !== seq ? fromSeq.get(id) : undefined}
+                mark={<RowMark label={label} color={color} heading={heading} />}
+                name={nameOf(stop, t)}
+                sub={by === 'driver' ? t('routeReorder.pinned') : by === 'dispatch' ? t('routeReorder.lockedByDispatch') : sub}
+                eta={eta != null ? formatClock(new Date(eta).toISOString()) : undefined}
+                tag={heading ? t('optimiseFlow.headingCaps') : late ? t('optimiseFlow.lateCaps') : ps?.window_end ? t('optimiseFlow.inWindowCaps') : undefined}
+                tagTone={heading ? 'brand' : late ? 'warning' : 'success'}
+                delta={delta != null ? signedMin(delta, t) : undefined}
+                deltaTone={delta == null || minutes(delta) === 0 ? 'neutral' : delta > 0 ? 'warning' : 'success'}
+                handle={extras?.handle === 'grip' ? 'grip' : extras?.handle === 'lock' || held.has(id) ? 'lock' : 'none'}
+                heading={heading}
+                lifted={extras?.lifted}
+                liftedNote={liftedNote(id)}
+                accessibilityActions={extras?.accessibilityActions?.filter((a) => a.name === 'moveUp' || a.name === 'moveDown')}
+                onAccessibilityAction={extras?.onAccessibilityAction}
+                testID={`optimise-row-${id}`}
+            />
         );
-    }
+    };
 
-    if (failed && !stops.length) {
-        return (
-            <YStack flex={1} backgroundColor="$background" padding={space[4]} justifyContent="center">
-                <FailureState error={error} isOnline={isOnline} onRetry={retry} t={t} testID="optimise-error" />
+    /* -- What the sheet shows -------------------------------------------------------------------- */
+
+    const progress = runner.progress;
+    const phaseIndex = { waiting: 0, matrix: 1, solve: 2, measure: 3, done: 4, failed: 0 }[String(progress?.phase ?? 'waiting')] ?? 0;
+    const finished = new Map((progress?.phases ?? []).map((p) => [p.key, p]));
+    const engineName = (engine?: string) => (engine === 'vroom' ? 'VROOM' : engine ? t('optimiseFlow.engineBuiltin') : undefined);
+    const stepState = (i: number): ProgressStep['state'] => (!runner.reportsProgress ? 'wait' : phaseIndex > i ? 'ok' : phaseIndex === i ? 'now' : 'wait');
+    const matrixDone = finished.get('matrix');
+    const solveDone = finished.get('solve');
+    const measureDone = finished.get('measure');
+    const places = matrixDone?.places ?? progress?.places ?? pending.length + 1;
+    const pairs = matrixDone?.pairs ?? progress?.pairs;
+    const steps: ProgressStep[] = [
+        { key: 'guess', label: t('optimiseFlow.step.guess'), state: 'ok', value: secondsText(guess.ms) },
+        {
+            key: 'matrix',
+            label: t('optimiseFlow.step.matrix', { count: places }),
+            state: stepState(1),
+            value: [pairs ? t('optimiseFlow.pairs', { count: pairs }) : undefined, secondsText(matrixDone?.ms)].filter(Boolean).join(' · ') || undefined,
+        },
+        { key: 'solve', label: t('optimiseFlow.step.solve'), state: stepState(2), value: [engineName(solveDone?.engine ?? progress?.engine), secondsText(solveDone?.ms)].filter(Boolean).join(' · ') || undefined },
+        { key: 'measure', label: t('optimiseFlow.step.measure'), state: stepState(3), value: measureDone ? secondsText(measureDone.ms) : phaseIndex === 3 ? t('optimiseFlow.onTheRoads') : undefined },
+    ];
+    const solveFraction = phaseIndex === 2 && solveSince.current && progress?.timeLimitS ? Math.min(0.9, (now - solveSince.current) / (progress.timeLimitS * 1000)) : 0;
+    // The phone's guess is a step done; each step the server reports done adds a quarter. Solving
+    // moves towards the solver's own time limit, which the server states; nothing runs on a timer.
+    const fraction = runner.reportsProgress ? (Math.max(1, Math.min(phaseIndex, 4)) + solveFraction) / 4 : 0.25;
+    const title =
+        !runner.reportsProgress || phaseIndex === 0
+            ? t('optimiseFlow.title.sending')
+            : phaseIndex === 1
+              ? t('optimiseFlow.step.matrix', { count: places })
+              : phaseIndex === 2
+                ? t('optimiseFlow.title.solving')
+                : t('optimiseFlow.step.measure');
+    const seconds = runner.startedAt ? Math.max(0, Math.floor((now - runner.startedAt) / 1000)) : 0;
+
+    const error = runner.error;
+    const notAllowed = error?.code === 'optimise_not_allowed' || error?.code === 'manifest_not_today';
+    const violations = proposal?.violations ?? [];
+    const lateViolation = violations.find((v) => v.type === 'time_window');
+    const shiftEnd = violations.find((v) => v.type === 'shift_end');
+    const mapMode: OptimiseMapMode = view === 'scope' ? 'current' : proposal && !proposal.unchanged ? (draft ? 'draft' : 'road') : runner.state === 'running' || !isOnline || estimateOnly ? 'guess' : 'current';
+    const mapOrder = useMemo(() => {
+        if (proposal && !proposal.unchanged) {
+            const front = stops.filter(isStopDone);
+            return [...front, ...(shownOrder.map((id) => stopById.get(id)).filter(Boolean) as ManifestStopRecord[])];
+        }
+        return mapMode === 'guess' ? guess.order : stops;
+    }, [guess.order, mapMode, proposal, shownOrder, stopById, stops]);
+
+    const sheetTop = Math.round(height * (view === 'scope' ? 0.16 : proposal?.unchanged || error || notAllowed || !enough ? 0.46 : 0.29));
+    const footerSpace = Math.max(insets.bottom, 16) + 12;
+
+    // Swiping the sheet down is Cancel.
+    const swipe = useMemo(
+        () =>
+            Gesture.Pan()
+                .activeOffsetY(24)
+                .failOffsetX([-30, 30])
+                .runOnJS(true)
+                .onEnd((e) => {
+                    if (e.translationY > 80) close();
+                }),
+        [close]
+    );
+
+    const header = (sub: string) => (
+        <GestureDetector gesture={swipe}>
+            <YStack gap={10}>
+                <YStack alignSelf="center" width={40} height={5} borderRadius={3} backgroundColor="$border" marginTop={8} />
+                <XStack alignItems="center" gap={10}>
+                    <YStack flex={1} minWidth={0}>
+                        <Micro fontSize={12} lineHeight={16} fontWeight="800" letterSpacing={0.7} tone="brand" numberOfLines={1}>
+                            {sub}
+                        </Micro>
+                        <Body fontSize={20} lineHeight={26} fontWeight="800" numberOfLines={1}>
+                            {t('optimiseFlow.title.main')}
+                        </Body>
+                        <Body fontFamily="$mono" fontSize={12} lineHeight={16} tone="secondary" numberOfLines={1}>
+                            {t('optimiseFlow.subtitle', { id: manifest?.id ?? manifestId, count: pending.length })}
+                        </Body>
+                    </YStack>
+                    <YStack width={40} height={40} borderRadius={20} borderWidth={1} borderColor="$border" backgroundColor="$surface" alignItems="center" justifyContent="center" onPress={close} accessibilityRole="button" accessibilityLabel={t('common.close')} testID="optimise-close">
+                        <Glyph name="close" size={16} color={theme.textPrimary?.val as string} strokeWidth={2.8} />
+                    </YStack>
+                </XStack>
             </YStack>
-        );
-    }
+        </GestureDetector>
+    );
 
-    const notAllowed = planError?.code === 'optimise_not_allowed' || planError?.code === 'manifest_not_today';
+    const footer = (children: ReactNode) => (
+        <XStack gap={8} paddingTop={12} paddingBottom={footerSpace} marginHorizontal={-16} paddingHorizontal={16} borderTopWidth={1} borderColor="$border" backgroundColor="$background" testID="optimise-actions">
+            {children}
+        </XStack>
+    );
 
-    /* The calm states: nothing to do, already the best order, or not allowed. */
-    const calm =
-        remaining.length < 3
-            ? { title: t('optimise.tooFewTitle'), body: t('optimise.tooFewBody'), id: 'too-few' }
-            : notAllowed
-              ? { title: t('routeOptimise.notAllowedTitle'), body: planError?.message ?? t('routeOptimise.notAllowedBody'), id: 'not-allowed' }
-              : proposal?.unchanged
-                ? { title: t('optimise.unchangedTitle'), body: t('routeOptimise.unchangedBody'), id: 'unchanged' }
-                : !proposal && local?.unchanged && !isOnline
-                  ? { title: t('optimise.unchangedTitle'), body: t('optimise.unchangedBody'), id: 'unchanged' }
-                  : null;
-
-    if (calm) {
-        return (
-            <YStack flex={1} backgroundColor="$background" padding={space[4]} gap={space[4]} justifyContent="center" testID={`optimise-${calm.id}`}>
-                <EmptyState title={calm.title} body={calm.body} />
-                <Button variant="secondary" onPress={onDone} testID="optimise-close">
-                    {t('common.done')}
+    const pair = (a: { label: string; onPress?: () => void; testID: string; flex?: number }, b: { label: string; onPress?: () => void; testID: string; disabled?: boolean; loading?: boolean; variant?: 'primary' | 'secondary' }) =>
+        footer(
+            <>
+                <Button variant="secondary" flex={a.flex} width={a.flex ? undefined : 120} onPress={a.onPress} testID={a.testID}>
+                    {a.label}
                 </Button>
+                <Button flex={1} variant={b.variant ?? 'primary'} onPress={b.onPress} disabled={b.disabled} loading={b.loading} testID={b.testID}>
+                    {b.label}
+                </Button>
+            </>
+        );
+
+    let body: ReactNode;
+
+    if (view === 'scope') {
+        body = (
+            <YStack flex={1} paddingTop={18} paddingBottom={footerSpace}>
+                <ScopeSheet
+                    manifestId={manifest?.id ?? manifestId}
+                    stops={stops}
+                    returnsToDepot={typeof manifest?.returns_to_depot === 'boolean' ? (manifest.returns_to_depot as boolean) : undefined}
+                    initial={choice ?? undefined}
+                    onClose={close}
+                    onStart={(picked) => {
+                        setChoice(picked);
+                        setView('run');
+                        asked.current = false;
+                    }}
+                    t={t}
+                />
             </YStack>
         );
-    }
-
-    if (planFailed && !proposal && isOnline) {
-        return (
-            <YStack flex={1} backgroundColor="$background" padding={space[4]} justifyContent="center">
-                <FailureState error={planError} isOnline={isOnline} onRetry={() => void ask()} t={t} testID="optimise-plan-error" />
-            </YStack>
+    } else if (isLoading && !stops.length) {
+        body = (
+            <>
+                {header(t('optimiseFlow.caps.optimising'))}
+                <Body tone="secondary">{t('optimiseFlow.loading')}</Body>
+            </>
         );
-    }
-
-    if (!proposal && isOnline) {
-        return (
-            <YStack flex={1} backgroundColor="$background" padding={space[4]} gap={space[3]} testID="optimise-planning">
-                <Heading fontSize={20}>{t('optimise.title')}</Heading>
-                <Secondary fontSize={13}>{t('routeOptimise.planning')}</Secondary>
-                <Skeleton height={80} />
-                <Skeleton height={240} />
-            </YStack>
+    } else if (!enough) {
+        body = (
+            <>
+                {header(t('optimiseFlow.caps.result'))}
+                <StateMessage tone="neutral" icon="list" title={t('optimise.tooFewTitle')} body={t('optimise.tooFewBody')} testID="optimise-too-few" />
+                <YStack flex={1} />
+                {footer(
+                    <Button flex={1} variant="secondary" onPress={close} testID="optimise-done">
+                        {t('common.done')}
+                    </Button>
+                )}
+            </>
         );
-    }
-
-    /* What the screen shows: the server's proposal, or the phone's estimate with no signal. */
-    let before: Row[];
-    let after: Row[];
-    let beforeTotals: Totals;
-    let afterTotals: Totals;
-    let deltaS: number | undefined;
-    let deltaM: number | undefined;
-    let moved: number;
-    const estimate = !proposal || proposal.matrix === 'haversine' || proposal.after?.measured === 'straight_line';
-
-    if (proposal) {
-        ({ before, after } = rowsFromProposal(proposal, stops, t));
-        beforeTotals = { distanceM: proposal.before?.distance_m, durationS: proposal.before?.duration_s, finishAt: proposal.before?.finish_at, windowsMissed: proposal.before?.windows_missed };
-        afterTotals = { distanceM: proposal.after?.distance_m, durationS: proposal.after?.duration_s, finishAt: proposal.after?.finish_at, windowsMissed: proposal.after?.windows_missed };
-        deltaS = proposal.before?.duration_s != null && proposal.after?.duration_s != null ? proposal.after.duration_s - proposal.before.duration_s : undefined;
-        deltaM = proposal.before?.distance_m != null && proposal.after?.distance_m != null ? proposal.after.distance_m - proposal.before.distance_m : undefined;
-        moved = after.filter((r) => r.move).length;
+    } else if (overLimit) {
+        // s252 E: more than the solver takes, said before running.
+        body = (
+            <>
+                {header(t('optimiseFlow.caps.optimise'))}
+                <StateMessage tone="neutral" icon="list" title={t('optimiseFlow.overLimit.title', { count: pending.length, max: MAX_STOPS })} body={t('optimiseFlow.overLimit.body', { count: pending.length - MAX_STOPS })} testID="optimise-over-limit" />
+                <YStack flex={1} />
+                {pair(
+                    { label: t('common.cancel'), onPress: close, testID: 'optimise-cancel' },
+                    {
+                        label: t('optimiseFlow.overLimit.action', { max: MAX_STOPS }),
+                        onPress: () => {
+                            setOverLimitOk(true);
+                            setChoice({ scope: { type: 'next', count: MAX_STOPS }, aim: 'time', endAtDepot: null });
+                        },
+                        testID: 'optimise-over-limit-run',
+                    }
+                )}
+            </>
+        );
+    } else if (notAllowed) {
+        body = (
+            <>
+                {header(t('optimiseFlow.caps.result'))}
+                <StateMessage tone="neutral" icon="list" title={t('routeOptimise.notAllowedTitle')} body={error?.message ?? t('routeOptimise.notAllowedBody')} testID="optimise-not-allowed" />
+                <YStack flex={1} />
+                {footer(
+                    <Button flex={1} variant="secondary" onPress={close} testID="optimise-done">
+                        {t('common.done')}
+                    </Button>
+                )}
+            </>
+        );
+    } else if (runner.state === 'failed' && !estimateOnly && isOnline) {
+        // s252 H.
+        body = (
+            <>
+                {header(t('optimiseFlow.caps.result'))}
+                <StateMessage tone="danger" icon="error" title={t('optimiseFlow.error.title')} body={t('optimiseFlow.error.body')} testID="optimise-error" />
+                <Body fontSize={13} lineHeight={18} tone="secondary">
+                    {t('optimiseFlow.error.note')}
+                </Body>
+                <YStack flex={1} />
+                {pair({ label: t('optimiseFlow.error.straightLine'), onPress: () => setEstimateOnly(true), testID: 'optimise-straight-line', flex: 1 }, { label: t('optimiseFlow.error.retry'), onPress: () => start(), testID: 'optimise-retry' })}
+            </>
+        );
+    } else if (!proposal) {
+        // s249 Optimising, or with no signal s252 A: the phone's guess.
+        const guessRows = guess.order.filter((s) => !isStopDone(s));
+        const savedM = guess.beforeM != null && guess.afterM != null ? guess.beforeM - guess.afterM : undefined;
+        const offline = !isOnline || estimateOnly;
+        let cursor: LatLng | undefined = startPoint.current ?? undefined;
+        body = (
+            <>
+                {header(offline ? t('optimiseFlow.caps.estimate') : t('optimiseFlow.caps.optimising'))}
+                {offline ? (
+                    <StateMessage
+                        tone="neutral"
+                        icon="signal"
+                        title={t('optimiseFlow.offline.title')}
+                        body={savedM != null && savedM > 0 ? t('optimiseFlow.offline.bodySaved', { distance: formatMeters(savedM, units) }) : t('optimiseFlow.offline.body')}
+                        testID="optimise-offline"
+                    />
+                ) : (
+                    <ProgressCard title={title} seconds={seconds} fraction={fraction} steps={steps} note={runner.reportsProgress ? undefined : t('optimiseFlow.noSteps')} t={t} />
+                )}
+                <ListLabel label={t('optimiseFlow.guessCaps')} aside={savedM != null && savedM > 0 ? t('optimiseFlow.aboutShorter', { distance: formatMeters(savedM, units) }) : undefined} />
+                <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
+                    <YStack borderRadius={18} backgroundColor="$surface" borderWidth={1} borderColor="$border" overflow="hidden" testID="optimise-guess">
+                        {guessRows.map((stop, i) => {
+                            const seq = firstSeq + i;
+                            const color = stop.order?.id ? colorForId(stop.order.id) : (theme.primary?.val as string);
+                            const heading = i === 0;
+                            const point = coordsOfStop(stop);
+                            const legM = cursor && point ? haversineM(cursor, point) : undefined;
+                            if (point) cursor = point;
+                            const was = stop.sequence;
+                            return (
+                                <GuessRow
+                                    key={stop.id}
+                                    first={i === 0}
+                                    mark={<RowMark label={heading ? describeWaypoint(kindOf(stop), seq, color).label : String(seq)} color={color} heading={heading} />}
+                                    name={nameOf(stop, t)}
+                                    sub={heading ? t('optimiseFlow.headingStays') : was && was !== seq ? t('optimiseFlow.wasN', { n: was }) : t('optimiseFlow.staysN')}
+                                    value={heading ? undefined : legM != null ? `~${formatMeters(legM, units)}` : undefined}
+                                    valueTone="muted"
+                                    tag={heading ? t('optimiseFlow.headingCaps') : undefined}
+                                    tagTone="brand"
+                                    locked={heading || Boolean(stop.locked)}
+                                    testID={`optimise-guess-${stop.id}`}
+                                />
+                            );
+                        })}
+                    </YStack>
+                </ScrollView>
+                {pair({ label: offline ? t('routeOptimise.keepMine') : t('common.cancel'), onPress: close, testID: 'optimise-cancel' }, { label: offline ? t('optimiseFlow.useWithSignal') : t('optimiseFlow.useChecking'), disabled: true, testID: 'optimise-apply' })}
+            </>
+        );
+    } else if (proposal.unchanged) {
+        // s250, no saving.
+        const fixedCount = pending.filter((s) => s.locked).length;
+        const pins = pending.filter((s) => lockedByOf(s) === 'driver').length;
+        body = (
+            <>
+                {header(t('optimiseFlow.caps.result'))}
+                <SavingStrip tone="neutral" title={t('optimiseFlow.saving.none', { distance: formatMeters(0, units) })} sub={proposal.before?.finish_at ? t('optimiseFlow.saving.finishStays', { time: formatClock(proposal.before.finish_at) }) : t('optimiseFlow.saving.nothingMoved')} testID="optimise-saving" />
+                <StateMessage
+                    tone="success"
+                    icon="tick"
+                    title={t('optimiseFlow.unchanged.title')}
+                    body={fixedCount >= pending.length - 1 && fixedCount > 0 ? t('optimiseFlow.unchanged.nothingCanMove', { pinned: pins, locked: fixedCount - pins }) : t('optimiseFlow.unchanged.body')}
+                    testID="optimise-unchanged"
+                />
+                <YStack flex={1} />
+                {footer(
+                    <Button flex={1} variant="secondary" onPress={close} testID="optimise-done">
+                        {t('common.done')}
+                    </Button>
+                )}
+            </>
+        );
     } else {
-        const pendingBefore = (local?.before ?? []).filter((s) => !isStopDone(s));
-        const pendingAfter = (local?.after ?? []).filter((s) => !isStopDone(s));
-        const position0 = new Map(pendingBefore.map((s, i) => [s.id, i]));
-        const offset = (local?.before.length ?? 0) - pendingBefore.length;
-        before = pendingBefore.map((s, i) => ({ id: s.id, name: nameOf(s, t), sequence: offset + i + 1, locked: Boolean(s.locked), here: s.status === 'arrived' }));
-        after = pendingAfter.map((s, i) => {
-            const was = position0.get(s.id) ?? i;
-            return { id: s.id, name: nameOf(s, t), sequence: offset + i + 1, move: was === i ? undefined : i < was ? 'up' : 'down', locked: Boolean(s.locked), here: s.status === 'arrived' };
-        });
-        beforeTotals = { distanceM: local?.beforeLengthM };
-        afterTotals = { distanceM: local?.afterLengthM };
-        deltaS = local?.deltaS;
-        deltaM = local?.deltaM;
-        moved = after.filter((r) => r.move).length;
+        // s250 The result, and the states that sit on it.
+        const shorterS = driveDeltaS != null ? -driveDeltaS : undefined;
+        const shorterM = distDeltaM != null ? -distDeltaM : undefined;
+        const savesTime = shorterS != null && shorterS >= 60;
+        const savesDist = shorterM != null && shorterM >= 100;
+        const longer = (shorterS ?? 0) < -60;
+        const stripTitle =
+            savesTime && savesDist
+                ? t('optimiseFlow.saving.both', { distance: formatMeters(shorterM as number, units), count: Math.round((shorterS as number) / 60) })
+                : savesTime
+                  ? t('optimiseFlow.saving.time', { count: Math.round((shorterS as number) / 60) })
+                  : savesDist
+                    ? t('optimiseFlow.saving.distance', { distance: formatMeters(shorterM as number, units) })
+                    : longer
+                      ? t('optimiseFlow.saving.longer', { count: Math.round(-(shorterS as number) / 60) })
+                      : t('optimiseFlow.saving.none', { distance: formatMeters(0, units) });
+        const finishText = finishOf(baseSim);
+        const stripSub = [
+            draft ? t('optimiseFlow.saving.withChange') : null,
+            finishText && finishBefore ? t('optimiseFlow.saving.finish', { time: formatClock(new Date(finishText).toISOString()), was: formatClock(new Date(finishBefore).toISOString()) }) : null,
+            !draft ? t('optimiseFlow.saving.moved', { count: movedCount }) : null,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+        const lateStop = lateViolation?.stop_id ? stopById.get(lateViolation.stop_id) : undefined;
+        const lateWindow = proposal.stops.find((s) => s.id === lateViolation?.stop_id);
+        const showConflict = Boolean(lateViolation && proposal.objective !== 'windows' && !draft && !stale && !notice);
+        const windowsOk = lateShown.size === 0;
+        const heldKey = preview?.held;
+        const gapText = (key: string, keys: string[]) => {
+            const n = firstSeq + keys.indexOf(key);
+            const cost = shownSim && baseSim ? shownSim.finish - baseSim.finish : 0;
+            return t('optimiseFlow.dropHere', { n, cost: signedMin(cost, t) });
+        };
+        const dayText = finishShown ? t('optimiseFlow.day', { time: formatClock(new Date(finishShown).toISOString()), change: signedMin(finishShown - (finishOf(propSim) ?? finishShown), t) }) : '';
+
+        body = (
+            <>
+                {header(
+                    proposal.after?.measured === 'road'
+                        ? t('optimiseFlow.caps.resultEngine', { engine: proposal.engine === 'vroom' ? 'VROOM' : t('optimiseFlow.engineBuiltin').toUpperCase() })
+                        : proposal.after?.measured === 'matrix'
+                          ? t('optimiseFlow.caps.resultMatrix')
+                          : t('optimiseFlow.caps.resultEstimate')
+                )}
+                <SavingStrip tone={longer ? 'warning' : savesTime || savesDist ? 'success' : 'neutral'} title={stripTitle} sub={stripSub} testID="optimise-saving" />
+                {stale || notice === 'conflict' ? (
+                    <StateMessage tone="brand" icon="swap" title={t('routeOptimise.dispatchChanged')} body={[routeNotice?.summary, t('optimiseFlow.staleBody')].filter(Boolean).join(' · ')} testID="optimise-conflict" />
+                ) : notice === 'pending' ? (
+                    <StateMessage tone="warning" icon="send" title={t('optimiseFlow.pending.title')} body={t('optimiseFlow.pending.body')} testID="optimise-pending" />
+                ) : notice === 'queued' ? (
+                    <StateMessage tone="neutral" icon="phone" title={t('optimiseFlow.queued.title')} body={t('optimiseFlow.queued.body')} testID="optimise-queued" />
+                ) : notice === 'failed' ? (
+                    <StateMessage tone="danger" icon="error" title={t('optimiseFlow.error.title')} body={t('optimise.failed')} testID="optimise-failed" />
+                ) : showConflict && lateStop ? (
+                    <StateMessage
+                        tone="warning"
+                        icon="clock"
+                        title={t('optimiseFlow.late.title', { name: nameOf(lateStop, t), count: Math.max(1, Math.round((lateViolation?.late_s ?? 0) / 60)) })}
+                        body={lateWindow?.window_end && lateWindow.eta ? t('optimiseFlow.late.body', { window: [lateWindow.window_start ? formatClock(lateWindow.window_start) : null, formatClock(lateWindow.window_end)].filter(Boolean).join('–'), eta: formatClock(lateWindow.eta) }) : undefined}
+                        testID="optimise-late"
+                    />
+                ) : shiftEnd && !draft ? (
+                    <StateMessage tone="warning" icon="clock" title={t('optimiseFlow.shiftEnd', { finish: formatClock(shiftEnd.finish_at), end: formatClock(shiftEnd.shift_end) })} testID="optimise-shift-end" />
+                ) : null}
+                <ListLabel
+                    label={heldKey ? t('optimiseFlow.movingCaps', { name: nameOf(stopById.get(heldKey), t).toUpperCase() }) : canDrag ? t('optimiseFlow.newOrderDragCaps') : t('optimiseFlow.newOrderCaps')}
+                    aside={heldKey ? t('optimiseFlow.dropToPlace') : windowsOk ? t('optimiseFlow.windowsMet') : t('optimiseFlow.windowsMissed', { count: lateShown.size })}
+                    asideTone={heldKey ? 'secondary' : windowsOk ? 'success' : 'warning'}
+                />
+                <ScrollView style={{ flex: 1 }} scrollEnabled={!dragging} contentContainerStyle={{ paddingBottom: dragging ? 56 : 12 }} showsVerticalScrollIndicator={false} testID="optimise-result">
+                    {canDrag ? (
+                        <RouteReorderList
+                            // A new answer, or dispatch's change, starts the list again.
+                            key={`${proposal.proposal_token ?? proposal.revision}`}
+                            waypoints={dragWaypoints}
+                            stops={dragStops}
+                            enabled
+                            renderCard={(w, index, extras) => renderResultRow(w.stopId ?? w.key, index, extras)}
+                            onCommit={async (keys) => {
+                                setDraft(keys);
+                            }}
+                            onRefused={(first) => {
+                                const a = stopById.get(first);
+                                setToast(a?.role === 'pickup' || a?.type === 'pickup' ? t('routeReorder.pickupFirst') : t('routeReorder.mustComeFirst', { name: nameOf(a, t) }));
+                            }}
+                            onPin={() => undefined}
+                            onDragging={setDragging}
+                            onPreview={(keys, heldId) => setPreview(keys && heldId ? { keys, held: heldId } : null)}
+                            renderGap={(key, keys) => <DropGap text={gapText(key, keys)} />}
+                            t={t}
+                        />
+                    ) : (
+                        baseOrder.map((id, index) => renderResultRow(id, index))
+                    )}
+                </ScrollView>
+                {dragging && dayText ? (
+                    <YStack position="absolute" left={16} right={16} bottom={footerSpace + 80}>
+                        <DayPill text={dayText} windows={windowsOk ? t('optimiseFlow.windowsMet') : t('optimiseFlow.windowsMissed', { count: lateShown.size })} ok={windowsOk} />
+                    </YStack>
+                ) : null}
+                {toast ? (
+                    <XStack position="absolute" left={16} right={16} bottom={footerSpace + 80} minHeight={52} alignItems="center" paddingHorizontal={16} paddingVertical={10} borderRadius={16} backgroundColor="$textPrimary" accessibilityLiveRegion="polite" testID="optimise-toast">
+                        <Body flex={1} fontSize={15} lineHeight={20} fontWeight="700" color="$background" numberOfLines={2}>
+                            {toast}
+                        </Body>
+                    </XStack>
+                ) : null}
+                {stale || notice === 'conflict'
+                    ? pair({ label: t('routeOptimise.keepMine'), onPress: close, testID: 'optimise-discard' }, { label: t('routeOptimise.planAgain'), onPress: () => start(), testID: 'optimise-again', loading: runner.state === 'running' })
+                    : notice === 'pending' || notice === 'queued'
+                      ? footer(
+                            <Button flex={1} variant="secondary" onPress={onDone} testID="optimise-done">
+                                {t('common.done')}
+                            </Button>
+                        )
+                      : showConflict
+                        ? footer(
+                              <YStack flex={1} gap={8}>
+                                  <Button onPress={() => start({ aim: 'windows' })} testID="optimise-meet-windows">
+                                      {t('optimiseFlow.late.meetEvery')}
+                                  </Button>
+                                  <Button variant="secondary" onPress={() => void use()} loading={isSaving} testID="optimise-use-anyway">
+                                      {savesTime ? t('optimiseFlow.late.useAnywaySaves', { count: Math.round((shorterS as number) / 60) }) : t('optimiseFlow.late.useAnyway')}
+                                  </Button>
+                              </YStack>
+                          )
+                        : pair({ label: t('routeOptimise.keepMine'), onPress: close, testID: 'optimise-discard' }, { label: t('routeOptimise.useThisRoute'), onPress: () => void use(), loading: isSaving, testID: 'optimise-apply' })}
+            </>
+        );
     }
-
-    const worse = (deltaS ?? deltaM ?? 0) > 0;
-    const tone: 'success' | 'danger' = worse ? 'danger' : 'success';
-    const shiftEnd = proposal?.violations.find((v) => v.type === 'shift_end');
-    const lateCount = proposal?.violations.filter((v) => v.type === 'time_window').length ?? 0;
-    const noLocation = proposal?.unassignable.filter((u) => u.reason === 'no_location').length ?? 0;
-    const overLimit = proposal?.unassignable.filter((u) => u.reason === 'over_limit').length ?? 0;
-    const vroomFellBack = Boolean(proposal?.fallback_reason && /^(vroom_|locked_waypoints)/.test(proposal.fallback_reason));
-
-    const engineNote = !proposal
-        ? t('routeOptimise.offlineEstimate')
-        : estimate
-          ? t('routeOptimise.straightLine')
-          : [proposal.engine === 'vroom' ? t('routeOptimise.engineVroom') : t('routeOptimise.engineBuiltin'), vroomFellBack ? t('routeOptimise.vroomFallback') : null].filter(Boolean).join(' ');
 
     return (
-        <YStack flex={1} backgroundColor="$background" testID="optimise-preview">
-            <ScrollView style={screen} contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 10, gap: 14, paddingBottom: space[5] }}>
-                <YStack gap={4} paddingHorizontal={2}>
-                    <Heading fontSize={20}>{t('optimise.title')}</Heading>
-                    <Secondary fontSize={12.5}>{t('optimise.subtitle', { count: remaining.length })}</Secondary>
-                </YStack>
-
-                <XStack
-                    borderRadius={18}
-                    backgroundColor={worse ? '$dangerFill' : '$successFill'}
-                    borderWidth={1}
-                    borderColor={worse ? '$dangerBorder' : '$successBorder'}
-                    padding={15}
-                    gap={14}
-                    alignItems="center"
-                    testID="optimise-saving"
-                >
-                    {deltaS != null ? <Stat value={signed(deltaS, formatDuration)} label={t('optimise.timeSaved')} tone={tone} testID="optimise-time" /> : null}
-                    {deltaS != null ? <YStack width={1} height={38} backgroundColor={worse ? '$dangerBorder' : '$successBorder'} /> : null}
-                    {deltaM != null ? <Stat value={signed(deltaM, (m) => formatMeters(m, units))} label={t('optimise.distanceSaved')} tone={tone} testID="optimise-distance" /> : null}
-                    {deltaM != null ? <YStack width={1} height={38} backgroundColor={worse ? '$dangerBorder' : '$successBorder'} /> : null}
-                    <Stat value={String(moved)} label={t('optimise.moved')} tone="primary" flex={0.8} testID="optimise-moved" />
+        <YStack flex={1} backgroundColor="$mapBackground" testID="optimise-preview">
+            <OptimiseMap
+                manifestId={manifestId}
+                stops={stops}
+                shown={mapOrder}
+                mode={mapMode}
+                afterRoute={proposal?.after_route}
+                position={position}
+                coveredBottom={height - sheetTop}
+                highlightId={preview?.held}
+            />
+            {/* The map stays readable behind the sheet: only a light dim. */}
+            <YStack position="absolute" top={0} left={0} right={0} bottom={0} backgroundColor="rgba(5,8,13,0.35)" pointerEvents="none" />
+            {mapMode !== 'current' ? (
+                <XStack position="absolute" top={insets.top + 8} left={16} height={30} paddingHorizontal={12} borderRadius={15} alignItems="center" gap={6} backgroundColor="$background" borderWidth={1} borderColor="$border" opacity={0.92} testID="optimise-map-chip">
+                    <Body fontSize={12} lineHeight={16} fontWeight="700" tone="secondary">
+                        {mapMode === 'guess' ? t('optimiseFlow.map.straight') : mapMode === 'draft' ? t('optimiseFlow.map.draft') : t('optimiseFlow.map.roads')}
+                    </Body>
                 </XStack>
-
-                {notice === 'conflict' || stale ? (
-                    <Banner tone="warning" message={t('routeOptimise.dispatchChanged')} action={{ label: t('routeOptimise.planAgain'), onPress: () => void ask(), busy: isPlanning }} testID="optimise-conflict" />
-                ) : null}
-                {notice === 'pending' ? <Banner tone="brand" message={t('routeOptimise.sentForApproval')} action={{ label: t('common.done'), onPress: () => onDone?.() }} testID="optimise-pending" /> : null}
-                {notice === 'failed' ? <Banner tone="danger" message={t('optimise.failed')} testID="optimise-failed" /> : null}
-                {!isOnline ? <Banner tone="neutral" message={t('routeOptimise.needsSignal')} testID="optimise-offline" /> : null}
-                {worse ? <Banner tone="warning" message={t('optimise.worse')} testID="optimise-worse" /> : null}
-                {lateCount > 0 ? <Banner tone="warning" message={t('routeOptimise.lateWarning', { count: lateCount })} testID="optimise-late" /> : null}
-                {shiftEnd ? <Banner tone="warning" message={t('routeOptimise.shiftEnd', { time: formatClock(shiftEnd.shift_end) })} testID="optimise-shift-end" /> : null}
-                {noLocation > 0 ? <Banner tone="neutral" message={t('routeOptimise.noLocation', { count: noLocation })} testID="optimise-no-location" /> : null}
-                {overLimit > 0 ? <Banner tone="neutral" message={t('routeOptimise.overLimit', { count: overLimit })} testID="optimise-over-limit" /> : null}
-                {!position && !proposal ? <Banner tone="neutral" message={t('optimise.noPositionNote')} testID="optimise-no-position" /> : null}
-
-                <XStack gap={10}>
-                    <Column label={t('optimise.current')} rows={before} totals={beforeTotals} units={units} t={t} testID="optimise-before" />
-                    <YStack width={22} alignItems="center" justifyContent="center" paddingTop={24}>
-                        <ArrowRight color={theme.primary?.val as string} />
-                    </YStack>
-                    <Column label={t('optimise.proposed')} rows={after} totals={afterTotals} better={!worse} proposed units={units} t={t} testID="optimise-after" />
-                </XStack>
-            </ScrollView>
-
-            <YStack paddingHorizontal={18} paddingTop={12} paddingBottom={space[5]} gap={9} testID="optimise-actions">
-                <Micro fontSize={11} lineHeight={16} testID="optimise-engine-note">
-                    {engineNote}
-                </Micro>
-                <XStack gap={9}>
-                    <Button flex={1} variant="secondary" onPress={onDone} disabled={isSaving} testID="optimise-discard">
-                        {t('routeOptimise.keepMine')}
-                    </Button>
-                    <Button flex={1.7} onPress={() => void use()} loading={isSaving || (isPlanning && !!proposal)} disabled={!proposal || !isOnline || isPlanning || notice === 'pending' || notice === 'conflict' || stale} testID="optimise-apply">
-                        {t('routeOptimise.useThisRoute')}
-                    </Button>
-                </XStack>
+            ) : null}
+            <YStack
+                position="absolute"
+                left={0}
+                right={0}
+                bottom={0}
+                top={sheetTop}
+                borderTopLeftRadius={26}
+                borderTopRightRadius={26}
+                backgroundColor="$background"
+                borderTopWidth={1}
+                borderColor="$border"
+                paddingHorizontal={16}
+                gap={10}
+                overflow="hidden"
+                shadowColor="#000000"
+                shadowOpacity={0.5}
+                shadowRadius={36}
+                shadowOffset={{ width: 0, height: -14 }}
+                elevation={16}
+                accessibilityViewIsModal
+                testID="optimise-sheet"
+            >
+                {body}
             </YStack>
         </YStack>
     );

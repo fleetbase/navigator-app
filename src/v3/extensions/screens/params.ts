@@ -25,7 +25,7 @@ export type ScreenParamMap = {
     'route.home': None;
     'route.stopDetail': { manifestId?: string; stopId?: string };
     'route.stopExecution': { manifestId?: string; stopId?: string };
-    'route.optimise': { manifestId?: string };
+    'route.optimise': { manifestId?: string; choose?: boolean };
     'orders.list': None;
     'order.detail': { orderId?: string };
     'order.entityDetail': { orderId?: string; entityId?: string; entity?: Record<string, unknown> };

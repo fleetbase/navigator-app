@@ -44,6 +44,28 @@ export interface NavigatorSettings {
     allowDriverAddStops?: boolean;
     /** Whether an order offers "Ask to add a waypoint" (a request dispatch approves). Off unless the organisation turned it on. */
     allowDriverAddOrderWaypoints?: boolean;
+    /** Whether a waypoint the driver adds to an order waits for dispatch ("Ask dispatch"). On unless the server says it applies at once. */
+    orderWaypointsNeedApproval?: boolean;
+    /** Whether the driver may create a new order (+ on Jobs, Home tile, "A new order" in Route's add menu). Off unless the server says so. */
+    allowDriverCreateOrders?: boolean;
+    /** What a driver's new order may be (FleetOps → Settings → Navigator App → Drivers who run their own work). */
+    driverCreateOrders?: DriverCreateOrderSettings;
+}
+
+export interface DriverCreateOrderSettings {
+    /** The order types the driver may use, the first being the default. Empty: the organisation's default type. */
+    orderTypes: { id: string; key?: string; namespace?: string; name?: string }[];
+    /** Where the pickup starts: where the driver is, or the organisation's depot. */
+    pickupFrom: 'driver' | 'depot';
+    /** Whether the order may take cash on delivery. */
+    allowCod: boolean;
+    /** The most cash on delivery per order, in minor units of `currency`; null for no limit. */
+    codLimit: number | null;
+    currency: string;
+    /** Whether the customer is texted the tracking link. */
+    sendTrackingLink: boolean;
+    /** Whether dispatch reviews the new order before it is sent to the customer. */
+    needsReview: boolean;
 }
 
 export interface FailedDeliverySettings {
@@ -105,6 +127,10 @@ export function useNavigatorSettings(organizationId?: string): NavigatorSettings
                     // Only when the server says so: an older one has no route for adding stops.
                     allowDriverAddStops: (body as Record<string, unknown>)?.allow_driver_add_stops === true,
                     allowDriverAddOrderWaypoints: (body as Record<string, unknown>)?.allow_driver_add_order_waypoints === true,
+                    // Asking dispatch unless the server says an order waypoint applies at once (older servers only take requests).
+                    orderWaypointsNeedApproval: (body as Record<string, unknown>)?.driver_order_waypoints_need_approval !== false,
+                    allowDriverCreateOrders: (body as Record<string, unknown>)?.allow_driver_create_orders === true,
+                    driverCreateOrders: driverCreateOrdersOf((body as Record<string, unknown>)?.driver_create_orders),
                 };
                 cached = { key, settings: next, at: Date.now() };
                 if (live) setSettings(next);
@@ -118,6 +144,25 @@ export function useNavigatorSettings(organizationId?: string): NavigatorSettings
     }, [adapter, key]);
 
     return settings;
+}
+
+/** What a driver's new order may be, as the server sends it; undefined from an older server. */
+function driverCreateOrdersOf(raw: unknown): DriverCreateOrderSettings | undefined {
+    if (!raw || typeof raw !== 'object') return undefined;
+    const r = raw as Record<string, unknown>;
+    const types = Array.isArray(r.order_types) ? r.order_types : [];
+    const limit = Number(r.cod_limit);
+    return {
+        orderTypes: types
+            .filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === 'object' && typeof (x as Record<string, unknown>).id === 'string')
+            .map((x) => ({ id: x.id as string, key: typeof x.key === 'string' ? x.key : undefined, namespace: typeof x.namespace === 'string' ? x.namespace : undefined, name: typeof x.name === 'string' ? x.name : undefined })),
+        pickupFrom: r.pickup_from === 'depot' ? 'depot' : 'driver',
+        allowCod: r.allow_cod === true,
+        codLimit: r.cod_limit != null && Number.isFinite(limit) && limit > 0 ? limit : null,
+        currency: typeof r.currency === 'string' ? r.currency : 'USD',
+        sendTrackingLink: r.send_tracking_link !== false,
+        needsReview: r.needs_review === true,
+    };
 }
 
 /** The failed delivery rules as the server sends them; an older server's absence is the defaults. */

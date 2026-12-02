@@ -1,4 +1,192 @@
 {
+    "newOrder": {
+        "title": "New order",
+        "saveDraft": "Save draft",
+        "stepsLabel": "Steps",
+        "backTo": "Back to %{step}",
+        "skipToEnd": "Skip to end",
+        "next": "Next: %{step}",
+        "create": "Create order",
+        "saveOrder": "Save order",
+        "offlineNote": "Saved on the phone until you have signal",
+        "sync": "New order",
+        "steps": {
+            "type": "Type",
+            "waypoints": "Waypoints",
+            "items": "Items",
+            "customer": "Customer",
+            "when": "When"
+        },
+        "type": {
+            "question": "What kind of order?",
+            "loading": "Getting your organisation's order types…",
+            "failed": "Couldn't get the order types. Check your signal and try again.",
+            "noProof": "no proof",
+            "and": "and",
+            "proof": {
+                "photo": "photo",
+                "signature": "signature",
+                "scan": "scan"
+            },
+            "atTheDoor": "At the door: %{proof}",
+            "asks": "%{type} asks for these.",
+            "requiredBy": "%{label} · required by %{type}",
+            "needed": "Needed before Create",
+            "proofNote": "Proof (photo, signature, scan) is set by the type and asked at the door, not here."
+        },
+        "drafts": {
+            "title": "Saved drafts",
+            "untitled": "A draft",
+            "waiting": "Waiting for signal",
+            "open": "Open"
+        },
+        "waypoints": {
+            "question": "Where does it go?",
+            "pickup": "Pickup",
+            "dropoff": "Drop-off",
+            "dropoffLast": "Drop-off · last",
+            "choosePickup": "Choose the pickup",
+            "chooseDropoff": "Choose the drop-off",
+            "tapToChoose": "Tap to choose a place",
+            "move": "Move %{name}",
+            "moveUp": "Move up",
+            "moveDown": "Move down",
+            "add": "Add a waypoint",
+            "road": "%{distance} on roads · about %{time}",
+            "roadNoTime": "%{distance} on roads",
+            "straight": "About %{distance} in a straight line",
+            "noDistance": "Choose where it goes to see the distance",
+            "bestOrder": "Best order"
+        },
+        "place": {
+            "title": "Choose a waypoint",
+            "pickupTitle": "Choose the pickup",
+            "search": "Search a place or address",
+            "here": "Where you are",
+            "youAreHere": "you're here",
+            "noPosition": "Your position isn't known yet",
+            "needsSignal": "Searching needs signal. Where you are works without.",
+            "failed": "Couldn't search just now. Try again.",
+            "none": "Nothing found. Try the street and number.",
+            "remove": "Remove this waypoint"
+        },
+        "items": {
+            "question": "What's in it?",
+            "none": "Optional. Scan a label or type what it is.",
+            "namePlaceholder": "What is it? (Hamper, large)",
+            "add": "Add",
+            "scan": "Scan",
+            "type": "Type",
+            "less": "One fewer %{name}",
+            "more": "One more %{name}",
+            "scanTitle": "Scan items",
+            "scanHint": "Point at the barcode. Each scan adds an item.",
+            "scanDone": "Done scanning"
+        },
+        "customer": {
+            "question": "Who is it for?",
+            "name": "Name",
+            "phone": "Phone",
+            "textLink": "Text them the tracking link",
+            "codLabel": "Cash on delivery",
+            "collect": "Collect at the drop-off",
+            "amount": "Amount (%{currency})",
+            "upTo": "Up to %{limit} per order."
+        },
+        "when": {
+            "question": "When is it?",
+            "label": "When",
+            "now": "Now",
+            "later": "Later today",
+            "another": "Another day",
+            "joins": "How it joins today",
+            "best": "Best fit",
+            "next": "Next",
+            "end": "At the end",
+            "check": "Check",
+            "missing": "Still to fill: %{what}",
+            "missingDropoff": "a drop-off",
+            "missingCash": "the cash amount",
+            "waypointCount": {
+                "one": "1 waypoint",
+                "other": "%{count} waypoints"
+            },
+            "itemCount": {
+                "one": "1 item",
+                "other": "%{count} items"
+            },
+            "required": "required",
+            "none": "none",
+            "cash": "Cash"
+        },
+        "entry": {
+            "plus": "New order",
+            "tile": "New order",
+            "empty": "No orders yet. Start one",
+            "startOne": "New order"
+        },
+        "states": {
+            "created": {
+                "title": "Order created",
+                "onRoute": "On your route",
+                "position": "waypoint %{position} of %{count}",
+                "joining": "joining now",
+                "customer": "Customer",
+                "linkSent": "tracking link sent",
+                "noLink": "no link sent",
+                "afterReview": "after dispatch reviews it",
+                "assigned": "Assigned to",
+                "you": "you",
+                "reviewNote": "Dispatch reviews it first. You can work it once they send it to you.",
+                "open": "Open order",
+                "start": "Start"
+            },
+            "offline": {
+                "title": "Saved, not sent yet",
+                "body": "It joins your route when it's sent. It gets its tracking number, and the customer their text, when you have signal.",
+                "number": "Number",
+                "notNumbered": "not numbered yet",
+                "savedOn": "Saved on",
+                "thisPhone": "this phone",
+                "note": "It's sent with the rest of your work, in the order you did it."
+            },
+            "sending": {
+                "title": {
+                    "one": "Sending 1 order you made offline",
+                    "other": "Sending %{count} orders you made offline"
+                },
+                "progress": "%{index} of %{total}"
+            },
+            "cashLimit": {
+                "title": "%{amount} is over the cash limit",
+                "body": "Your organisation allows up to %{limit} cash per order. Split it, or ask the customer to pay another way."
+            },
+            "anotherDay": {
+                "when": "When",
+                "showsOn": "Shows on",
+                "schedule": "Jobs › Schedule",
+                "note": "It joins that day's route when the day starts. Later today works the same with a time: it's placed to arrive in the window."
+            },
+            "duplicate": {
+                "title": "%{name} already has one today",
+                "someone": "This customer",
+                "addToThat": "Add to that one",
+                "createAnyway": "Create anyway"
+            },
+            "notAllowed": {
+                "title": "Your organisation creates orders for you",
+                "body": "Drivers can't create orders any more. Your draft is kept; send it to dispatch as a message.",
+                "off": "Drivers can't create orders here. Dispatch creates them and they reach you on Jobs.",
+                "delete": "Delete draft",
+                "send": "Send to dispatch"
+            },
+            "error": {
+                "title": "Couldn't create the order",
+                "body": "The server didn't answer. Nothing was sent to the customer; your draft is safe.",
+                "retry": "Try again"
+            }
+        }
+    },
     "dispatchHold": {
         "title": "Waiting for dispatch",
         "body": "This order has not been dispatched yet. You can work its waypoints once dispatch sends it to you.",
@@ -5279,6 +5467,146 @@
             "custom": "Waypoint"
         }
     },
+    "addWaypoint": {
+        "entry": "Add a waypoint",
+        "back": "Back to the last step",
+        "close": "Close without adding",
+        "findBy": "Find the place by",
+        "tab": {
+            "search": "Search",
+            "here": "Here",
+            "pin": "Pin",
+            "contact": "Contact"
+        },
+        "step": {
+            "what": "What",
+            "details": "Details",
+            "where": "Where"
+        },
+        "stepOf": "Step %{n} of %{of} · %{name}",
+        "whatTitle": "What are you adding?",
+        "ownGroup": "A waypoint of your own",
+        "orderGroup": "A waypoint on an order",
+        "left": {
+            "one": "%{count} waypoint left",
+            "other": "%{count} waypoints left"
+        },
+        "locked": "Locked",
+        "lockedNote": "Dispatch locked this order's waypoints. Ask dispatch to add one.",
+        "newOrder": "A new order",
+        "addTitle": "Add a waypoint",
+        "ownLine": "Your own waypoint · not on an order",
+        "whereYouAre": "Where you are",
+        "role": {
+            "pickup": "pickup",
+            "dropoff": "drop-off",
+            "pickupCap": "Pickup",
+            "dropoffCap": "Drop-off"
+        },
+        "itemsCount": {
+            "one": "%{count} item",
+            "other": "%{count} items"
+        },
+        "about": "about %{value}",
+        "plusMin": {
+            "one": "+%{count} min",
+            "other": "+%{count} min"
+        },
+        "gap": {
+            "first": "Before %{name}",
+            "before": "Before %{name}",
+            "after": "After %{name}",
+            "afterShort": "after %{name}",
+            "bestFit": "best fit",
+            "becomes": "becomes %{n}",
+            "bestTag": "BEST FIT",
+            "reasonPickup": "Not allowed: %{what} is collected there",
+            "theItems": "the item",
+            "theOrder": "the order",
+            "reasonEnds": "Not allowed: the order ends there",
+            "reasonLocked": "Not allowed: dispatch locked the waypoint after it"
+        },
+        "finish": "Finish %{time}, was %{was}",
+        "finishLower": "finish %{time}, was %{was}",
+        "toast": {
+            "ownAdded": "%{kind} added %{where} · +%{minutes} min",
+            "ownAddedPlain": "%{kind} added %{where}",
+            "added": "Added %{where} · +%{minutes} min",
+            "addedPlain": "Added %{where}",
+            "waypoint": "Waypoint %{n}",
+            "asked": "Asked dispatch · %{where}",
+            "askedLine": "Nothing changes until they answer"
+        },
+        "savedLine": "On your route now. It's sent when you have signal.",
+        "failed": "The waypoint couldn't be added. Try again.",
+        "off": "Your organisation doesn't let drivers add waypoints to orders.",
+        "broken": {
+            "pickupFirst": "Pickup must come before drop-off",
+            "pickupLine": "It's collected at waypoint %{n}. Put this after it, or go back and make it a pickup.",
+            "endsTitle": "The order ends there",
+            "endsLine": "The order's drop-off is %{name}. Put this before it.",
+            "lockedTitle": "Dispatch locked the waypoint after it",
+            "lockedLine": "A new waypoint can't go ahead of a waypoint dispatch locked.",
+            "makePickup": "Make it a pickup",
+            "afterN": "After waypoint %{n}"
+        },
+        "cameraEyebrow": "A new item",
+        "newItem": "A new item",
+        "fromNearest": "near %{name}",
+        "change": "Change",
+        "outside": "%{place} is outside %{area}",
+        "yourArea": "your service area",
+        "outsideLine": "Dispatch can still add it. Next and Add at best fit become Ask dispatch.",
+        "whatHappens": "What happens there",
+        "itemsCollected": "Items collected here · optional",
+        "itemsLeft": "Items left here · optional",
+        "item": "Item",
+        "scannedItem": "A new item, scanned",
+        "photographedItem": "A new item, photographed",
+        "photographItem": "Photograph a new item",
+        "scanItem": "Scan a new item",
+        "noteLabel": "Note for this waypoint · optional",
+        "notePlaceholder": "What the customer asked for",
+        "labelLabel": "Label · optional",
+        "next": "Next · where it goes",
+        "askBestFit": "Ask dispatch · best fit",
+        "addBestFit": "Add at best fit",
+        "whereTitle": "Where it goes",
+        "noSignalCosts": "No signal · costs are straight-line estimates",
+        "tapGap": "Tap a gap · the cost is for the whole day",
+        "saveOnPhone": "Save on the phone",
+        "askDispatch": "Ask dispatch",
+        "addWaypoint": "Add waypoint",
+        "savedEyebrow": "Saved",
+        "savedBody": "On your route as waypoint %{n} now. It goes to the order, or to dispatch when approval is on, when you have signal.",
+        "contactsAddress": "%{name}'s address",
+        "noContacts": "No one on this order has an address to use.",
+        "searchLabel": "Search for a place",
+        "noMatch": "No match for \"%{query}\"",
+        "noMatchLine": "Try fewer words, drop a pin, or use a contact.",
+        "savedPlace": "saved place",
+        "useThisSpot": "Use this spot",
+        "noCamera": "The camera isn't available.",
+        "scanHint": "Point the camera at the item's label.",
+        "routeLive": "Today's route · live",
+        "sent": {
+            "eyebrow": "Sent",
+            "title": "Waiting for dispatch",
+            "askedAt": "Asked at %{time}",
+            "line": "%{where}, %{cost}. It shows dashed on Route, and nothing changes on the order until they agree."
+        },
+        "asked": "Asked",
+        "withdraw": "Withdraw",
+        "withdrawFailed": "Couldn't withdraw it. Dispatch may have answered already.",
+        "undo": "Undo",
+        "answer": {
+            "added": "Dispatch added %{place}",
+            "theWaypoint": "the waypoint",
+            "agreed": "%{name} agreed.",
+            "agreedAt": "%{name} agreed at %{time}.",
+            "kept": "Dispatch kept the order as it was"
+        }
+    },
     "routeLive": {
         "changed": "Dispatch changed your route",
         "changedMoved": {
@@ -5305,6 +5633,208 @@
             "changed": "Your route changed",
             "approved": "Route change approved",
             "declined": "Route change declined"
+        }
+    },
+    "optimiseFlow": {
+        "title": {
+            "main": "Optimise my route",
+            "sending": "Asking the server",
+            "solving": "Finding the best order"
+        },
+        "subtitle": {
+            "one": "%{id} · %{count} waypoint left",
+            "other": "%{id} · %{count} waypoints left"
+        },
+        "caps": {
+            "optimising": "OPTIMISING",
+            "estimate": "NO SIGNAL · ESTIMATE",
+            "result": "RESULT",
+            "resultEngine": "RESULT · %{engine} ON THE ROADS",
+            "resultMatrix": "RESULT · ON ROAD TIMES",
+            "resultEstimate": "RESULT · STRAIGHT-LINE ESTIMATE",
+            "optimise": "OPTIMISE"
+        },
+        "loading": "Reading your route…",
+        "optimising": "Optimising",
+        "seconds": {
+            "one": "%{count} s",
+            "other": "%{count} s"
+        },
+        "step": {
+            "guess": "First guess on the phone",
+            "matrix": {
+                "one": "Road times between %{count} place",
+                "other": "Road times between %{count} places"
+            },
+            "solve": "Best order, pickups before drop-offs",
+            "measure": "Time windows and your shift end"
+        },
+        "pairs": {
+            "one": "%{count} pair",
+            "other": "%{count} pairs"
+        },
+        "onTheRoads": "on the roads",
+        "engineBuiltin": "Navigator",
+        "noSteps": "This server doesn't report its steps; the answer comes all at once.",
+        "guessCaps": "FIRST GUESS · STRAIGHT LINE",
+        "aboutShorter": "about %{distance} shorter",
+        "headingHere": "Heading here",
+        "headingStays": "Heading here · stays first",
+        "headingCaps": "HEADING HERE",
+        "inWindowCaps": "IN WINDOW",
+        "lateCaps": "LATE",
+        "wasN": "was %{n}",
+        "staysN": "stays in place",
+        "useChecking": "Use this route · checking",
+        "useWithSignal": "Use with signal",
+        "offline": {
+            "title": "Straight-line estimate",
+            "body": "Worked out on the phone, as the crow flies. Roads and windows are checked the moment you have signal.",
+            "bodySaved": "Worked out on the phone, as the crow flies: about %{distance} shorter. Roads and windows are checked the moment you have signal."
+        },
+        "error": {
+            "title": "Couldn't optimise",
+            "body": "The routing service didn't answer in time. Your route is unchanged.",
+            "note": "Straight line shows the phone's own estimate, to look at only.",
+            "straightLine": "Straight line",
+            "retry": "Try again"
+        },
+        "overLimit": {
+            "title": "%{count} waypoints left: we'll do the next %{max}",
+            "body": {
+                "one": "The last %{count} keeps its order. Optimise again once you're through a few.",
+                "other": "The last %{count} keep their order. Optimise again once you're through a few."
+            },
+            "action": "Optimise the next %{max}"
+        },
+        "saving": {
+            "both": {
+                "one": "%{distance} and %{count} min shorter",
+                "other": "%{distance} and %{count} min shorter"
+            },
+            "time": {
+                "one": "%{count} min shorter",
+                "other": "%{count} min shorter"
+            },
+            "distance": "%{distance} shorter",
+            "longer": {
+                "one": "%{count} min longer than your order",
+                "other": "%{count} min longer than your order"
+            },
+            "none": "No shorter order · %{distance}, 0 min",
+            "finish": "Finish %{time}, was %{was}",
+            "finishStays": "Finish stays %{time} · nothing moved",
+            "nothingMoved": "Nothing moved",
+            "moved": {
+                "one": "%{count} waypoint moved",
+                "other": "%{count} waypoints moved"
+            },
+            "withChange": "With your change"
+        },
+        "unchanged": {
+            "title": "Already the best order",
+            "body": "Nothing we tried was shorter by more than a minute.",
+            "nothingCanMove": "Nothing can move: %{pinned} pinned by you, %{locked} locked by dispatch."
+        },
+        "newOrderCaps": "NEW ORDER",
+        "newOrderDragCaps": "NEW ORDER · HOLD A ROW TO MOVE IT",
+        "movingCaps": "MOVING %{name}",
+        "dropToPlace": "Drop to place it",
+        "dropHere": "Drop here · becomes %{n} · %{cost} to the day",
+        "day": "Day: %{time} finish · %{change}",
+        "noChange": "no change",
+        "minutesSigned": {
+            "one": "%{sign}%{count} min",
+            "other": "%{sign}%{count} min"
+        },
+        "windowsMet": "Windows met",
+        "windowsMissed": {
+            "one": "%{count} window missed",
+            "other": "%{count} windows missed"
+        },
+        "why": {
+            "own": "its own waypoint, nothing has to come first",
+            "pickupDone": "pickup is done, so it can go anywhere",
+            "afterPickup": "it must stay after its pickup",
+            "first": "the rest of its order must stay after it"
+        },
+        "staleBody": "This result is for the old route. Nothing you saw is applied.",
+        "pending": {
+            "title": "Sent to dispatch",
+            "body": "Your route stays as it is until they agree. You'll see their answer on Route."
+        },
+        "queued": {
+            "title": "Saved on the phone",
+            "body": "Route shows the new order now. It is sent the moment you have signal, and refused if dispatch changed the route meanwhile."
+        },
+        "late": {
+            "title": {
+                "one": "%{name} would be %{count} min late",
+                "other": "%{name} would be %{count} min late"
+            },
+            "body": "Window %{window}, new ETA %{eta}.",
+            "meetEvery": "Meet every window",
+            "useAnyway": "Use it anyway",
+            "useAnywaySaves": {
+                "one": "Use it anyway · saves %{count} min",
+                "other": "Use it anyway · saves %{count} min"
+            }
+        },
+        "shiftEnd": "You'd finish %{finish}, your shift ends %{end}",
+        "map": {
+            "straight": "Straight lines until the roads are in",
+            "roads": "Roads · the new order",
+            "draft": "Your change · joined straight until you use it"
+        },
+        "aim": {
+            "label": "AIM FOR",
+            "time": "Least driving time",
+            "distance": "Fewest km",
+            "windows": "Every window"
+        },
+        "scope": {
+            "title": "Optimise",
+            "which": "WHICH WAYPOINTS",
+            "all": "Everything left",
+            "allSub": {
+                "one": "%{count} waypoint after the one you're heading to",
+                "other": "%{count} waypoints after the one you're heading to"
+            },
+            "from": "From a waypoint on",
+            "fromNamed": "From %{name} on",
+            "fromHint": "Pick where it starts; the ones before keep their order",
+            "fromSub": {
+                "one": "Waypoints %{first} to %{last} · %{count} before it keeps its order",
+                "other": "Waypoints %{first} to %{last} · %{count} before it keep their order"
+            },
+            "fromCaps": "FROM A WAYPOINT ON",
+            "change": "Change",
+            "next": "Only the next few",
+            "nextCount": "Only the next %{count}",
+            "nextSub": "The rest of the day stays in its order",
+            "fewer": "One fewer",
+            "more": "One more",
+            "stays": "STAYS WHERE IT IS",
+            "dispatch": "Dispatch",
+            "pinnedByYou": "Pinned by you",
+            "endAt": "End at %{name}",
+            "endAtStart": "End back where you started",
+            "endAtSub": "Counted in the finish time · for today",
+            "pickTitle": "Start from which one?",
+            "pickNote": "The waypoints before it keep their order. The one you are heading to always stays first.",
+            "headingStays": "Heading here · stays first",
+            "pinnedStays": "Pinned by you · stays put",
+            "lockedStays": "Locked by dispatch · stays put",
+            "optimiseFrom": "Optimise from %{name}",
+            "startAll": {
+                "one": "Optimise %{count} waypoint",
+                "other": "Optimise %{count} waypoints"
+            },
+            "startCount": {
+                "one": "Optimise %{count} waypoint",
+                "other": "Optimise %{count} waypoints"
+            },
+            "startNext": "Optimise the next %{count}"
         }
     }
 }

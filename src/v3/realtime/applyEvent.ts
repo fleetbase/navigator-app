@@ -88,12 +88,17 @@ export function applyRealtimeEvent(event: RealtimeEvent): void {
 
     // Dispatch approved or declined a change the driver proposed: a banner, and the route is asked for again.
     if (event.kind === 'driver.route_proposal') {
-        const data = (event.raw.data ?? {}) as { decision?: unknown; reason?: unknown };
+        const data = (event.raw.data ?? {}) as { decision?: unknown; reason?: unknown; change?: unknown; place?: unknown; decided_by?: unknown; decided_at?: unknown };
+        const text = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
         noteRouteChange({
             kind: data.decision === 'declined' ? 'declined' : 'approved',
             manifestId: event.manifestId,
             summary: event.summary,
-            reason: typeof data.reason === 'string' ? data.reason : undefined,
+            reason: text(data.reason),
+            change: text(data.change),
+            place: text(data.place),
+            decidedBy: text(data.decided_by),
+            decidedAt: text(data.decided_at),
         });
         bumpLiveRefresh();
         return;

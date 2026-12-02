@@ -100,11 +100,13 @@ export interface JobsMapProps {
     onOpenWaypoint?: (waypoint: JobWaypoint) => void;
     /** Opens the before / after preview that re-orders what is left of the route. */
     onOptimise?: () => void;
+    /** Holding Optimise: choose what to optimise first (round 3, s251). */
+    onOptimiseChoose?: () => void;
     /** Room for the floating tab bar. */
     bottomSpace: number;
 }
 
-export function JobsMap({ manifest, waypoints, counts, units, isOnline, offDuty, onOpenWaypoint, onOptimise, bottomSpace }: JobsMapProps) {
+export function JobsMap({ manifest, waypoints, counts, units, isOnline, offDuty, onOpenWaypoint, onOptimise, onOptimiseChoose, bottomSpace }: JobsMapProps) {
     const { t } = useTranslation();
     const theme = useTheme();
     const scheme = useResolvedScheme();
@@ -373,6 +375,7 @@ export function JobsMap({ manifest, waypoints, counts, units, isOnline, offDuty,
                         backgroundColor="$primary"
                         opacity={isOnline ? 1 : 0.4}
                         onPress={isOnline ? onOptimise : undefined}
+                        onLongPress={isOnline ? onOptimiseChoose : undefined}
                         pressStyle={{ opacity: 0.8 }}
                         accessibilityRole="button"
                         accessibilityLabel={t('jobs.map.optimiseHint')}

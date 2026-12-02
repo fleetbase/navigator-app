@@ -24,6 +24,11 @@ export interface RouteNotice {
     movedCount?: number;
     /** `declined`: dispatch's reason, when they gave one. */
     reason?: string;
+    /** What was proposed (`order_waypoint`, `stop_added`, `sequence`, `pin`), the place it named, and who decided when (AZ, s248). */
+    change?: string;
+    place?: string;
+    decidedBy?: string;
+    decidedAt?: string;
     at: number;
 }
 
