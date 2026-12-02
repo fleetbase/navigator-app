@@ -678,6 +678,14 @@ export function OrderDetailScreen({
     const primary = !ambiguous ? next : undefined;
     // Where the order stands among its steps: its own status, not the step that comes next.
     const statusIndex = sequenced.ordered ? sequenced.steps.findIndex((a) => a.code === order.status) : -1;
+    /*
+     * On an order with several stops the steps belong to one stop at a time: the
+     * order stays "Started" until the last is done, while each stop runs its own
+     * steps. The server says which stop the next step is for and where that stop
+     * stands, so the card speaks about the stop, not the order.
+     */
+    const stopNow = serverNext?.find((a) => a?._stop && a._stop.total > 1)?._stop ?? undefined;
+    const stopStatusIndex = stopNow && sequenced.ordered ? sequenced.steps.findIndex((a) => a.code === (stopNow.status_code ?? 'created')) : -1;
     const canNavigate = Boolean(onNavigate && headingPoint && !finished);
 
     // The waypoint this moment is about: the one being headed to, or, before the order starts, the one it starts at.
@@ -850,7 +858,7 @@ export function OrderDetailScreen({
             }
             // Asks first: the footer becomes the question, and its slide is what moves the order.
             onPress={() => askToAdvance(primary)}
-            accessibilityLabel={t('orderDetail.step.nextSpoken', { activity: labelFor(primary) })}
+            accessibilityLabel={stopNow ? t('orderDetail.step.nextSpokenWaypoint', { n: stopNow.sequence, activity: labelFor(primary) }) : t('orderDetail.step.nextSpoken', { activity: labelFor(primary) })}
             testID="advance-activity"
         >
             {/*
@@ -861,7 +869,7 @@ export function OrderDetailScreen({
               */}
             <YStack flexShrink={1} minWidth={0}>
                 <Body tone="onPrimary" fontSize={12} lineHeight={15} fontWeight="700" letterSpacing={0.3} numberOfLines={1} testID="advance-activity-label">
-                    {t(primary.complete ? 'orderDetail.step.final' : 'orderDetail.step.next')}
+                    {stopNow && !primary.complete ? t('orderDetail.step.nextForWaypoint', { n: stopNow.sequence }) : t(primary.complete ? 'orderDetail.step.final' : 'orderDetail.step.next')}
                 </Body>
                 <Body tone="onPrimary" fontSize={18} lineHeight={23} fontWeight="800" numberOfLines={1} testID="advance-activity-step">
                     {/* A step that ends the order keeps its own wording ("Mark Completed"). */}
@@ -884,11 +892,11 @@ export function OrderDetailScreen({
     const confirmFooter = confirming ? (
         <YStack gap={10} testID="advance-confirm">
             <Body fontSize={17} lineHeight={23} fontWeight="800" accessibilityRole="header" testID="advance-confirm-prompt">
-                {t('orderDetail.step.confirmPrompt', { activity: labelFor(confirming) })}
+                {stopNow && !confirming.complete ? t('orderDetail.step.confirmPromptWaypoint', { n: stopNow.sequence, activity: labelFor(confirming) }) : t('orderDetail.step.confirmPrompt', { activity: labelFor(confirming) })}
             </Body>
             <SlideToConfirm
                 label={t('orderDetail.step.slide')}
-                accessibilityLabel={t('orderDetail.step.slideSpoken', { activity: labelFor(confirming) })}
+                accessibilityLabel={stopNow && !confirming.complete ? t('orderDetail.step.slideSpokenWaypoint', { n: stopNow.sequence, activity: labelFor(confirming) }) : t('orderDetail.step.slideSpoken', { activity: labelFor(confirming) })}
                 confirmLabel={t('orderDetail.step.confirm')}
                 onConfirm={confirmAdvance}
                 disabled={isAdvancing}
@@ -1012,9 +1020,25 @@ export function OrderDetailScreen({
      * (Both used to be the *next* step's, so an order that was only created
      * read "Now · step 2 of 5 / Dispatched".)
      */
-    const nowEyebrow = statusIndex >= 0 ? t('orderDetail.now.stepOf', { step: statusIndex + 1, total: sequenced.steps.length }) : t('orderDetail.now.label');
-    const nowTitle = order.status ? labelFor({ code: order.status }) : undefined;
-    const nowNext = primary ? { label: t(primary.complete ? 'orderDetail.step.final' : 'orderDetail.step.next'), text: labelFor(primary) } : undefined;
+    const stopCode = stopNow ? (stopNow.status_code ?? 'created') : undefined;
+    const nowEyebrow = stopNow
+        ? stopStatusIndex >= 0
+            ? t('orderDetail.now.waypointStep', { n: stopNow.sequence, total: stopNow.total, step: stopStatusIndex + 1, steps: sequenced.steps.length })
+            : t('orderDetail.now.waypoint', { n: stopNow.sequence, total: stopNow.total })
+        : statusIndex >= 0
+          ? t('orderDetail.now.stepOf', { step: statusIndex + 1, total: sequenced.steps.length })
+          : t('orderDetail.now.label');
+    // A stop nobody has touched yet reads "Not started", not the system's "Created".
+    const nowTitle = stopNow ? (stopCode === 'created' ? t('orderDetail.now.notStarted') : labelFor({ code: stopCode as string })) : order.status ? labelFor({ code: order.status }) : undefined;
+    // The order's own status stays on the card, a level down.
+    const nowSubtitle = stopNow && order.status ? t('orderDetail.now.orderStatus', { status: labelFor({ code: order.status }) }) : undefined;
+    const nowNext = primary
+        ? {
+              label: t(primary.complete ? 'orderDetail.step.final' : 'orderDetail.step.next'),
+              text: labelFor(primary),
+              sub: stopNow ? (stopNow.name ? t('orderDetail.step.forWaypointNamed', { n: stopNow.sequence, name: stopNow.name }) : t('orderDetail.step.forWaypoint', { n: stopNow.sequence })) : undefined,
+          }
+        : undefined;
     const nowWaiting = waitingForDispatch
         ? { title: t('orderDetail.waitingDispatch.title'), body: t('orderDetail.waitingDispatch.body') }
         : inspectionState === 'unsafe'
@@ -1144,6 +1168,7 @@ export function OrderDetailScreen({
                             <NowCard
                                 eyebrow={nowEyebrow}
                                 title={nowTitle}
+                                subtitle={nowSubtitle}
                                 next={nowNext}
                                 waiting={failedWaiting ?? nowWaiting}
                                 line={nowLine || undefined}

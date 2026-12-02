@@ -273,6 +273,7 @@ export function WaitingNotice({ title, body, testID = 'order-waiting-dispatch' }
 export function NowCard({
     eyebrow,
     title,
+    subtitle,
     next,
     waiting,
     line,
@@ -283,8 +284,10 @@ export function NowCard({
     eyebrow: string;
     /** The order's status now, in the driver's words. */
     title?: string;
-    /** The step that comes next: its label ("Next step") and its name ("Driver en route"). */
-    next?: { label: string; text: string };
+    /** Under the title, smaller: the order's own status when the title is one stop's. */
+    subtitle?: string;
+    /** The step that comes next: its label ("Next step"), its name ("Driver en route") and, on an order with several stops, which one it is for. */
+    next?: { label: string; text: string; sub?: string };
     /** The order is waiting on someone else: what for, and what happens then. */
     waiting?: { title: string; body: string };
     /** "1.1 km · 3 min · arrive 14:17" — only the figures the server gave. */
@@ -306,9 +309,14 @@ export function NowCard({
                             {title}
                         </Body>
                     ) : null}
+                    {subtitle ? (
+                        <Body fontSize={13} lineHeight={17} fontWeight="600" tone="secondary" testID="order-now-order-status">
+                            {subtitle}
+                        </Body>
+                    ) : null}
                 </YStack>
                 {next ? (
-                    <XStack alignItems="center" gap={10} paddingVertical={8} paddingHorizontal={10} borderRadius={12} backgroundColor="$surfaceRaised" borderWidth={1} borderColor="$border" accessible accessibilityLabel={`${next.label}: ${next.text}`} testID="order-now-next">
+                    <XStack alignItems="center" gap={10} paddingVertical={8} paddingHorizontal={10} borderRadius={12} backgroundColor="$surfaceRaised" borderWidth={1} borderColor="$border" accessible accessibilityLabel={next.sub ? `${next.label}: ${next.text}, ${next.sub}` : `${next.label}: ${next.text}`} testID="order-now-next">
                         <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={theme.textSecondary?.val as string} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
                             <Path d="M5 12h14M13 6l6 6-6 6" />
                         </Svg>
@@ -317,6 +325,11 @@ export function NowCard({
                             <Body fontSize={16} lineHeight={21} fontWeight="700">
                                 {next.text}
                             </Body>
+                            {next.sub ? (
+                                <Body fontSize={13} lineHeight={17} fontWeight="600" tone="secondary" numberOfLines={1} testID="order-now-next-for">
+                                    {next.sub}
+                                </Body>
+                            ) : null}
                         </YStack>
                     </XStack>
                 ) : null}

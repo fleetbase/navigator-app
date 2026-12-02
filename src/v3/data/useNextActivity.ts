@@ -16,9 +16,25 @@ import { useFleetbase } from '../api';
 import type { FlowActivity } from './activityFlow';
 import { cachedGet, cacheParams, peekCache, useCachedState } from './responseCache';
 
+/**
+ * The stop a step is for, on an order with several stops: its place among them,
+ * its own status (not the order's) and its name. The server sends it with each
+ * next step once the order is under way.
+ */
+export interface ActivityStop {
+    type?: 'pickup' | 'dropoff' | 'waypoint';
+    id?: string | null;
+    name?: string | null;
+    sequence: number;
+    total: number;
+    status_code?: string | null;
+    status?: string | null;
+}
+
 export interface ServerActivity extends FlowActivity {
     _resolved_status?: string | null;
     _resolved_details?: string | null;
+    _stop?: ActivityStop | null;
 }
 
 export type NextActivitySource = 'server' | 'local';
