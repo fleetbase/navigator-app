@@ -18,11 +18,11 @@
  * only with hours rules, and only while online.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { XStack, YStack } from 'tamagui';
+import { Spinner, XStack, YStack } from 'tamagui';
 import { Body, Secondary } from '../../ui/Text';
 import { useTranslation } from '../../i18n/useTranslation';
 import { formatClock } from '../../format';
-import { useDeviceLocation } from '../../shell';
+import { useDeviceLocation, useDuty } from '../../shell';
 import { useNavigatorSettings } from '../../data/useNavigatorSettings';
 import { mondayOf, useHours, useShiftWeek, type Hours, type Shift } from '../../data/shifts';
 import { liveHours, reconcileBreak, useDrivingMeter, useLocalBreak } from '../../data/breakStore';
@@ -79,6 +79,7 @@ export function HomeShiftPanel({ driverId, onDuty, reloadToken = 0, next, remain
     const { week } = useShiftWeek(driverId, mondayOf(), reloadToken, settings.shifts);
     const { clocks } = useLiveClocks(driverId, !!settings.hoursRules && onDuty, reloadToken);
     const onBreak = !!useLocalBreak(driverId);
+    const startingBreak = useStartingBreak();
     const [dismissed, setDismissed] = useState<string | null>(null);
 
     // "Break after this waypoint": once the waypoint is done (the next one is another), the break opens.
@@ -107,7 +108,7 @@ export function HomeShiftPanel({ driverId, onDuty, reloadToken = 0, next, remain
                 <ShiftMessage key="limit" tone="danger" icon="warning" title={limitTitle(limit, clocks, t)} body={limit === 'break' ? t('shifts.home.limitBreakBody', { minutes: neededMin }) : t('shifts.home.limitDayBody')} testID="shift-limit">
                     {onTakeBreak && settings.breaks ? (
                         <XStack gap={8}>
-                            <ShiftButton label={t('shifts.startBreak')} onPress={onTakeBreak} testID="shift-limit-break" />
+                            <ShiftButton label={t('shifts.startBreak')} busy={startingBreak} onPress={onTakeBreak} testID="shift-limit-break" />
                         </XStack>
                     ) : null}
                 </ShiftMessage>
@@ -139,7 +140,7 @@ export function HomeShiftPanel({ driverId, onDuty, reloadToken = 0, next, remain
                                         testID="shift-break-after"
                                     />
                                 ) : (
-                                    <ShiftButton label={t('shifts.startBreak')} onPress={onTakeBreak} testID="shift-break-now" />
+                                    <ShiftButton label={t('shifts.startBreak')} busy={startingBreak} onPress={onTakeBreak} testID="shift-break-now" />
                                 )
                             ) : null}
                         </XStack>
@@ -388,6 +389,7 @@ function StartsAt({ shift, t, onPress }: { shift: Shift; t: T; onPress?: () => v
 
 /** Take a break, next to Navigate (A). On a break, it opens the break screen. */
 export function TakeBreakButton({ onPress, onBreak, t, flex }: { onPress?: () => void; onBreak?: boolean; t: T; flex?: number }) {
+    const starting = useStartingBreak() && !onBreak;
     return (
         <XStack
             flex={flex}
@@ -401,16 +403,30 @@ export function TakeBreakButton({ onPress, onBreak, t, flex }: { onPress?: () =>
             backgroundColor={onBreak ? '$successFill' : '$surface'}
             borderWidth={1}
             borderColor={onBreak ? '$successBorder' : '$border'}
-            onPress={onPress}
-            pressStyle={onPress ? { opacity: 0.8 } : undefined}
+            onPress={starting ? undefined : onPress}
+            pressStyle={onPress && !starting ? { opacity: 0.8 } : undefined}
             accessibilityRole="button"
             accessibilityLabel={onBreak ? t('shifts.onBreak') : t('shifts.takeBreak')}
+            accessibilityState={{ busy: starting, disabled: starting }}
             testID="home-take-break"
         >
-            <ShiftIcon name="cup" size={18} color={onBreak ? 'successText' : 'textPrimary'} />
+            {starting ? <Spinner size="small" color={'$textPrimary' as never} /> : <ShiftIcon name="cup" size={18} color={onBreak ? 'successText' : 'textPrimary'} />}
             <Body fontSize={16} fontWeight="700" numberOfLines={1} {...(onBreak ? { tone: 'success' as const } : {})}>
                 {onBreak ? t('shifts.onBreak') : t('shifts.takeBreak')}
             </Body>
         </XStack>
     );
+}
+
+/**
+ * A break is being started: the duty change is under way and heading for a break
+ * (the duty is set to it optimistically with the tap). False outside a DutyProvider.
+ */
+function useStartingBreak(): boolean {
+    try {
+        const { isChanging, duty } = useDuty();
+        return isChanging && duty === 'break';
+    } catch {
+        return false;
+    }
 }

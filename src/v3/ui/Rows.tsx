@@ -6,7 +6,7 @@
  * and pins the current one. Formatting comes from src/v3/format.ts — see
  * that file for why v3 cannot import the v2 formatters directly.
  */
-import { XStack, YStack } from 'tamagui';
+import { Spinner, XStack, YStack } from 'tamagui';
 import { Body, Caption, Micro, Secondary } from './Text';
 import { Identifier } from './Identifier';
 import { Surface } from './Surface';
@@ -224,6 +224,7 @@ export function ListRow({
     meta,
     metaTone = 'muted',
     onPress,
+    busy,
     testID,
 }: {
     icon?: React.ReactNode;
@@ -231,6 +232,8 @@ export function ListRow({
     meta?: string;
     metaTone?: 'muted' | 'warning' | 'danger' | 'success';
     onPress?: () => void;
+    /** The row's call is running: a spinner where the chevron is, and no second press. */
+    busy?: boolean;
     testID?: string;
 }) {
     return (
@@ -241,17 +244,18 @@ export function ListRow({
             paddingHorizontal={space[4]}
             paddingVertical={space[3]}
             minHeight={56}
-            onPress={onPress}
+            onPress={busy ? undefined : onPress}
             pressStyle={{ backgroundColor: '$surfaceRaised' }}
             accessibilityRole="button"
             accessibilityLabel={meta ? `${name}, ${meta}` : name}
+            accessibilityState={{ busy: !!busy }}
         >
             {icon}
             <Body flex={1} fontSize={15}>
                 {name}
             </Body>
             {meta ? <Caption tone={metaTone}>{meta}</Caption> : null}
-            <Micro fontSize={16}>{chevron()}</Micro>
+            {busy ? <Spinner size="small" color={'$textMuted' as never} /> : <Micro fontSize={16}>{chevron()}</Micro>}
         </XStack>
     );
 }

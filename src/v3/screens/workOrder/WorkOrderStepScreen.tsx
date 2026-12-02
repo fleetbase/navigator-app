@@ -27,7 +27,7 @@
  */
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Image, type ScrollView as RNScrollView } from 'react-native';
-import { XStack, YStack } from 'tamagui';
+import { Spinner, XStack, YStack } from 'tamagui';
 import { ScrollView } from '../../ui/Scroll';
 import { Body } from '../../ui/Text';
 import { SheetModal } from '../../ui/SheetModal';
@@ -145,8 +145,12 @@ export function WorkOrderStepScreen({ orderId, activityCode, mode = 'step', vehi
         );
     }, [onOpenCamera, fixing, t, ctx.trackingNumber, ctx.place, title, photos]);
 
+    // One answer at a time: the ref stops a second tap before the busy render; `skipping` puts the spinner on the reason pressed.
+    const answering = useRef(false);
+    const [skipping, setSkipping] = useState<SkipReason | null>(null);
     const send = useCallback(async () => {
-        if (!settings || !canSend) return;
+        if (!settings || !canSend || answering.current) return;
+        answering.current = true;
         setError(null);
         const outcome = fixing ? 'fixed_on_site' : mode === 'stop' ? 'stopped' : 'raised';
         const result = await answer({
@@ -163,7 +167,7 @@ export function WorkOrderStepScreen({ orderId, activityCode, mode = 'step', vehi
             targetType: fixing ? undefined : settings.target,
             inspection: checkId,
             photos,
-        });
+        }).finally(() => (answering.current = false));
         if (result.kind === 'failed') {
             setError(result.message);
             return;
@@ -175,10 +179,15 @@ export function WorkOrderStepScreen({ orderId, activityCode, mode = 'step', vehi
 
     const skip = useCallback(
         async (reason: SkipReason) => {
-            if (!settings) return;
-            setSkipOpen(false);
+            if (!settings || answering.current) return;
+            answering.current = true;
+            setSkipping(reason);
             setError(null);
-            const result = await answer({ activity: activityCode, outcome: reason === 'fixed_on_site' ? 'fixed_on_site' : 'skipped', rule: settings.rule, reason, note: reason === 'fixed_on_site' ? t('workOrderStep.skip.fixedNote') : undefined, inspection: checkId });
+            const result = await answer({ activity: activityCode, outcome: reason === 'fixed_on_site' ? 'fixed_on_site' : 'skipped', rule: settings.rule, reason, note: reason === 'fixed_on_site' ? t('workOrderStep.skip.fixedNote') : undefined, inspection: checkId }).finally(() => {
+                answering.current = false;
+                setSkipping(null);
+            });
+            setSkipOpen(false);
             if (result.kind === 'failed') setError(result.message);
             else onAnswered?.(result);
         },
@@ -360,7 +369,7 @@ export function WorkOrderStepScreen({ orderId, activityCode, mode = 'step', vehi
                     </ScrollView>
                 </RevealInput>
                 <FootBar>
-                    <FootButton label={primaryLabel} kind={canSend && settings ? 'primary' : 'off'} loading={isSaving} onPress={() => void send()} testID="work-order-step-raise" />
+                    <FootButton label={primaryLabel} kind={canSend && settings ? 'primary' : 'off'} loading={isSaving && !skipping} onPress={() => void send()} testID="work-order-step-raise" />
                     {mode === 'step' ? (
                         <XStack height={40} alignItems="center" justifyContent="center" onPress={() => setSkipOpen(true)} pressStyle={{ opacity: 0.6 }} accessibilityRole="button" testID="work-order-step-skip">
                             <Body fontSize={15} lineHeight={20} fontWeight="700" tone="secondary">
@@ -381,10 +390,11 @@ export function WorkOrderStepScreen({ orderId, activityCode, mode = 'step', vehi
                         {t('workOrderStep.skip.body')}
                     </Body>
                     {SKIP_REASONS.map((reason) => (
-                        <XStack key={reason} minHeight={52} alignItems="center" paddingHorizontal={14} borderRadius={16} backgroundColor="$surface" borderWidth={1} borderColor="$border" onPress={() => void skip(reason)} pressStyle={{ opacity: 0.7 }} accessibilityRole="button" testID={`work-order-skip-${reason}`}>
+                        <XStack key={reason} minHeight={52} alignItems="center" paddingHorizontal={14} borderRadius={16} backgroundColor="$surface" borderWidth={1} borderColor="$border" onPress={skipping ? undefined : () => void skip(reason)} pressStyle={{ opacity: 0.7 }} accessibilityRole="button" accessibilityState={{ busy: skipping === reason, disabled: !!skipping }} testID={`work-order-skip-${reason}`}>
                             <Body flex={1} fontSize={16} lineHeight={21} fontWeight="800">
                                 {t(`workOrderStep.skip.reason.${reason}`)}
                             </Body>
+                            {skipping === reason ? <Spinner size="small" color={'$textSecondary' as never} /> : null}
                         </XStack>
                     ))}
                 </YStack>

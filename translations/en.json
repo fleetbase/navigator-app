@@ -1,4 +1,14 @@
 {
+    "dispatchHold": {
+        "title": "Waiting for dispatch",
+        "body": "This order has not been dispatched yet. You can work its waypoints once dispatch sends it to you.",
+        "refused": "This order has not been dispatched yet. Nothing was changed.",
+        "queuedRefusedTitle": "Not sent: waiting for dispatch",
+        "queuedRefusedBody": "What you saved on the phone at %{time} was refused: this order has not been dispatched yet. Discard it in Sync.",
+        "syncReason": "Refused: this order has not been dispatched yet.",
+        "pushTitle": "Waiting for dispatch",
+        "pushBody": "%{place}: this order has not been dispatched yet, so it was not marked arrived."
+    },
     "appUpdate": {
         "ready": "A new version is ready",
         "update": "Update",

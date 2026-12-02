@@ -31,7 +31,7 @@ import { useNavigatorSettings } from '../../data/useNavigatorSettings';
 import { useEffect, useState } from 'react';
 import { Image, Keyboard, Modal, Platform, ScrollView, Share, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { XStack, YStack, useTheme } from 'tamagui';
+import { Spinner, XStack, YStack, useTheme } from 'tamagui';
 import { Body, Secondary } from '../../ui/Text';
 import { Banner, Skeleton } from '../../ui/Banner';
 import { Field } from '../../ui/Field';
@@ -640,6 +640,12 @@ export function Comments({ orderId, reloadToken, t }: { orderId: string; reloadT
                         placeholder={t('orderDetail.details.commentPlaceholder')}
                         autoCapitalize="sentences"
                         accessory={
+                            isPosting ? (
+                                // Posting: the send button's own circle, a spinner in place of its arrow.
+                                <YStack width={40} height={40} borderRadius={20} alignItems="center" justifyContent="center" backgroundColor="$primary" accessibilityRole="button" accessibilityLabel={t('orderDetail.details.commentPost')} accessibilityState={{ disabled: true, busy: true }} testID="order-comment-post">
+                                    <Spinner size="small" color={'$onPrimary' as never} />
+                                </YStack>
+                            ) : (
                             <IconButton
                                 name="send"
                                 size={40}
@@ -650,6 +656,7 @@ export function Comments({ orderId, reloadToken, t }: { orderId: string; reloadT
                                 onPress={() => void send()}
                                 testID="order-comment-post"
                             />
+                            )
                         }
                         testID="order-comment-input"
                     />

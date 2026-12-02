@@ -34,6 +34,7 @@ import {
     type ManifestStopStatus,
 } from './manifestStore';
 import { isStopDone, type LatLng } from './routeGeo';
+import { isNotDispatchedError, stopAwaitsDispatch } from './dispatchGate';
 
 export type ManifestLoadState = 'idle' | 'loading' | 'refreshing' | 'ready' | 'error';
 
@@ -249,7 +250,8 @@ export function useManifest(manifestId?: string, reloadToken = 0) {
 
 /* -- Mutations ------------------------------------------------------------ */
 
-export type StopUpdateOutcome = 'sent' | 'queued' | 'failed';
+/** `not-dispatched`: the stop's order still waits for dispatch (data/dispatchGate); nothing was sent. */
+export type StopUpdateOutcome = 'sent' | 'queued' | 'failed' | 'not-dispatched';
 
 export interface StopUpdateInput {
     status: ManifestStopStatus;
@@ -269,6 +271,8 @@ export function useStopUpdate(manifestId?: string) {
     const update = useCallback(
         async (stop: ManifestStopRecord, input: StopUpdateInput): Promise<StopUpdateOutcome> => {
             if (!manifestId) return 'failed';
+            // Nothing is done at an order's waypoint before the order is dispatched (the server refuses it too).
+            if (stopAwaitsDispatch(stop)) return 'not-dispatched';
             setIsSaving(true);
             setError(null);
             try {
@@ -288,7 +292,7 @@ export function useStopUpdate(manifestId?: string) {
                 return 'sent';
             } catch (err) {
                 setError((err as Error).message);
-                return 'failed';
+                return isNotDispatchedError(err) ? 'not-dispatched' : 'failed';
             } finally {
                 setIsSaving(false);
             }

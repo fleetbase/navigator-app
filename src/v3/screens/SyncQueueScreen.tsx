@@ -31,6 +31,7 @@ import { useSync } from '../shell';
 import { useQueue, mutationQueue, type MutationQueue, type QueuedMutation } from '../api';
 import { ACTION_RADIUS, BigButton } from '../onboarding/AuthScaffold';
 import { Card, CARD_PAD, Icon, Screen, Section, SmallButton, Tile } from './me/parts';
+import { isNotDispatchedRefusal } from '../data/dispatchGate';
 
 function relativeAge(createdAt: number, now: number, t: (k: string, o?: Record<string, unknown>) => string): string {
     const minutes = Math.max(0, Math.round((now - createdAt) / 60000));
@@ -93,7 +94,7 @@ function QueueRow({
                 {/* Only failed items carry a reason worth reading. */}
                 {failed && item.lastError ? (
                     <Secondary fontSize={13} lineHeight={18} testID={`reason-${item.id}`}>
-                        {item.lastStatus ? t('sync.rejected', { status: item.lastStatus, message: item.lastError }) : item.lastError}
+                        {isNotDispatchedRefusal(item) ? t('dispatchHold.syncReason') : item.lastStatus ? t('sync.rejected', { status: item.lastStatus, message: item.lastError }) : item.lastError}
                     </Secondary>
                 ) : null}
             </YStack>

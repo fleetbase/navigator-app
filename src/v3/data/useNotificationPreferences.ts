@@ -29,6 +29,8 @@ export function useNotificationPreferences(driverId?: string | null) {
     // The switches as last read, so the settings screen does not open without them; the request below says how they stand now.
     const [preferences, setPreferences] = useCachedState<AlertPreferences>(path, undefined, read);
     const [failed, setFailed] = useState<AlertKind | null>(null);
+    // The switch whose change the server has not answered yet: it spins and takes no second change.
+    const [saving, setSaving] = useState<AlertKind | null>(null);
 
     useEffect(() => {
         if (!driverId) return;
@@ -46,9 +48,10 @@ export function useNotificationPreferences(driverId?: string | null) {
 
     const set = useCallback(
         async (kind: AlertKind, value: boolean) => {
-            if (!driverId || !preferences) return;
+            if (!driverId || !preferences || saving) return;
             const before = preferences;
             setFailed(null);
+            setSaving(kind);
             // The switch moves at once; it moves back if the server does not take it.
             setPreferences({ ...before, [kind]: value });
             try {
@@ -62,12 +65,14 @@ export function useNotificationPreferences(driverId?: string | null) {
             } catch {
                 setPreferences(before);
                 setFailed(kind);
+            } finally {
+                setSaving(null);
             }
         },
-        [adapter, driverId, preferences, setPreferences]
+        [adapter, driverId, preferences, saving, setPreferences]
     );
 
-    return { preferences, set, failed };
+    return { preferences, set, failed, saving };
 }
 
 export default useNotificationPreferences;

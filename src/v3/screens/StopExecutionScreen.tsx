@@ -40,7 +40,9 @@ import {
     isStopDone,
     podRequiredOf,
     currentManifestStop,
+    stopAwaitsDispatch,
 } from '../data';
+import { WaitingNotice } from './orderDetail/OrderSheetParts';
 import { formatClock } from '../format';
 import { useScreenStyle } from '../ui/useScreenStyle';
 
@@ -66,11 +68,13 @@ export function StopExecutionScreen({ manifestId, stopId, onOpenOrder, onNavigat
     const stop = useMemo(() => stops.find((s) => s.id === stopId), [stops, stopId]);
     const { order, isLoading: orderLoading } = useOrderRecord(stop?.order?.id);
 
-    const [outcome, setOutcome] = useState<'queued' | 'sent' | 'failed' | null>(null);
+    const [outcome, setOutcome] = useState<'queued' | 'sent' | 'failed' | 'not-dispatched' | null>(null);
     const [recordedAt] = useState(() => now());
 
     const orderFinished = isOrderFinished(order);
-    const blocked = Boolean(stop?.order?.id) && podRequiredOf(order) && !orderFinished;
+    // Nothing is completed at a waypoint whose order still waits for dispatch (data/dispatchGate).
+    const held = !!stop && !isStopDone(stop) && (outcome === 'not-dispatched' || stopAwaitsDispatch(stop, order));
+    const blocked = held || (Boolean(stop?.order?.id) && podRequiredOf(order) && !orderFinished);
     const completed = outcome === 'queued' || outcome === 'sent';
 
     // The next stop, once this one is done — for the hand-off card.
@@ -146,7 +150,9 @@ export function StopExecutionScreen({ manifestId, stopId, onOpenOrder, onNavigat
                     />
                 </YStack>
 
-                {blocked ? (
+                {held ? (
+                    <WaitingNotice title={t('dispatchHold.title')} body={t('dispatchHold.body')} testID="execution-waiting-for-dispatch" />
+                ) : blocked ? (
                     <Surface padded testID="execution-blocked" borderColor="$dangerBorder" backgroundColor="$dangerFill">
                         <YStack gap={space[1]}>
                             <Body fontWeight="700" tone="danger">
@@ -207,11 +213,13 @@ export function StopExecutionScreen({ manifestId, stopId, onOpenOrder, onNavigat
                 <Secondary fontSize={12}>{t('stopExecution.final')}</Secondary>
             </ScrollView>
 
-            <YStack padding={space[4]} borderTopWidth={1} borderColor="$border" backgroundColor="$surface" testID="execution-actions">
-                <Button onPress={() => void complete()} disabled={blocked} loading={isSaving} testID="execution-complete">
-                    {blocked ? t('stopExecution.completeBlocked') : t('stopExecution.complete')}
-                </Button>
-            </YStack>
+            {held ? null : (
+                <YStack padding={space[4]} borderTopWidth={1} borderColor="$border" backgroundColor="$surface" testID="execution-actions">
+                    <Button onPress={() => void complete()} disabled={blocked} loading={isSaving} testID="execution-complete">
+                        {blocked ? t('stopExecution.completeBlocked') : t('stopExecution.complete')}
+                    </Button>
+                </YStack>
+            )}
         </YStack>
     );
 }

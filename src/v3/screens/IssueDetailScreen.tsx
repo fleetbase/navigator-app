@@ -273,7 +273,7 @@ function NoteSheet({
                             {label}
                         </Body>
                         <InlineInput value={text} onChangeText={setText} multiline rows={2} placeholder={placeholder} autoFocus accessibilityLabel={label} testID={`${testID}-input`} />
-                        <IssueButton label={action} onPress={ready && !busy ? () => onSubmit(text.trim()) : undefined} disabled={!ready || busy} testID={`${testID}-submit`} />
+                        <IssueButton label={action} onPress={ready && !busy ? () => onSubmit(text.trim()) : undefined} disabled={!ready && !busy} busy={busy} testID={`${testID}-submit`} />
                         <Body fontSize={13} lineHeight={18} tone="secondary">
                             {caption}
                         </Body>
@@ -286,10 +286,10 @@ function NoteSheet({
 
 /* -- The ••• menu. -------------------------------------------------------------------- */
 
-function MenuRow({ label, icon, onPress, testID }: { label: string; icon: 'tick' | 'lock' | 'progress'; onPress: () => void; testID?: string }) {
+function MenuRow({ label, icon, onPress, busy, testID }: { label: string; icon: 'tick' | 'lock' | 'progress'; onPress: () => void; busy?: boolean; testID?: string }) {
     return (
-        <XStack minHeight={56} alignItems="center" gap={12} paddingHorizontal={14} borderRadius={16} backgroundColor="$surfaceRaised" onPress={onPress} pressStyle={{ opacity: 0.7 }} accessibilityRole="button" testID={testID}>
-            <IssueIcon name={icon} size={20} strokeWidth={2.6} color="textPrimary" />
+        <XStack minHeight={56} alignItems="center" gap={12} paddingHorizontal={14} borderRadius={16} backgroundColor="$surfaceRaised" onPress={busy ? undefined : onPress} pressStyle={{ opacity: 0.7 }} accessibilityRole="button" accessibilityState={{ busy: !!busy, disabled: !!busy }} testID={testID}>
+            {busy ? <Spinner size="small" color={'$textPrimary' as never} /> : <IssueIcon name={icon} size={20} strokeWidth={2.6} color="textPrimary" />}
             <Body flex={1} fontSize={16} lineHeight={21} fontWeight="800">
                 {label}
             </Body>
@@ -343,6 +343,8 @@ export function IssueDetailScreen({
     const [menu, setMenu] = useState(false);
     const [sheet, setSheet] = useState<'fixed' | 'reopen' | null>(null);
     const [statusQueued, setStatusQueued] = useState<string | null>(null);
+    // A typed note on its way: the send button spins until it is answered (or saved on the phone).
+    const [noteSending, setNoteSending] = useState(false);
 
     const items = useMemo(() => (issue ? buildThread(issue, events, driverName) : []), [issue, events, driverName]);
     const group = groupOf(statusQueued ?? issue?.status);
@@ -378,11 +380,17 @@ export function IssueDetailScreen({
 
     const submitDraft = useCallback(async () => {
         const text = draft;
-        if (!text.trim()) return;
+        if (!text.trim() || noteSending) return;
         setDraft('');
-        const ok = await sendNote(text);
+        setNoteSending(true);
+        let ok = false;
+        try {
+            ok = await sendNote(text);
+        } finally {
+            setNoteSending(false);
+        }
         if (!ok) setDraft(text);
-    }, [draft, sendNote]);
+    }, [draft, noteSending, sendNote]);
 
     const sendPhotos = useCallback(
         async (photos: string[]) => {
@@ -456,9 +464,9 @@ export function IssueDetailScreen({
 
     const menuOptions = [
         !closed && !resolved ? { key: 'fixed', label: t('issues.menu.fixed'), icon: 'tick' as const, onPress: () => { setMenu(false); setSheet('fixed'); } } : null,
-        resolved && canClose ? { key: 'close', label: t('issues.menu.close'), icon: 'lock' as const, onPress: () => void changeStatus('closed') } : null,
+        resolved && canClose ? { key: 'close', label: t('issues.menu.close'), icon: 'lock' as const, busy, onPress: () => void changeStatus('closed') } : null,
         (resolved || closed) && canReopen ? { key: 'reopen', label: t('issues.menu.reopen'), icon: 'progress' as const, onPress: () => { setMenu(false); setSheet('reopen'); } } : null,
-    ].filter(Boolean) as { key: string; label: string; icon: 'tick' | 'lock' | 'progress'; onPress: () => void }[];
+    ].filter(Boolean) as { key: string; label: string; icon: 'tick' | 'lock' | 'progress'; busy?: boolean; onPress: () => void }[];
 
     return (
         <YStack flex={1} backgroundColor="$background" testID="issue-detail">
@@ -567,7 +575,7 @@ export function IssueDetailScreen({
                                 {canReopen || canClose ? (
                                     <XStack gap={8}>
                                         {canReopen ? <IssueButton kind="secondary" label={t('issues.stillHappening')} onPress={() => setSheet('reopen')} testID="issue-still-happening" /> : null}
-                                        {canClose ? <IssueButton label={t('issues.closeIt')} onPress={() => void changeStatus('closed')} disabled={busy} testID="issue-close" /> : null}
+                                        {canClose ? <IssueButton label={t('issues.closeIt')} onPress={() => void changeStatus('closed')} busy={busy} testID="issue-close" /> : null}
                                     </XStack>
                                 ) : null}
                                 {!canClose ? (
@@ -616,8 +624,8 @@ export function IssueDetailScreen({
                         <YStack flex={1} minWidth={0}>
                             <InlineInput ref={input} value={draft} onChangeText={setDraft} height={52} placeholder={t('issues.thread.notePlaceholder')} accessibilityLabel={t('issues.thread.notePlaceholder')} returnKeyType="send" onSubmitEditing={() => void submitDraft()} testID="issue-note-input" />
                         </YStack>
-                        <YStack width={52} height={52} borderRadius={16} backgroundColor="$primary" opacity={draft.trim() ? 1 : 0.5} alignItems="center" justifyContent="center" onPress={draft.trim() ? () => void submitDraft() : undefined} pressStyle={{ opacity: 0.85 }} accessibilityRole="button" accessibilityLabel={t('issues.thread.send')} accessibilityState={{ disabled: !draft.trim() }} testID="issue-note-send">
-                            <IssueIcon name="send" size={22} strokeWidth={2.6} color="onPrimary" />
+                        <YStack width={52} height={52} borderRadius={16} backgroundColor="$primary" opacity={draft.trim() || noteSending ? 1 : 0.5} alignItems="center" justifyContent="center" onPress={draft.trim() && !noteSending ? () => void submitDraft() : undefined} pressStyle={{ opacity: 0.85 }} accessibilityRole="button" accessibilityLabel={t('issues.thread.send')} accessibilityState={{ disabled: !draft.trim() || noteSending, busy: noteSending }} testID="issue-note-send">
+                            {noteSending ? <Spinner size="small" color={'$onPrimary' as never} /> : <IssueIcon name="send" size={22} strokeWidth={2.6} color="onPrimary" />}
                         </YStack>
                     </FootBar>
                 ) : null}
@@ -660,13 +668,13 @@ export function IssueDetailScreen({
     );
 }
 
-function MenuSheet({ options, note, t }: { options: { key: string; label: string; icon: 'tick' | 'lock' | 'progress'; onPress: () => void }[]; note?: string; t: T }) {
+function MenuSheet({ options, note, t }: { options: { key: string; label: string; icon: 'tick' | 'lock' | 'progress'; busy?: boolean; onPress: () => void }[]; note?: string; t: T }) {
     const insets = useSafeAreaInsets();
     return (
         <YStack paddingTop={8} paddingHorizontal={16} paddingBottom={Math.max(insets.bottom, 16) + 8} gap={10} borderTopLeftRadius={26} borderTopRightRadius={26} backgroundColor="$surface" borderTopWidth={1} borderColor="$border">
             <YStack alignSelf="center" width={40} height={5} borderRadius={3} backgroundColor="$textMuted" />
             {options.map((option) => (
-                <MenuRow key={option.key} label={option.label} icon={option.icon} onPress={option.onPress} testID={`issue-menu-${option.key}`} />
+                <MenuRow key={option.key} label={option.label} icon={option.icon} busy={option.busy} onPress={option.onPress} testID={`issue-menu-${option.key}`} />
             ))}
             {note ? (
                 <Body fontSize={14} lineHeight={19} color="$textSecondary" testID="issue-menu-dispatch-closes">

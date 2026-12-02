@@ -151,6 +151,8 @@ export function ShareTrackingSheet({ visible, onClose, target, testID = 'share-t
     const { link, record } = useTrackingLink(target.orderId, visible);
     const [confirming, setConfirming] = useState(false);
     const [busy, setBusy] = useState(false);
+    // Set with the tap: a second tap before the button shows its spinner cannot send it twice.
+    const sending = useRef(false);
     const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
     const name = firstName(target.customerName) ?? link?.customer.firstName ?? t('shareTracking.theCustomer');
     const message = link?.message ?? '';
@@ -177,10 +179,13 @@ export function ShareTrackingSheet({ visible, onClose, target, testID = 'share-t
     };
 
     const sendAgain = async () => {
-        if (!serverChannel) return;
+        if (!serverChannel || sending.current) return;
+        sending.current = true;
         setBusy(true);
-        const result = await record(serverChannel);
-        setBusy(false);
+        const result = await record(serverChannel).finally(() => {
+            sending.current = false;
+            setBusy(false);
+        });
         setConfirming(false);
         setNotice(result.ok ? { tone: 'ok', text: t(serverChannel === 'sms' ? 'shareTracking.sentSms' : 'shareTracking.sentEmail', { name }) } : { tone: 'error', text: result.message || t('shareTracking.sendFailed') });
     };

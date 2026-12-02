@@ -10,7 +10,7 @@
 import type { ReactNode } from 'react';
 import { TextInput } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { XStack, YStack, useTheme } from 'tamagui';
+import { Spinner, XStack, YStack, useTheme } from 'tamagui';
 import { Body } from '../../ui/Text';
 
 export type FailIconName = 'phone' | 'camera' | 'pencil' | 'close' | 'back' | 'tick' | 'blocked' | 'chat' | 'device';
@@ -178,12 +178,17 @@ export function FootAction({ label, onPress, off, busy, kind = 'primary', height
             onPress={off || busy ? undefined : onPress}
             pressStyle={{ opacity: 0.8 }}
             accessibilityRole="button"
-            accessibilityState={{ disabled: !!off, busy: !!busy }}
+            accessibilityLabel={label}
+            accessibilityState={{ disabled: !!off || !!busy, busy: !!busy }}
             testID={testID}
         >
-            <Body fontSize={height >= 60 ? 18 : height >= 56 ? 15 : 17} lineHeight={height >= 60 ? 23 : 21} fontWeight="800" color={off ? '$textMuted' : primary ? '$onPrimary' : '$textPrimary'} numberOfLines={1}>
-                {label}
-            </Body>
+            {busy ? (
+                <Spinner size="small" color={(off ? '$textMuted' : primary ? '$onPrimary' : '$textPrimary') as never} />
+            ) : (
+                <Body fontSize={height >= 60 ? 18 : height >= 56 ? 15 : 17} lineHeight={height >= 60 ? 23 : 21} fontWeight="800" color={off ? '$textMuted' : primary ? '$onPrimary' : '$textPrimary'} numberOfLines={1}>
+                    {label}
+                </Body>
+            )}
         </XStack>
     );
 }

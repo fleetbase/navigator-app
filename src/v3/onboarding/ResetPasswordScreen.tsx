@@ -4,8 +4,8 @@
  * Step one asks where to send a code; step two takes the code and the new
  * password together, so there is no third screen whose only job is a button.
  */
-import React, { useCallback, useEffect, useState } from 'react';
-import { XStack, YStack } from 'tamagui';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Spinner, XStack, YStack } from 'tamagui';
 import { Body, Caption } from '../ui/Text';
 import { Field } from '../ui/Field';
 import { CodeInput } from '../ui/CodeInput';
@@ -53,9 +53,15 @@ export function ResetPasswordScreen({ onBack, onDone, initialIdentity = '' }: { 
         return () => clearTimeout(timer);
     }, [wait]);
 
+    // Set with the tap: a second tap before the button shows its spinner cannot send twice.
+    const inFlight = useRef(false);
     const send = useCallback(async () => {
+        if (inFlight.current) return;
+        inFlight.current = true;
         setError(null);
-        const result = await requestCode(identity);
+        const result = await requestCode(identity).finally(() => {
+            inFlight.current = false;
+        });
         if (!result.ok) {
             setError(result.error ?? null);
             return;
@@ -65,8 +71,12 @@ export function ResetPasswordScreen({ onBack, onDone, initialIdentity = '' }: { 
     }, [identity, requestCode]);
 
     const save = useCallback(async () => {
+        if (inFlight.current) return;
+        inFlight.current = true;
         setError(null);
-        const result = await reset(identity, code, password);
+        const result = await reset(identity, code, password).finally(() => {
+            inFlight.current = false;
+        });
         if (!result.ok) {
             setError(result.error ?? null);
             return;
@@ -130,8 +140,12 @@ export function ResetPasswordScreen({ onBack, onDone, initialIdentity = '' }: { 
                 <CodeInput label={t('reset.codeLabel')} value={code} onChange={setCode} length={CODE_LENGTH} autoFocus testID="reset-code" />
                 {wait > 0 ? (
                     <Caption tabular>{t('otp.resendIn', { time: `0:${String(wait).padStart(2, '0')}` })}</Caption>
+                ) : isRequesting ? (
+                    <XStack height={20} alignItems="center" testID="reset-resend-busy">
+                        <Spinner size="small" color={'$primary' as never} />
+                    </XStack>
                 ) : (
-                    <Body fontSize={15} fontWeight="700" tone="brand" onPress={isRequesting ? undefined : send} testID="reset-resend">
+                    <Body fontSize={15} fontWeight="700" tone="brand" onPress={send} testID="reset-resend">
                         {t('otp.resend')}
                     </Body>
                 )}

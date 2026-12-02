@@ -13,7 +13,7 @@
  * as a request; the shifts do not change until dispatch plans them. A waiting
  * request can be taken back.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshControl } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { XStack, YStack } from 'tamagui';
@@ -53,6 +53,21 @@ export function MyShiftsScreen({ driverId, reloadToken = 0, shiftId, onBack, onM
     const shifts = useShiftWeek(driverId, monday, reloadToken);
     const availability = useAvailability(driverId, reloadToken);
     const [opened, setOpened] = useState<Shift | null>(null);
+    // "Got it" waits for the server's mark before the sheet closes: busy meanwhile, and one tap only.
+    const [seeing, setSeeing] = useState(false);
+    const seeingRef = useRef(false);
+    const gotIt = (shift: Shift) => {
+        if (seeingRef.current) return;
+        seeingRef.current = true;
+        setSeeing(true);
+        void shifts
+            .markSeen(shift.id)
+            .then(() => setOpened(null))
+            .finally(() => {
+                seeingRef.current = false;
+                setSeeing(false);
+            });
+    };
     const [editing, setEditing] = useState<number | null>(null);
     const [addingAway, setAddingAway] = useState(false);
     const [withdrawing, setWithdrawing] = useState<{ kind: 'weekly' } | { kind: 'away'; item: TimeAway } | null>(null);
@@ -204,7 +219,7 @@ export function MyShiftsScreen({ driverId, reloadToken = 0, shiftId, onBack, onM
                 <FootButton label={t('shifts.mine.addAway')} onPress={() => setAddingAway(true)} testID="time-away-add" />
             </FootBar>
 
-            <ChangedSheet shift={opened} t={t} onClose={() => setOpened(null)} onGotIt={(shift) => void shifts.markSeen(shift.id).then(() => setOpened(null))} onMessageDispatch={onMessageDispatch} />
+            <ChangedSheet shift={opened} t={t} onClose={() => setOpened(null)} onGotIt={gotIt} busy={seeing} onMessageDispatch={onMessageDispatch} />
             <HoursSheet
                 visible={editing != null}
                 startDay={editing ?? 1}
@@ -443,7 +458,7 @@ function RequestCard({ title, sub, pill, icon, onPress, action, testID }: { titl
 /* -- Sheets --------------------------------------------------------------------- */
 
 /** D: what dispatch changed, until the driver has seen it. */
-function ChangedSheet({ shift, t, onClose, onGotIt, onMessageDispatch }: { shift: Shift | null; t: T; onClose: () => void; onGotIt: (shift: Shift) => void; onMessageDispatch?: () => void }) {
+function ChangedSheet({ shift, t, onClose, onGotIt, busy, onMessageDispatch }: { shift: Shift | null; t: T; onClose: () => void; onGotIt: (shift: Shift) => void; busy?: boolean; onMessageDispatch?: () => void }) {
     const change = shift?.changed;
     const was = change?.from_start_at && change?.from_end_at ? hoursOf({ start_at: change.from_start_at, end_at: change.from_end_at }) : null;
     return (
@@ -477,7 +492,7 @@ function ChangedSheet({ shift, t, onClose, onGotIt, onMessageDispatch }: { shift
                         testID="shift-changed-message"
                     />
                 ) : null}
-                <ShiftButton label={t('shifts.mine.gotIt')} onPress={shift ? () => onGotIt(shift) : undefined} testID="shift-changed-ok" />
+                <ShiftButton label={t('shifts.mine.gotIt')} busy={busy} onPress={shift ? () => onGotIt(shift) : undefined} testID="shift-changed-ok" />
             </XStack>
         </ShiftSheet>
     );

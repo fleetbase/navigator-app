@@ -19,7 +19,7 @@
  * consequence ("dispatch can't see your progress"), not a preference.
  */
 import { useEffect, useState } from 'react';
-import { Switch, XStack, YStack } from 'tamagui';
+import { Spinner, Switch, XStack, YStack } from 'tamagui';
 import { Body, Micro, Secondary } from '../ui/Text';
 import { Banner } from '../ui/Banner';
 import { space } from '../theme/tokens';
@@ -95,7 +95,7 @@ function ThemeTile({ scheme, label, selected, onPress, testID }: { scheme: Schem
     );
 }
 
-function ToggleRow({ label, hint, value, onChange, testID }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void; testID?: string }) {
+function ToggleRow({ label, hint, value, onChange, busy, testID }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void; /** The change is being saved: a spinner beside the switch, which takes no second change. */ busy?: boolean; testID?: string }) {
     return (
         <XStack alignItems="center" gap={space[3]} minHeight={60} paddingHorizontal={CARD_PAD} paddingVertical={space[2]}>
             <YStack flex={1} gap={1}>
@@ -104,7 +104,8 @@ function ToggleRow({ label, hint, value, onChange, testID }: { label: string; hi
                 </Body>
                 {hint ? <Secondary fontSize={13}>{hint}</Secondary> : null}
             </YStack>
-            <Switch testID={testID} size="$3" checked={value} onCheckedChange={onChange} backgroundColor={value ? '$primary' : '$surfaceRaised'} borderColor="$border" borderWidth={1} accessibilityLabel={label}>
+            {busy ? <Spinner size="small" color={'$textSecondary' as never} testID={testID ? `${testID}-busy` : undefined} /> : null}
+            <Switch testID={testID} size="$3" checked={value} onCheckedChange={onChange} disabled={!!busy} accessibilityState={{ busy: !!busy, checked: value }} backgroundColor={value ? '$primary' : '$surfaceRaised'} borderColor="$border" borderWidth={1} accessibilityLabel={label}>
                 <Switch.Thumb animation="quick" backgroundColor="$white" />
             </Switch>
         </XStack>
@@ -145,7 +146,8 @@ export interface SettingsScreenProps {
     onEnableTracking?: () => void;
     /** Opens the report-a-problem form, which carries the diagnostics. */
     onSendDiagnostics?: () => void;
-    onSignOut?: () => void;
+    /** Signs out; may return a promise that settles once signed out, so the button can spin until then. */
+    onSignOut?: () => void | Promise<void>;
     /** The native build's version and build number: "3.0.0 (412)". */
     appVersion?: string;
     organizationName?: string;
@@ -170,6 +172,8 @@ export function SettingsScreen({ trackingEnabled = true, onEnableTracking, onSen
     const [pickingLanguage, setPickingLanguage] = useState(false);
     const [installed, setInstalled] = useState<NavigationAppId[] | null>(null);
     const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+    // Signing out unregisters the phone first; the confirm spins until the session ends (the screen unmounts).
+    const [signingOut, setSigningOut] = useState(false);
     const [deletingAccount, setDeletingAccount] = useState(false);
     const { queue } = useFleetbase();
     const { pendingCount, failedCount } = useQueue(queue);
@@ -220,7 +224,11 @@ export function SettingsScreen({ trackingEnabled = true, onEnableTracking, onSen
                             <Button flex={1} height={ACTION_HEIGHT} borderRadius={ACTION_RADIUS} variant="secondary" onPress={() => setConfirmingSignOut(false)} testID="settings-sign-out-cancel">
                                 {t('common.cancel')}
                             </Button>
-                            <Button flex={1} height={ACTION_HEIGHT} borderRadius={ACTION_RADIUS} variant="destructive" onPress={onSignOut} testID="settings-sign-out-yes">
+                            <Button flex={1} height={ACTION_HEIGHT} borderRadius={ACTION_RADIUS} variant="destructive" loading={signingOut} onPress={() => {
+                                    if (signingOut) return;
+                                    setSigningOut(true);
+                                    void Promise.resolve(onSignOut()).catch(() => setSigningOut(false));
+                                }} testID="settings-sign-out-yes">
                                 {t('account.signOutConfirm')}
                             </Button>
                         </XStack>
@@ -378,6 +386,7 @@ export function SettingsScreen({ trackingEnabled = true, onEnableTracking, onSen
                                     hint={t(`settings.alerts.${kind}Hint`)}
                                     value={alerts.preferences?.[kind] ?? true}
                                     onChange={(value) => void alerts.set(kind, value)}
+                                    busy={alerts.saving === kind}
                                     testID={`settings-alert-${kind}`}
                                 />
                             </YStack>

@@ -30,7 +30,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Image, KeyboardAvoidingView, Linking, PermissionsAndroid, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Input as TamaguiInput, XStack, YStack, styled, useTheme } from 'tamagui';
+import { Input as TamaguiInput, Spinner, XStack, YStack, styled, useTheme } from 'tamagui';
 import type { Asset, ImagePickerResponse } from 'react-native-image-picker';
 import { FlatList, ScrollView } from '../ui/Scroll';
 import { Body } from '../ui/Text';
@@ -239,6 +239,7 @@ function RoundControl({
     size = 48,
     primary,
     disabled,
+    busy,
     label,
     onPress,
     testID,
@@ -247,6 +248,8 @@ function RoundControl({
     size?: number;
     primary?: boolean;
     disabled?: boolean;
+    /** The press is still being answered: a spinner in place of the icon, and no second press. */
+    busy?: boolean;
     label: string;
     onPress?: () => void;
     testID: string;
@@ -263,14 +266,18 @@ function RoundControl({
             borderWidth={primary ? 0 : 1}
             borderColor="$border"
             opacity={disabled ? 0.4 : 1}
-            onPress={disabled ? undefined : onPress}
-            pressStyle={disabled ? undefined : { opacity: 0.7 }}
+            onPress={disabled || busy ? undefined : onPress}
+            pressStyle={disabled || busy ? undefined : { opacity: 0.7 }}
             accessibilityRole="button"
             accessibilityLabel={label}
-            accessibilityState={{ disabled: !!disabled }}
+            accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}
             testID={testID}
         >
-            <ChatIcon name={icon} size={primary ? 24 : 22} color={(primary ? theme.onPrimary?.val : theme.textPrimary?.val) as string} strokeWidth={primary ? 2.2 : 2.4} />
+            {busy ? (
+                <Spinner size="small" color={(primary ? theme.onPrimary?.val : theme.textPrimary?.val) as string} />
+            ) : (
+                <ChatIcon name={icon} size={primary ? 24 : 22} color={(primary ? theme.onPrimary?.val : theme.textPrimary?.val) as string} strokeWidth={primary ? 2.2 : 2.4} />
+            )}
         </YStack>
     );
 }
@@ -548,6 +555,8 @@ export function ConversationScreen({
     const canWrite = !!me && !closed;
     const hasDraft = draft.trim().length > 0 || pending.length > 0;
     const canSend = canWrite && hasDraft && !isUploading && !isSending;
+    // The quick reply being sent, for its spinner.
+    const [quickSending, setQuickSending] = useState<string | null>(null);
     const recording = recorder.phase !== 'idle';
     const muted = theme.textSecondary?.val as string;
 
@@ -707,15 +716,27 @@ export function ConversationScreen({
                                                 borderWidth={1}
                                                 borderColor="$border"
                                                 opacity={canWrite && !isSending ? 1 : 0.4}
-                                                onPress={canWrite && !isSending ? () => void submit(t(`conversation.quick.${key}`)) : undefined}
+                                                onPress={
+                                                    canWrite && !isSending && !quickSending
+                                                        ? () => {
+                                                              setQuickSending(key);
+                                                              void submit(t(`conversation.quick.${key}`)).finally(() => setQuickSending(null));
+                                                          }
+                                                        : undefined
+                                                }
                                                 pressStyle={{ opacity: 0.7 }}
                                                 accessibilityRole="button"
-                                                accessibilityState={{ disabled: !canWrite || isSending }}
+                                                accessibilityState={{ disabled: !canWrite || isSending, busy: quickSending === key }}
                                                 testID={`quick-${key}`}
                                             >
-                                                <Body fontSize={14} lineHeight={18} fontWeight="700" numberOfLines={1}>
+                                                <Body fontSize={14} lineHeight={18} fontWeight="700" numberOfLines={1} opacity={quickSending === key ? 0 : 1}>
                                                     {t(`conversation.quick.${key}`)}
                                                 </Body>
+                                                {quickSending === key ? (
+                                                    <YStack position="absolute" top={0} right={0} bottom={0} left={0} alignItems="center" justifyContent="center">
+                                                        <Spinner size="small" color={theme.textPrimary?.val as string} />
+                                                    </YStack>
+                                                ) : null}
                                             </XStack>
                                         ))}
                                     </ScrollView>
@@ -769,7 +790,7 @@ export function ConversationScreen({
                                       * One button on the right. With something to send it sends; with nothing, on a
                                       * build that can record, it is the microphone: hold to record.
                                       */}
-                                    {CAN_RECORD && !hasDraft ? (
+                                    {CAN_RECORD && !hasDraft && !isSending ? (
                                         // A plain view owns the touch: the hold and the slide must not compete with a button's own press handling.
                                         <View {...(canWrite ? recorder.handlers : {})} accessible accessibilityRole="button" accessibilityLabel={t('chat.record.hold')} testID="record-voice">
                                             <View pointerEvents="none">
@@ -777,7 +798,7 @@ export function ConversationScreen({
                                             </View>
                                         </View>
                                     ) : (
-                                        <RoundControl icon="send" size={56} primary disabled={!canSend} label={t('conversation.send')} onPress={() => void submit(draft, { fromDraft: true })} testID="send" />
+                                        <RoundControl icon="send" size={56} primary disabled={!canSend && !isSending} busy={isSending} label={t('conversation.send')} onPress={() => void submit(draft, { fromDraft: true })} testID="send" />
                                     )}
                                 </XStack>
                             </YStack>

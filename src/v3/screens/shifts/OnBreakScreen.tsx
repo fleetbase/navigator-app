@@ -15,7 +15,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Vibration } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { XStack, YStack } from 'tamagui';
+import { Spinner, XStack, YStack } from 'tamagui';
 import { Body, Secondary } from '../../ui/Text';
 import { ScrollView } from '../../ui/Scroll';
 import { useTranslation } from '../../i18n/useTranslation';
@@ -99,15 +99,26 @@ export function OnBreakScreen({ driverId, onDone }: { driverId?: string; /** Bac
     const counts = elapsed >= needed || (split != null && elapsed >= split);
     const mark = split != null && split < planned ? (split / planned) * 360 : null;
 
+    // Which of the two the driver pressed, so the spinner is on that one; the ref stops a second tap before the render.
+    const [pressed, setPressed] = useState<'back' | 'offline' | null>(null);
+    const changing = useRef(false);
+    const change = async (to: 'on' | 'off') => {
+        if (changing.current) return;
+        changing.current = true;
+        setPressed(to === 'on' ? 'back' : 'offline');
+        try {
+            await setDuty(to);
+            onDone?.();
+        } finally {
+            changing.current = false;
+            setPressed(null);
+        }
+    };
     const backToWork = async () => {
         setAsking(false);
-        await setDuty('on');
-        onDone?.();
+        await change('on');
     };
-    const goOffline = async () => {
-        await setDuty('off');
-        onDone?.();
-    };
+    const goOffline = () => change('off');
 
     return (
         <YStack flex={1} backgroundColor="$background" testID="on-break">
@@ -187,10 +198,16 @@ export function OnBreakScreen({ driverId, onDone }: { driverId?: string; /** Bac
             </ScrollView>
 
             <FootBar>
-                <FootButton kind={done ? 'primary' : 'secondary'} label={done ? t('shifts.break.backToWork') : t('shifts.break.backEarly')} loading={isChanging} onPress={() => (done || counts ? void backToWork() : setAsking(true))} testID="break-back" />
-                <LinkButton onPress={() => void goOffline()} testID="break-offline">
-                    {t('shifts.break.goOffline')}
-                </LinkButton>
+                <FootButton kind={done ? 'primary' : 'secondary'} label={done ? t('shifts.break.backToWork') : t('shifts.break.backEarly')} loading={pressed === 'back' || (isChanging && pressed !== 'offline')} onPress={pressed ? undefined : () => (done || counts ? void backToWork() : setAsking(true))} testID="break-back" />
+                {pressed === 'offline' ? (
+                    <YStack height={48} alignItems="center" justifyContent="center" accessibilityState={{ busy: true }} testID="break-offline">
+                        <Spinner size="small" color={'$textSecondary' as never} />
+                    </YStack>
+                ) : (
+                    <LinkButton onPress={pressed ? undefined : () => void goOffline()} testID="break-offline">
+                        {t('shifts.break.goOffline')}
+                    </LinkButton>
+                )}
             </FootBar>
 
             <ShiftSheet visible={asking} onClose={() => setAsking(false)} dismissLabel={t('common.dismiss')} title={t('shifts.break.earlyTitle')} sub={split != null ? t('shifts.break.earlyBodySplit', { needed: Math.round(needed / 60), first: Math.round(split / 60), second: Math.round((needed - split) / 60) }) : t('shifts.break.earlyBody', { needed: Math.round(needed / 60) })} testID="break-early">

@@ -17,13 +17,15 @@ export interface FailureStateProps {
     isOnline?: boolean;
     /** Wired to whichever recovery the failure actually calls for. */
     onRetry?: () => void;
+    /** The retry's call is running: a spinner on the button, and no second press. */
+    retrying?: boolean;
     onSignIn?: () => void;
     onUpdate?: () => void;
     t: (key: string, options?: Record<string, unknown>) => string;
     testID?: string;
 }
 
-export function FailureState({ error, isOnline = true, onRetry, onSignIn, onUpdate, t, testID }: FailureStateProps) {
+export function FailureState({ error, isOnline = true, onRetry, retrying, onSignIn, onUpdate, t, testID }: FailureStateProps) {
     const failure = describeFailure(error, isOnline);
     const detail = serverMessageWorthShowing(failure.kind, error?.message);
 
@@ -57,6 +59,7 @@ export function FailureState({ error, isOnline = true, onRetry, onSignIn, onUpda
                 title={t(failure.titleKey)}
                 body={t(failure.bodyKey)}
                 onRetry={handler}
+                retrying={handler === onRetry ? retrying : undefined}
                 retryLabel={handler ? t(actionLabelKey) : undefined}
                 testID={`failure-body-${failure.kind}`}
             />

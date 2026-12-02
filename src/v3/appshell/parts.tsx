@@ -6,7 +6,7 @@
 import React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { XStack, YStack, useTheme } from 'tamagui';
+import { Spinner, XStack, YStack, useTheme } from 'tamagui';
 import { Body, Secondary } from '../ui/Text';
 import { SheetModal } from '../ui/SheetModal';
 import { space } from '../theme/tokens';
@@ -142,9 +142,13 @@ export function ShellButton({ label, kind = 'primary', onPress, busy, height = 5
             accessibilityState={{ busy: !!busy, disabled: !!disabled }}
             testID={testID}
         >
-            <Body fontSize={fontSize ?? (kind === 'primary' ? 17 : 16)} fontWeight={kind === 'primary' ? '800' : '700'} color={kind === 'primary' ? '$onPrimary' : '$textPrimary'} numberOfLines={1}>
-                {label}
-            </Body>
+            {busy ? (
+                <Spinner size="small" color={(kind === 'primary' ? '$onPrimary' : '$textPrimary') as never} />
+            ) : (
+                <Body fontSize={fontSize ?? (kind === 'primary' ? 17 : 16)} fontWeight={kind === 'primary' ? '800' : '700'} color={kind === 'primary' ? '$onPrimary' : '$textPrimary'} numberOfLines={1}>
+                    {label}
+                </Body>
+            )}
         </XStack>
     );
 }

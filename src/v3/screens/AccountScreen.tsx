@@ -138,6 +138,16 @@ export function AccountScreen({
     const { isOnline, queuedCount } = useSync();
     const { driver, state, isLoading, isBlocked, error, retry } = useDriver(driverId, seed, reloadToken);
     const [confirmingSignOut, setConfirmingSignOut] = useState(false);
+    // Signing out first tells the server this phone is no longer the driver's; the button spins until the screen goes.
+    const [signingOut, setSigningOut] = useState(false);
+    /*
+     * The spinner shows only for the driver's own pull. A reload on its own (coming back to the
+     * tab) left the refresh control "refreshing", which holds the content down by the spinner's
+     * height: an empty band under the status bar.
+     */
+    const [pulled, setPulled] = useState(false);
+    const loadingState = state === 'loading';
+    if (pulled && !loadingState && !isLoading) setPulled(false);
     const insets = useSafeAreaInsets();
     // Everything still waiting to reach the server, failed items included —
     // a parked item is exactly the kind the driver would want to know about.
@@ -211,7 +221,15 @@ export function AccountScreen({
         <ScrollView
             style={screen}
             contentContainerStyle={{ paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: tabBarSpace, gap: 14 }}
-            refreshControl={<RefreshControl refreshing={state === 'loading' && !!driver} onRefresh={retry} />}
+            refreshControl={
+                <RefreshControl
+                    refreshing={pulled && loadingState && !!driver}
+                    onRefresh={() => {
+                        setPulled(true);
+                        retry();
+                    }}
+                />
+            }
             testID="account-screen"
         >
             <XStack alignItems="center" justifyContent="space-between" gap={space[3]} minHeight={44}>
@@ -385,7 +403,7 @@ export function AccountScreen({
               * wherever the driver has scrolled to.
               */}
             {onSignOut ? (
-                <BigButton variant="destructive" height={52} backgroundColor="$transparent" onPress={() => setConfirmingSignOut(true)} testID="sign-out">
+                <BigButton variant="destructive" height={52} backgroundColor="$transparent" loading={signingOut} onPress={() => setConfirmingSignOut(true)} testID="sign-out">
                     {t('account.signOut')}
                 </BigButton>
             ) : null}
@@ -435,6 +453,8 @@ export function AccountScreen({
                             variant="destructive"
                             onPress={() => {
                                 setConfirmingSignOut(false);
+                                if (signingOut) return;
+                                setSigningOut(true);
                                 onSignOut();
                             }}
                             testID="sign-out-confirm-yes"

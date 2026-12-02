@@ -18,7 +18,7 @@
  *     to say it could not be changed.
  */
 import React, { useCallback, useMemo, useState } from 'react';
-import { XStack, YStack } from 'tamagui';
+import { Spinner, XStack, YStack } from 'tamagui';
 import { Body, Secondary } from '../ui/Text';
 import { Field } from '../ui/Field';
 import { Button } from '../ui/Button';
@@ -162,7 +162,15 @@ export function ProfileEditScreen({
             {!isOnline ? <Banner tone="neutral" message={t('profile.offlineNotice')} testID="profile-offline" /> : null}
 
             <XStack alignItems="center" gap={14} testID="profile-photo">
-                <Avatar url={photoUrl ?? driver?.photo_url ?? driver?.avatar_url} name={valueOf('name')} size={76} />
+                <YStack width={76} height={76}>
+                    <Avatar url={photoUrl ?? driver?.photo_url ?? driver?.avatar_url} name={valueOf('name')} size={76} />
+                    {/* The new photo is on its way: a spinner over the old one until it is answered. */}
+                    {isSavingPhoto ? (
+                        <YStack position="absolute" top={0} left={0} right={0} bottom={0} borderRadius={38} alignItems="center" justifyContent="center" backgroundColor="rgba(0,0,0,0.35)" testID="profile-photo-saving">
+                            <Spinner size="small" color="white" />
+                        </YStack>
+                    ) : null}
+                </YStack>
                 <YStack flex={1} gap={space[2]} alignItems="flex-start">
                     {/* A photo is megabytes; it is only offered with a connection. */}
                     {isOnline ? (

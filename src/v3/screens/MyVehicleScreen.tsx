@@ -25,6 +25,7 @@
  */
 import { useMemo, useState } from 'react';
 import { Image, TextInput } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { XStack, YStack } from 'tamagui';
 import { Body, Secondary } from '../ui/Text';
 import { Banner, Skeleton } from '../ui/Banner';
@@ -53,6 +54,8 @@ import { Marked, PairButton, SummaryRow, VanDrawing, VehicleMessage, VIcon, type
 
 
 const HERO_HEIGHT = 168;
+/** The mockup's status bar, part of its 168-point hero. */
+const MOCKUP_STATUS_BAR = 44;
 
 /** A number with a narrow gap between thousands, as the mockups set odometers: "84 212". */
 const reading = (value: number) => formatNumber(Math.round(value));
@@ -148,6 +151,13 @@ export function MyVehicleScreen({
     onReachDispatch?: () => void;
 }) {
     const { t } = useTranslation();
+    /*
+     * Full bleed, as the mockup (VehicleA): the hero runs up under the status bar (the route asks
+     * the shell not to pad for it) and is as tall as the mockup's below it; the round buttons sit
+     * just under the status bar.
+     */
+    const insets = useSafeAreaInsets();
+    const heroHeight = HERO_HEIGHT - MOCKUP_STATUS_BAR + insets.top;
     const { isOnline } = useSync();
     const muted = useColor('textMuted');
     const ink = useColor('textPrimary');
@@ -170,7 +180,7 @@ export function MyVehicleScreen({
 
     if (!vehicleId) {
         return (
-            <YStack flex={1} backgroundColor="$background" testID="vehicle-none">
+            <YStack flex={1} backgroundColor="$background" paddingTop={insets.top} testID="vehicle-none">
                 <YStack flex={1} justifyContent="center" alignItems="center" gap={10} paddingHorizontal={32}>
                     <VanDrawing width={48} color="textMuted" strokeWidth={4} />
                     <Body fontSize={17} fontWeight="800" center testID="vehicle-none-banner">
@@ -192,7 +202,7 @@ export function MyVehicleScreen({
     if (isLoading && !vehicle) {
         return (
             <YStack flex={1} backgroundColor="$background" gap={space[3]} testID="vehicle-loading">
-                <Skeleton height={HERO_HEIGHT} borderRadius={0} />
+                <Skeleton height={heroHeight} borderRadius={0} />
                 <YStack paddingHorizontal={space[4]} gap={space[3]}>
                     <Skeleton height={56} borderRadius={12} />
                     <Skeleton height={62} borderRadius={16} />
@@ -204,7 +214,7 @@ export function MyVehicleScreen({
 
     if (!vehicle) {
         return (
-            <YStack flex={1} backgroundColor="$background" padding={space[4]} justifyContent="center" testID="vehicle-error">
+            <YStack flex={1} backgroundColor="$background" padding={space[4]} paddingTop={insets.top + space[4]} justifyContent="center" testID="vehicle-error">
                 <FailureState error={error as never} isOnline={isOnline} onRetry={reload} t={t} testID="vehicle-error" />
             </YStack>
         );
@@ -334,15 +344,15 @@ export function MyVehicleScreen({
                 }
             >
                 {/* The photo, or the van drawn in line; the way back and Change over it, the plate and where it stands under. */}
-                <YStack marginHorizontal={-space[4]} marginTop={-space[1]} height={HERO_HEIGHT} backgroundColor="$surfaceRaised" testID="vehicle-hero">
+                <YStack marginHorizontal={-space[4]} marginTop={-space[1]} height={heroHeight} backgroundColor="$surfaceRaised" testID="vehicle-hero">
                     {photo ? (
-                        <Image source={{ uri: photo }} style={{ width: '100%', height: HERO_HEIGHT }} resizeMode="cover" accessibilityLabel={t('me.vehicle.photoOf', { name })} accessibilityIgnoresInvertColors />
+                        <Image source={{ uri: photo }} style={{ width: '100%', height: heroHeight }} resizeMode="cover" accessibilityLabel={t('me.vehicle.photoOf', { name })} accessibilityIgnoresInvertColors />
                     ) : (
                         <YStack position="absolute" top={0} left={0} right={0} bottom={0} alignItems="center" justifyContent="center" accessibilityRole="image" accessibilityLabel={t('me.vehicle.photoOf', { name })}>
                             <VanDrawing width={110} color="textMuted" />
                         </YStack>
                     )}
-                    <XStack position="absolute" top={12} left={16} right={16} alignItems="center" justifyContent="space-between">
+                    <XStack position="absolute" top={insets.top} left={16} right={16} alignItems="center" justifyContent="space-between">
                         {onBack ? (
                             <Glass round label={t('common.back')} onPress={onBack} testID="vehicle-back">
                                 <YStack style={isRTL() ? { transform: [{ scaleX: -1 }] } : undefined}>

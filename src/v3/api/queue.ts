@@ -44,6 +44,8 @@ export interface QueuedMutation {
     lastError?: string;
     /** HTTP status of the last failure, when there was a response at all. */
     lastStatus?: number;
+    /** The server's reason code with it, when it sent one (`order_not_dispatched`, …). */
+    lastCode?: string;
     /**
      * The driver this work belongs to.
      *
@@ -83,7 +85,7 @@ const STORAGE_KEY = 'api.queue';
 /** Give up retrying after this many attempts; the entry parks as `failed`. */
 export const MAX_ATTEMPTS = 8;
 
-export type SendFn = (item: QueuedMutation) => Promise<{ ok: true } | { ok: false; status?: number; message: string }>;
+export type SendFn = (item: QueuedMutation) => Promise<{ ok: true } | { ok: false; status?: number; message: string; code?: string }>;
 
 let counter = 0;
 
@@ -228,6 +230,7 @@ export class MutationQueue {
 
                 item.lastError = result.message;
                 item.lastStatus = result.status;
+                item.lastCode = result.code;
 
                 const permanent = typeof result.status === 'number' && result.status >= 400 && result.status < 500 && result.status !== 408 && result.status !== 429;
 

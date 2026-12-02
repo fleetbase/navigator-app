@@ -211,10 +211,16 @@ export function OptimisePreviewScreen({ manifestId, onDone }: OptimisePreviewScr
 
     // Asked once the route is loaded and there is signal, and again when signal comes back.
     const asked = useRef(false);
+    const planning = useRef(false);
     const ask = useCallback(async () => {
+        // "Plan again" pressed twice asks once.
+        if (planning.current) return;
+        planning.current = true;
         setPlanFailed(false);
         setNotice((was) => (was === 'conflict' ? null : was));
-        const outcome = await plan(position);
+        const outcome = await plan(position).finally(() => {
+            planning.current = false;
+        });
         if (outcome.kind === 'applied') onDone?.();
         else if (outcome.kind === 'failed') setPlanFailed(true);
     }, [onDone, plan, position]);
@@ -237,8 +243,10 @@ export function OptimisePreviewScreen({ manifestId, onDone }: OptimisePreviewScr
     /* With no signal: the phone's own straight-line walk, to look at only. */
     const local = useMemo(() => (proposal ? null : previewOptimise(manifest, position ?? undefined)), [manifest, position, proposal]);
 
+    const using = useRef(false);
     const use = useCallback(async () => {
-        if (!proposal) return;
+        if (!proposal || using.current) return;
+        using.current = true;
         setNotice(null);
         const outcome = await resequence({
             stopIds: proposal.stops.map((s) => s.id),
@@ -246,6 +254,8 @@ export function OptimisePreviewScreen({ manifestId, onDone }: OptimisePreviewScr
             source: 'optimise',
             proposalToken: proposal.proposal_token,
             from: position,
+        }).finally(() => {
+            using.current = false;
         });
         if (outcome === 'applied' || outcome === 'queued') onDone?.();
         else if (outcome === 'pending') setNotice('pending');
@@ -390,7 +400,7 @@ export function OptimisePreviewScreen({ manifestId, onDone }: OptimisePreviewScr
                 </XStack>
 
                 {notice === 'conflict' || stale ? (
-                    <Banner tone="warning" message={t('routeOptimise.dispatchChanged')} action={{ label: t('routeOptimise.planAgain'), onPress: () => void ask() }} testID="optimise-conflict" />
+                    <Banner tone="warning" message={t('routeOptimise.dispatchChanged')} action={{ label: t('routeOptimise.planAgain'), onPress: () => void ask(), busy: isPlanning }} testID="optimise-conflict" />
                 ) : null}
                 {notice === 'pending' ? <Banner tone="brand" message={t('routeOptimise.sentForApproval')} action={{ label: t('common.done'), onPress: () => onDone?.() }} testID="optimise-pending" /> : null}
                 {notice === 'failed' ? <Banner tone="danger" message={t('optimise.failed')} testID="optimise-failed" /> : null}
@@ -419,7 +429,7 @@ export function OptimisePreviewScreen({ manifestId, onDone }: OptimisePreviewScr
                     <Button flex={1} variant="secondary" onPress={onDone} disabled={isSaving} testID="optimise-discard">
                         {t('routeOptimise.keepMine')}
                     </Button>
-                    <Button flex={1.7} onPress={() => void use()} loading={isSaving} disabled={!proposal || !isOnline || isPlanning || notice === 'pending' || notice === 'conflict' || stale} testID="optimise-apply">
+                    <Button flex={1.7} onPress={() => void use()} loading={isSaving || (isPlanning && !!proposal)} disabled={!proposal || !isOnline || isPlanning || notice === 'pending' || notice === 'conflict' || stale} testID="optimise-apply">
                         {t('routeOptimise.useThisRoute')}
                     </Button>
                 </XStack>

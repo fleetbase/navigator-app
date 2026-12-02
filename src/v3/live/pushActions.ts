@@ -28,6 +28,7 @@ import { mutationQueue } from '../api/queue';
 import { mmkv, readJSON, remove, writeJSON } from '../api/storage';
 import { manifestStore, type ManifestStopRecord } from '../data/manifestStore';
 import { orderStore, type OrderRecord } from '../data/orderStore';
+import { isNotDispatchedError, stopAwaitsDispatch } from '../data/dispatchGate';
 import { t } from '../i18n';
 import { ACTION, ARRIVAL_TYPE, CATEGORY, isNavigatorAction } from './actionIds';
 import { nativeLive } from './nativeLive';
@@ -278,7 +279,7 @@ export async function performPushAction(input: PushActionInput): Promise<void> {
  * waypoint screen sends, queued without signal, and reflected on the phone at
  * once so Home and the Live Activity move on.
  */
-export async function arrive(data: Record<string, unknown>, source: 'notification' | 'live_activity'): Promise<'sent' | 'queued' | 'failed'> {
+export async function arrive(data: Record<string, unknown>, source: 'notification' | 'live_activity'): Promise<'sent' | 'queued' | 'failed' | 'not-dispatched'> {
     const manifestId = str(data.manifest);
     const stopId = str(data.stop);
     const place = str(data.place) ?? '';
@@ -287,6 +288,11 @@ export async function arrive(data: Record<string, unknown>, source: 'notificatio
     if (!session) return 'failed';
     const stop: ManifestStopRecord | undefined = manifestStore.stop(manifestId, stopId);
     if (stop && stop.status !== 'pending') return 'sent';
+    // Its order still waits for dispatch: nothing is done at the waypoint yet (the server refuses it too).
+    if (stop && stopAwaitsDispatch(stop)) {
+        notify(t('dispatchHold.pushTitle'), t('dispatchHold.pushBody', { place }));
+        return 'not-dispatched';
+    }
     const meta: Record<string, unknown> = {
         ...(stop?.meta ?? {}),
         arrival_check: source,
@@ -301,7 +307,11 @@ export async function arrive(data: Record<string, unknown>, source: 'notificatio
         const row = ((result as { data?: unknown })?.data ?? result) as ManifestStopRecord;
         manifestStore.updateStop(manifestId, stopId, row?.id ? row : { status: 'arrived' });
         return 'sent';
-    } catch {
+    } catch (err) {
+        if (isNotDispatchedError(err)) {
+            notify(t('dispatchHold.pushTitle'), t('dispatchHold.pushBody', { place }));
+            return 'not-dispatched';
+        }
         notify(t('pushActions.arrival.failed', { place }), t('pushActions.arrival.failedBody'));
         return 'failed';
     }

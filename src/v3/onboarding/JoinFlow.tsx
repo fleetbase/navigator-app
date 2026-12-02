@@ -8,7 +8,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { XStack, YStack, useTheme } from 'tamagui';
+import { Spinner, XStack, YStack, useTheme } from 'tamagui';
 import { Body, Caption, Secondary } from '../ui/Text';
 import { Field } from '../ui/Field';
 import { PhoneField } from '../ui/PhoneField';
@@ -103,12 +103,25 @@ export function JoinFlow({ initialCode, host, onBack, onScan, onSignIn, onCreate
         return () => clearTimeout(timer);
     }, [wait]);
 
+    // Set with the tap: a second tap (or the code filling in as the button is pressed) cannot send twice.
+    const inFlight = useRef(false);
+    const once = useCallback(async <R,>(run: () => Promise<R>): Promise<R | undefined> => {
+        if (inFlight.current) return undefined;
+        inFlight.current = true;
+        try {
+            return await run();
+        } finally {
+            inFlight.current = false;
+        }
+    }, []);
+
     const check = useCallback(
         async (value: string) => {
             const normalized = normalizeJoinCode(value);
             if (!normalized) return;
             setError(null);
-            const result = await lookup(normalized);
+            const result = await once(() => lookup(normalized));
+            if (!result) return;
             if (!result.ok || !result.info) {
                 setError(result.error ?? t('join.codeUnknown'));
                 return;
@@ -116,7 +129,7 @@ export function JoinFlow({ initialCode, host, onBack, onScan, onSignIn, onCreate
             setInfo(result.info);
             setStep('details');
         },
-        [lookup, t]
+        [lookup, t, once]
     );
 
     // A code that came with a QR code is checked without the driver typing anything.
@@ -132,7 +145,8 @@ export function JoinFlow({ initialCode, host, onBack, onScan, onSignIn, onCreate
 
     const send = useCallback(async () => {
         setError(null);
-        const result = await requestCode(normalizeJoinCode(joinCode), normalizePhone(phone), name.trim());
+        const result = await once(() => requestCode(normalizeJoinCode(joinCode), normalizePhone(phone), name.trim()));
+        if (!result) return;
         if (!result.ok) {
             setError(result.error ?? null);
             return;
@@ -140,12 +154,13 @@ export function JoinFlow({ initialCode, host, onBack, onScan, onSignIn, onCreate
         setCode('');
         setWait(RESEND_AFTER);
         setStep('verify');
-    }, [joinCode, phone, name, requestCode]);
+    }, [joinCode, phone, name, requestCode, once]);
 
     const finish = useCallback(
         async (entered?: string) => {
             setError(null);
-            const result = await create({ joinCode: normalizeJoinCode(joinCode), phone: normalizePhone(phone), code: entered ?? code, name });
+            const result = await once(() => create({ joinCode: normalizeJoinCode(joinCode), phone: normalizePhone(phone), code: entered ?? code, name }));
+            if (!result) return;
             if (!result.ok) {
                 setError(result.error ?? null);
                 setCode('');
@@ -153,7 +168,7 @@ export function JoinFlow({ initialCode, host, onBack, onScan, onSignIn, onCreate
             }
             onCreated?.(result.driver);
         },
-        [joinCode, phone, code, name, create, onCreated]
+        [joinCode, phone, code, name, create, onCreated, once]
     );
 
     if (step === 'details' && info) {
@@ -228,6 +243,10 @@ export function JoinFlow({ initialCode, host, onBack, onScan, onSignIn, onCreate
                     {error ? <Banner tone="danger" message={error} testID="join-error" /> : null}
                     {wait > 0 ? (
                         <Caption tabular>{t('otp.resendIn', { time: `0:${String(wait).padStart(2, '0')}` })}</Caption>
+                    ) : busy === 'code' ? (
+                        <XStack height={20} alignItems="center" testID="join-resend-busy">
+                            <Spinner size="small" color={'$primary' as never} />
+                        </XStack>
                     ) : (
                         <Body fontSize={15} fontWeight="700" tone="brand" onPress={busy ? undefined : send} testID="join-resend">
                             {t('otp.resend')}

@@ -10,7 +10,7 @@
  * offered only when the organisation lets drivers take breaks from the app
  * (`driver_breaks` in the Navigator settings); see shell/BreakDuty.
  */
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 export type DutyState = 'off' | 'on' | 'break';
 
@@ -44,6 +44,8 @@ export interface DutyProviderProps {
 export function DutyProvider({ children, isOnline = false, onToggleOnline, breakSupported = false, onBreak = false, onStartBreak, onEndBreak }: DutyProviderProps) {
     const [duty, setLocalDuty] = useState<DutyState>(isOnline ? (onBreak ? 'break' : 'on') : 'off');
     const [isChanging, setIsChanging] = useState(false);
+    // Set with the tap, so a second tap before the next render does not start a second change.
+    const changing = useRef(false);
     const [error, setError] = useState<Error | null>(null);
 
     // The provider mounts before sign-in, so the driver's status arrives as a change.
@@ -58,6 +60,8 @@ export function DutyProvider({ children, isOnline = false, onToggleOnline, break
                 return;
             }
 
+            if (changing.current) return;
+            changing.current = true;
             const previous = duty;
             setError(null);
             setIsChanging(true);
@@ -79,6 +83,7 @@ export function DutyProvider({ children, isOnline = false, onToggleOnline, break
                 setLocalDuty(previous);
                 setError(err as Error);
             } finally {
+                changing.current = false;
                 setIsChanging(false);
             }
         },

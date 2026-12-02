@@ -75,6 +75,8 @@ import {
     entityIdOf,
     placeLines,
     manifestStore,
+    stopAwaitsDispatch,
+    useNotDispatchedRefusals,
     type ArrivalCheck,
     type ManifestRecord,
     type ManifestStopRecord,
@@ -87,7 +89,7 @@ import { lockedByOf, usePinStop } from '../data/useRouteReorder';
 import { isOwnStop, stopKindOf, useRemoveStop } from '../data/useRouteStops';
 import { stepAnswerFor, useOrderWorkOrders, workOrderSettingsOf } from '../data/workOrderSteps';
 import { formatClock, formatDuration, formatMeters, formatMoney } from '../format';
-import { MapButton } from './orderDetail/OrderSheetParts';
+import { MapButton, WaitingNotice } from './orderDetail/OrderSheetParts';
 import { ItemRow } from './orderDetail/OrderSections';
 import { ItemPagerModal } from './item/ItemPagerModal';
 import { Section } from './jobs/parts';
@@ -162,6 +164,8 @@ export function StopDetailScreen({ manifestId, stopId, onBack, onNavigate, onOpe
     const { setPinned, isSaving: isPinning } = usePinStop(manifestId);
     const { remove, isRemoving } = useRemoveStop(manifestId);
     const breakHere = useStartBreakHere();
+    // Changes saved without signal and refused because the order was not dispatched.
+    const notDispatchedRefusals = useNotDispatchedRefusals(manifestId);
 
     const stop = useMemo(() => stops.find((s) => s.id === stopId), [stops, stopId]);
     // The orders' waypoints at this same place, next to it in driving order: arrived at once, finished each on its own.
@@ -210,6 +214,7 @@ export function StopDetailScreen({ manifestId, stopId, onBack, onNavigate, onOpe
             const outcome = await update(target, input);
             if (outcome === 'queued') setNotice({ tone: 'neutral', text: t(keys.queued) });
             else if (outcome === 'sent') setNotice({ tone: 'success', text: t(keys.sent) });
+            else if (outcome === 'not-dispatched') setNotice({ tone: 'danger', text: t('dispatchHold.refused') });
             else setNotice({ tone: 'danger', text: t('stopDetail.updateFailed') });
             return outcome;
         },
@@ -226,7 +231,8 @@ export function StopDetailScreen({ manifestId, stopId, onBack, onNavigate, onOpe
                 arrival_check: check.kind,
                 ...('distanceM' in check ? { arrival_distance_m: Math.round(check.distanceM) } : {}),
             };
-            const targets = group.filter((s) => !isStopDone(s) && s.status !== 'arrived');
+            // An order still waiting for dispatch is not arrived at with the others here.
+            const targets = group.filter((s) => !isStopDone(s) && s.status !== 'arrived' && !stopAwaitsDispatch(s));
             for (const target of targets.length ? targets : [stop]) {
                 await send(target, { status: 'arrived', meta }, { queued: 'stopDetail.arrivedQueued', sent: 'stopDetail.arrivedSent' });
             }
@@ -464,8 +470,22 @@ export function StopDetailScreen({ manifestId, stopId, onBack, onNavigate, onOpe
     // The arrival saved on this phone and not sent yet (s209 I).
     const savedArrival = queue.items.find((item) => item.method === 'PATCH' && item.path === `manifest-stops/${stop.id}` && (item.body as { status?: string } | undefined)?.status === 'arrived' && item.status !== 'failed');
     const savedDistance = Number((item => (item?.body as { meta?: { arrival_distance_m?: unknown } } | undefined)?.meta?.arrival_distance_m)(savedArrival));
+    // Nothing is done here while the order waits for dispatch (data/dispatchGate, the order screen's rule).
+    const held = !kind && !done && stopAwaitsDispatch(focus ?? stop, order, flow);
+    const refusedHere = notDispatchedRefusals.find((item) => group.some((s) => item.path === `manifest-stops/${s.id}`));
 
     const stateCard = (() => {
+        if (refusedHere && !done) {
+            return (
+                <StateCard
+                    tone="warning"
+                    icon="phone"
+                    title={t('dispatchHold.queuedRefusedTitle')}
+                    body={t('dispatchHold.queuedRefusedBody', { time: formatClock(new Date(refusedHere.createdAt).toISOString()) })}
+                    testID="stop-refused-not-dispatched"
+                />
+            );
+        }
         if (savedArrival && !done) {
             const time = formatClock(new Date(savedArrival.createdAt).toISOString());
             return (
@@ -699,7 +719,15 @@ export function StopDetailScreen({ manifestId, stopId, onBack, onNavigate, onOpe
     else if (removeConfirm) actions = removeConfirm;
     else if (pickupSkip) actions = pickupSkip;
     else if (done) actions = null;
-    else if (kind) {
+    else if (held) {
+        // The order has not been dispatched: no arrival, step, completion or skip, as on the order screen.
+        actions = (
+            <YStack gap={8} testID="stop-actions-held">
+                <WaitingNotice title={t('dispatchHold.title')} body={t('dispatchHold.body')} testID="stop-waiting-for-dispatch" />
+                {navigateTo ? big(t('waypointScreen.action.navigate'), navigateTo, 'stop-navigate', { variant: 'secondary', icon: false }) : null}
+            </YStack>
+        );
+    } else if (kind) {
         // Your own waypoint: Log a fill-up or Start break, then Mark done and Remove (s209 G).
         const main =
             kind === 'fuel'
@@ -772,8 +800,8 @@ export function StopDetailScreen({ manifestId, stopId, onBack, onNavigate, onOpe
             <YStack gap={8} testID="stop-actions">
                 <XStack gap={8}>{firstRow}</XStack>
                 <XStack>
-                    {hereBelow ? <GhostButton label={t('waypointScreen.action.here')} onPress={arrive} disabled={isSaving} testID="stop-arrive" /> : null}
-                    {pinnable ? <GhostButton label={t('waypointScreen.action.doNext')} icon="pin" onPress={() => void pin(true)} disabled={isPinning} testID="stop-do-next" /> : null}
+                    {hereBelow ? <GhostButton label={t('waypointScreen.action.here')} onPress={arrive} busy={isSaving} testID="stop-arrive" /> : null}
+                    {pinnable ? <GhostButton label={t('waypointScreen.action.doNext')} icon="pin" onPress={() => void pin(true)} busy={isPinning} testID="stop-do-next" /> : null}
                     {quiet}
                 </XStack>
                 {pinnable || cantDeliver ? signalNote : null}

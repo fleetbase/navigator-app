@@ -236,47 +236,66 @@ export function FailedDeliveryScreen({ orderId, waypoint, initialReason, initial
         ...(position ? { latitude: position.latitude, longitude: position.longitude } : {}),
     });
 
+    /*
+     * Busy from the tap until the last order's answer (or its queued ack), the
+     * signature read included: `isSending` drops between the orders of a
+     * waypoint with several, and a second tap before the first render would
+     * send the attempt twice.
+     */
+    const [busy, setBusy] = useState(false);
+    const busyRef = useRef(false);
     const submit = useCallback(
         async (chosen: FailOutcome | 'dispatch', details: Partial<FailRequest> = {}) => {
-            if (!order) return;
-            setError(null);
-            const before = waypointNumber;
-            const ids = settling ? [orderId] : included;
-            const names: string[] = [];
-            let queued = false;
-            for (const id of ids) {
-                const target = orderStore.get(id) ?? (id === orderId ? order : undefined);
-                const body: FailRequest = settling
-                    ? { attempt: settling.id, outcome: chosen as FailOutcome, ...details }
-                    : {
-                          ...evidence(),
-                          ...(chosen === 'dispatch' ? { ask_dispatch: true } : { outcome: chosen }),
-                          // The waypoint, on an order with several: the one that failed here.
-                          ...(id === orderId && waypoint ? { waypoint } : {}),
-                          ...details,
-                      };
-                const result = await send(id, body);
-                if (result.outcome === 'failed') {
-                    setError(result.message);
-                    return;
-                }
-                if (result.outcome === 'queued') queued = true;
-                if (target) names.push(displayIdOf(target));
+            busyRef.current = true;
+            setBusy(true);
+            try {
+                await submitNow(chosen, details);
+            } finally {
+                busyRef.current = false;
+                setBusy(false);
             }
-            setReload((n) => n + 1);
-            // Sent to dispatch: the thread with dispatch takes over (idea D). Queued, it fell straight to trying later.
-            if (chosen === 'dispatch' && !queued) {
-                setPhase('form');
-                return;
-            }
-            setSent({ outcome: chosen, queued, before, names });
-            setPhase('sent');
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [order, orderId, included, send, settling, waypoint, waypointNumber, reason, note, calls, photos, position]
     );
+    const submitNow = async (chosen: FailOutcome | 'dispatch', details: Partial<FailRequest> = {}) => {
+        if (!order) return;
+        setError(null);
+        const before = waypointNumber;
+        const ids = settling ? [orderId] : included;
+        const names: string[] = [];
+        let queued = false;
+        for (const id of ids) {
+            const target = orderStore.get(id) ?? (id === orderId ? order : undefined);
+            const body: FailRequest = settling
+                ? { attempt: settling.id, outcome: chosen as FailOutcome, ...details }
+                : {
+                      ...evidence(),
+                      ...(chosen === 'dispatch' ? { ask_dispatch: true } : { outcome: chosen }),
+                      // The waypoint, on an order with several: the one that failed here.
+                      ...(id === orderId && waypoint ? { waypoint } : {}),
+                      ...details,
+                  };
+            const result = await send(id, body);
+            if (result.outcome === 'failed') {
+                setError(result.message);
+                return;
+            }
+            if (result.outcome === 'queued') queued = true;
+            if (target) names.push(displayIdOf(target));
+        }
+        setReload((n) => n + 1);
+        // Sent to dispatch: the thread with dispatch takes over (idea D). Queued, it fell straight to trying later.
+        if (chosen === 'dispatch' && !queued) {
+            setPhase('form');
+            return;
+        }
+        setSent({ outcome: chosen, queued, before, names });
+        setPhase('sent');
+    };
 
     const proceed = () => {
+        if (busyRef.current) return;
         if (dispatchDecides) return void submit('dispatch');
         if (!outcome) return;
         if (outcome === 'neighbour') return setPhase('neighbour');
@@ -285,10 +304,21 @@ export function FailedDeliveryScreen({ orderId, waypoint, initialReason, initial
     };
 
     const leaveWithNeighbour = async () => {
-        const signature = ink.strokes.length ? await pad.current?.read() : null;
+        if (busyRef.current) return;
+        busyRef.current = true;
+        setBusy(true);
+        let signature: string | null | undefined = null;
+        try {
+            signature = ink.strokes.length ? await pad.current?.read() : null;
+        } catch {
+            signature = null;
+        }
         void submit('neighbour', { neighbour_name: neighbourName.trim(), neighbour_house: neighbourHouse.trim(), ...(signature ? { signature } : {}) });
     };
-    const leaveInSafePlace = () => void submit('safe_place', { safe_place: safePlace.trim() || undefined, safe_place_photos: safePhotos });
+    const leaveInSafePlace = () => {
+        if (busyRef.current) return;
+        void submit('safe_place', { safe_place: safePlace.trim() || undefined, safe_place_photos: safePhotos });
+    };
 
     /* -- An attempt already waiting for dispatch: the thread (idea D) ------------ */
     const waiting = awaitingAttempt(order);
@@ -413,7 +443,7 @@ export function FailedDeliveryScreen({ orderId, waypoint, initialReason, initial
                 height={52}
                 label={ready ? t('failedDelivery.neighbour.done', { house: neighbourHouse.trim() }) : t('failedDelivery.neighbour.needed')}
                 off={!ready}
-                busy={isSending}
+                busy={busy || isSending}
                 onPress={() => void leaveWithNeighbour()}
                 testID="fail-neighbour-done"
             />
@@ -456,10 +486,10 @@ export function FailedDeliveryScreen({ orderId, waypoint, initialReason, initial
                 </Body>
             </YStack>
         );
-        foot = <FootAction height={52} label={safePhotos.length ? t('failedDelivery.safe.done') : t('failedDelivery.safe.photoFirst')} off={!safePhotos.length} busy={isSending} onPress={leaveInSafePlace} testID="fail-safe-done" />;
+        foot = <FootAction height={52} label={safePhotos.length ? t('failedDelivery.safe.done') : t('failedDelivery.safe.photoFirst')} off={!safePhotos.length} busy={busy || isSending} onPress={leaveInSafePlace} testID="fail-safe-done" />;
     } else {
         body = formView();
-        foot = <FootAction label={buttonLabel} off={buttonOff} busy={isSending} onPress={proceed} testID="fail-submit" />;
+        foot = <FootAction label={buttonLabel} off={buttonOff} busy={busy || isSending} onPress={proceed} testID="fail-submit" />;
     }
 
     const eyebrow =

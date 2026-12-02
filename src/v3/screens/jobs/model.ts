@@ -40,6 +40,7 @@ import { cachedOrderConfig } from '../../data/orderConfigCache';
 import { placeAddressOf, placeNameOf } from '../../data/placeText';
 import { humanizeStatus } from '../../theme/status';
 import { dayKey } from '../../data/orderStore';
+import { isOrderStarted } from '../../data/dispatchGate';
 
 export type PointRole = 'pickup' | 'waypoint' | 'dropoff';
 export type PointState = 'done' | 'current' | 'later' | 'skipped';
@@ -104,10 +105,8 @@ export function placeTitle(place?: { name?: string; address?: string } | null): 
     return place?.name ?? place?.address;
 }
 
-/** True once the driver has started the order. */
-export function isOrderStarted(order?: Partial<OrderRecord> | null): boolean {
-    return Boolean(order?.started_at || (order as { started?: unknown } | undefined)?.started);
-}
+/** True once the driver has started the order (data/dispatchGate, the one rule for it). */
+export { isOrderStarted };
 
 /** Every point on the order, in working order, with its state. */
 export function orderPoints(order?: Partial<OrderRecord> | null): OrderPoint[] {

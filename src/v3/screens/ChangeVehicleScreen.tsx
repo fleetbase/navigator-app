@@ -34,7 +34,7 @@ import { useSync } from '../shell';
 import { useScreenStyle } from '../ui/useScreenStyle';
 import { useVehicles, isAssignable } from '../data/useVehicles';
 import { useUpdateDriver } from '../data/useAccount';
-import { useUpdateOdometer, odometerOf, vehicleTitle, type VehicleRecord } from '../data/useVehicle';
+import { useUpdateOdometer, odometerOf, vehiclePhotoOf, vehicleTitle, type VehicleRecord } from '../data/useVehicle';
 import { useVehicleTrailers, trailerTitle } from '../data/useTrailers';
 import { useVehicleIssues, useTrailerCoupling } from '../data/useVehicleRecords';
 import { humanizeStatus } from '../theme/status';
@@ -180,18 +180,27 @@ export function ChangeVehicleScreen({
     const openHere = currentIssues.issues.filter((issue) => isOpenIssue(issue)).length;
     const currentPlate = current?.plate_number ?? undefined;
     const trailerPlates = behind.trailers.map((trailer) => trailer.plate_number ?? trailerTitle(trailer) ?? t('trailer.unnamed'));
+    // The search bar's place among the scroll view's children: after whichever notices are showing.
+    const stickyIndex = [queued, saveMessage, taken, !isOnline].filter(Boolean).length;
 
     return (
         <YStack flex={1} backgroundColor="$background" testID="change-vehicle">
             {header}
-            <ScrollView style={screen} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16, gap: 10 }} keyboardShouldPersistTaps="handled">
+            <ScrollView
+                style={screen}
+                contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16, gap: 10 }}
+                keyboardShouldPersistTaps="handled"
+                // The search stays at the top while the list scrolls under it.
+                stickyHeaderIndices={vehicles.length ? [stickyIndex] : undefined}
+            >
                 {queued ? <Banner tone="neutral" message={t('changeVehicle.queued')} testID="change-vehicle-queued" /> : null}
                 {saveMessage ? <Banner tone="danger" message={saveMessage} testID="change-vehicle-failed" /> : null}
                 {taken ? <Banner tone="danger" message={taken} testID="change-vehicle-taken" /> : null}
                 {!isOnline ? <VehicleMessage tone="neutral" icon="phone" title={t('myVehicle.change.needsSignal')} body={t('myVehicle.change.needsSignalBody')} testID="change-vehicle-offline" /> : null}
 
                 {vehicles.length ? (
-                    <>
+                    // Its own child of the scroll view (the sticky header), on the page's colour so rows pass under it.
+                    <YStack backgroundColor="$background" marginHorizontal={-16} paddingHorizontal={16} paddingBottom={6} marginBottom={-6} testID="change-vehicle-search-bar">
                         <XStack alignItems="center" gap={10} height={48} paddingHorizontal={14} borderRadius={14} backgroundColor="$surface" borderWidth={1} borderColor="$border">
                             <VIcon name="search" size={18} />
                             <TextInput
@@ -207,7 +216,11 @@ export function ChangeVehicleScreen({
                                 testID="change-vehicle-search"
                             />
                         </XStack>
+                    </YStack>
+                ) : null}
 
+                {vehicles.length ? (
+                    <>
                         <YStack gap={10} testID="change-vehicle-list">
                             {list.map(({ vehicle, standing }, i) => {
                                 // A vehicle another driver holds cannot be taken: two drivers must not end up on one vehicle.
@@ -229,6 +242,7 @@ export function ChangeVehicleScreen({
                                         status={status}
                                         statusTone={standing === 'free' ? 'success' : standing === 'offRoad' ? 'secondary' : 'secondary'}
                                         plate={vehicle.plate_number}
+                                        thumb={{ url: vehiclePhotoOf(vehicle) }}
                                         selected={!!vehicle.id && vehicle.id === pickedId}
                                         dim={standing === 'offRoad'}
                                         onPress={

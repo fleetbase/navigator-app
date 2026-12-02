@@ -17,7 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform, type AppStateStatus } from 'react-native';
 import * as DeviceInfo from 'react-native-device-info';
 import { useFleetbase, useReachable } from '../api';
-import { haversineM, ARRIVAL_RADIUS_M, manifestStore } from '../data';
+import { haversineM, ARRIVAL_RADIUS_M, manifestStore, stopAwaitsDispatch } from '../data';
 import { useDuty, useDeviceLocation } from '../shell';
 import { useSettings } from '../settings';
 import { useTranslation } from '../i18n/useTranslation';
@@ -349,7 +349,10 @@ export function LiveHost({ driverId, host, organizationName }: { driverId?: stri
         const now = was ? distance <= ARRIVAL_RADIUS_M + LEAVE_MARGIN_M : distance <= ARRIVAL_RADIUS_M;
         inside.current = { key: waypoint.key, inside: now };
         // Asked once per entry: "Not yet" asks again only after leaving and coming back.
-        if (now && !was && !waypoint.arrived && appState !== 'active' && Platform.OS !== 'web') postArrivalQuestion(waypoint);
+        // Not asked at a waypoint whose order still waits for dispatch: it cannot be arrived at yet.
+        const ref = stopFromKey(waypoint.key);
+        const held = ref ? stopAwaitsDispatch(manifestStore.stop(ref.manifestId, ref.stopId)) : false;
+        if (now && !was && !waypoint.arrived && !held && appState !== 'active' && Platform.OS !== 'web') postArrivalQuestion(waypoint);
     }, [online, waypoint, position, appState]);
 
     // Answered on the screen, or no longer the next waypoint: the question goes.

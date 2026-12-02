@@ -500,9 +500,12 @@ export function DriverTabs({
     const signOut = useMemo(
         () =>
             onSignOut
-                ? () => {
-                      void unregisterThisDevice(adapter).finally(onSignOut);
-                  }
+                ? // Returns when signed out, so the control that was pressed can show a spinner until then.
+                  // The unregister is given three seconds at most: signing out must not wait on it.
+                  (): Promise<void> =>
+                      Promise.race([unregisterThisDevice(adapter), new Promise<void>((resolve) => setTimeout(resolve, 3000))])
+                          .catch(() => undefined)
+                          .then(() => onSignOut())
                 : undefined,
         [adapter, onSignOut]
     );

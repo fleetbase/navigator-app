@@ -11,7 +11,7 @@
  * The server lets a driver couple trailers to their own vehicle only
  * (`POST /v1/trailers/{id}/attach|detach`, FleetOps 0.7.4).
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { TextInput } from 'react-native';
 import { XStack, YStack } from 'tamagui';
 import { ScrollView } from '../../ui/Scroll';
@@ -67,14 +67,19 @@ export function VehicleTrailerScreen({ vehicleId, reloadToken = 0, onBack, onOpe
     }, [all.trailers, coupled.trailers, query, vehicleId]);
     const picked = choices.find((choice) => choice.trailer.id === pickedId)?.trailer;
 
+    // One coupling change at a time: a second tap before the busy render does not send it twice.
+    const pressing = useRef(false);
     const detach = async (trailer: TrailerRecord) => {
-        const outcome = await coupling.detach(trailer.id);
+        if (pressing.current || coupling.busy) return;
+        pressing.current = true;
+        const outcome = await coupling.detach(trailer.id).finally(() => (pressing.current = false));
         if (outcome === 'done') setToken((n) => n + 1);
     };
 
     const attach = async () => {
-        if (!picked || !vehicleId) return;
-        const outcome = await coupling.attach(picked.id, vehicleId);
+        if (!picked || !vehicleId || pressing.current || coupling.busy) return;
+        pressing.current = true;
+        const outcome = await coupling.attach(picked.id, vehicleId).finally(() => (pressing.current = false));
         if (outcome === 'done' || outcome === 'queued') {
             setAttaching(false);
             setPickedId(null);

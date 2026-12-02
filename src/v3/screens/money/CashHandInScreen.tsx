@@ -19,7 +19,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { RefreshControl, TextInput, View } from 'react-native';
-import { XStack, YStack } from 'tamagui';
+import { Spinner, XStack, YStack } from 'tamagui';
 import { ScrollView } from '../../ui/Scroll';
 import { Body } from '../../ui/Text';
 import { Skeleton } from '../../ui/Banner';
@@ -74,6 +74,8 @@ export function CashHandInScreen({ driverId, reloadToken = 0, onBack, onOpenHand
     const [ink, setInk] = useState<Ink>(NO_INK);
     const [signature, setSignature] = useState<string | null>(null);
     const [sending, setSending] = useState(false);
+    const [sendingVia, setSendingVia] = useState<'form' | 'note' | 'console'>('form');
+    const sendingRef = useRef(false);
     const [failure, setFailure] = useState<string | null>(null);
     const [phase, setPhase] = useState<Phase>({ kind: 'form' });
     const [noteOpen, setNoteOpen] = useState(false);
@@ -132,7 +134,9 @@ export function CashHandInScreen({ driverId, reloadToken = 0, onBack, onOpenHand
 
     const send = useCallback(
         async (options: { acceptDifference?: boolean; note?: string; console?: boolean } = {}) => {
-            if (!driverId) return;
+            if (!driverId || sendingRef.current) return;
+            sendingRef.current = true;
+            setSendingVia(options.console ? 'console' : options.note !== undefined ? 'note' : 'form');
             setSending(true);
             setFailure(null);
             setCodeError(null);
@@ -154,6 +158,7 @@ export function CashHandInScreen({ driverId, reloadToken = 0, onBack, onOpenHand
                       });
                 settle(result);
             } finally {
+                sendingRef.current = false;
                 setSending(false);
             }
         },
@@ -245,7 +250,7 @@ export function CashHandInScreen({ driverId, reloadToken = 0, onBack, onOpenHand
                             }}
                             testID="cash-handin-count-again"
                         />
-                        <IssueButton label={t('money.states.sendWithNote')} onPress={() => setNoteOpen(true)} disabled={sending} testID="cash-handin-send-note" />
+                        <IssueButton label={t('money.states.sendWithNote')} onPress={() => setNoteOpen(true)} disabled={sending} busy={sending && sendingVia === 'note'} testID="cash-handin-send-note" />
                     </XStack>
                     {failure ? <IssueMessage tone="danger" icon="warning" title={t('money.handIn.failedTitle')} body={failure} /> : null}
                 </ScrollView>
@@ -403,15 +408,19 @@ export function CashHandInScreen({ driverId, reloadToken = 0, onBack, onOpenHand
                     </Body>
                 ) : null}
                 {failure ? <IssueMessage tone="danger" icon="warning" title={t('money.handIn.failedTitle')} body={failure} testID="cash-handin-failed" /> : null}
-                {!confirming ? (
-                    <LinkButton onPress={() => void send({ console: true })} testID="cash-handin-console">
+                {!confirming && sending && sendingVia === 'console' ? (
+                    <YStack height={48} alignItems="center" justifyContent="center" accessibilityState={{ busy: true }} testID="cash-handin-console">
+                        <Spinner size="small" color={'$textSecondary' as never} />
+                    </YStack>
+                ) : !confirming ? (
+                    <LinkButton onPress={sending ? undefined : () => void send({ console: true })} testID="cash-handin-console">
                         {receiver ? t('money.handIn.inConsole', { name: firstName }) : t('money.handIn.inConsoleNoName')}
                     </LinkButton>
                 ) : null}
             </ScrollView>
 
             <BottomBar>
-                <BigButton onPress={onHandIn} disabled={!ready} loading={sending} testID="cash-handin-submit">
+                <BigButton onPress={onHandIn} disabled={!ready || sending} loading={sending && sendingVia === 'form'} testID="cash-handin-submit">
                     {t('money.handIn.submit', { amount: money(amount, currency) })}
                 </BigButton>
             </BottomBar>

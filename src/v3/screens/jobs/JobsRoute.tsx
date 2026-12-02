@@ -21,9 +21,9 @@
  * the break; one the driver added can be swiped away ("Remove", with a confirm), and one
  * saved on the phone shows as "Saved on phone" until it is sent.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshControl } from 'react-native';
-import { XStack, YStack, useTheme } from 'tamagui';
+import { Spinner, XStack, YStack, useTheme } from 'tamagui';
 import { ScrollView } from '../../ui/Scroll';
 import { Body, Secondary } from '../../ui/Text';
 import { Banner, EmptyState, Skeleton } from '../../ui/Banner';
@@ -35,6 +35,8 @@ import {
     useQueuedResequenceConflict,
     useResequence,
     useStopUpdate,
+    stopAwaitsDispatch,
+    useNotDispatchedRefusals,
     type ManifestRecord,
     type ManifestStopRecord,
 } from '../../data';
@@ -184,7 +186,7 @@ function WaypointCard({
                             ) : null}
                         </YStack>
                     ) : null}
-                    {extras?.handle ? <RowHandle handle={extras.handle} /> : null}
+                    {extras?.busy ? <Spinner size="small" color={theme.textSecondary?.val as string} testID={`route-stop-busy-${waypoint.key}`} /> : extras?.handle ? <RowHandle handle={extras.handle} /> : null}
                 </XStack>
 
                 {waypoint.orderId && waypoint.trackingNumber ? (
@@ -259,18 +261,19 @@ function StopKindAction({ kind, plannedS, t }: { kind: 'fuel' | 'break'; planned
             alignItems="center"
             borderRadius={10}
             backgroundColor="$surfaceRaised"
-            onPress={kind === 'fuel' ? openFuelScan : () => void breakHere.start(plannedS)}
+            onPress={kind === 'fuel' ? openFuelScan : breakHere.busy ? undefined : () => void breakHere.start(plannedS)}
             hitSlop={{ top: 5, bottom: 6 }}
             pressStyle={{ opacity: 0.7 }}
             accessibilityRole="button"
             accessibilityLabel={label}
+            accessibilityState={{ busy: kind === 'break' && breakHere.busy }}
             testID={`route-stop-action-${kind}`}
         >
             <KindIcon name={kind} size={16} color={theme.textSecondary?.val as string} />
             <Body flex={1} fontSize={14} lineHeight={18} fontWeight="700" numberOfLines={1}>
                 {label}
             </Body>
-            <Glyph name="chevron" size={14} color={theme.textSecondary?.val as string} strokeWidth={2.6} />
+            {kind === 'break' && breakHere.busy ? <Spinner size="small" color={theme.textSecondary?.val as string} /> : <Glyph name="chevron" size={14} color={theme.textSecondary?.val as string} strokeWidth={2.6} />}
         </XStack>
     );
 }
@@ -377,13 +380,16 @@ export function JobsRoute({
      */
     const currentStop = stops.find((s) => s.id === waypoints[counts.currentIndex]?.stopId);
     const { update: updateStop } = useStopUpdate(manifest?.id);
+    // A waypoint change saved without signal and refused because its order was not dispatched: the route is read again.
+    useNotDispatchedRefusals(manifest?.id);
     const [autoArrivedId, setAutoArrivedId] = useState<string | undefined>();
     const autoArrive = useAutoArrive(
-        currentStop?.status === 'pending' ? currentStop : undefined,
+        // Not a waypoint whose order still waits for dispatch: nothing is done there yet.
+        currentStop?.status === 'pending' && !stopAwaitsDispatch(currentStop) ? currentStop : undefined,
         position,
         async (stop) => {
             const outcome = await updateStop(stop, { status: 'arrived', meta: { arrival_check: 'auto', arrival_position: toGeoPoint(position) } });
-            if (outcome !== 'failed') setAutoArrivedId(stop.id);
+            if (outcome === 'sent' || outcome === 'queued') setAutoArrivedId(stop.id);
         },
         { enabled: Boolean(manifest) && manifest?.status !== 'cancelled' }
     );
@@ -451,11 +457,24 @@ export function JobsRoute({
         },
         [resequence, revision, stopById, t]
     );
+    // The stop whose pin is being sent: a spinner on its row, and no second pin until it answers.
+    const [pinningId, setPinningId] = useState<string | undefined>();
+    const pinning = useRef(false);
     const pin = useCallback(
         async (stopId: string, pinned: boolean) => {
             const stop = stopById.get(stopId);
-            if (!stop) return;
-            const outcome = await setPinned(stop, pinned, revision);
+            if (!stop || pinning.current) return;
+            pinning.current = true;
+            setPinningId(stopId);
+            let outcome: Awaited<ReturnType<typeof setPinned>>;
+            try {
+                outcome = await setPinned(stop, pinned, revision);
+            } catch {
+                outcome = { kind: 'failed' } as Awaited<ReturnType<typeof setPinned>>;
+            } finally {
+                pinning.current = false;
+                setPinningId(undefined);
+            }
             if (outcome.kind === 'queued') setToast(t('routeReorder.savedOnPhone'));
             else if (outcome.kind === 'pending') setToast(t('routeReorder.sentForApproval'));
             else if (outcome.kind === 'conflict') setPinConflict(true);
@@ -496,6 +515,7 @@ export function JobsRoute({
     const { remove, isRemoving } = useRemoveStop(manifest?.id);
     const [removing, setRemoving] = useState<JobWaypoint | null>(null);
     const [removeError, setRemoveError] = useState<string | null>(null);
+    const removingRef = useRef(false);
     const canRemove = useCallback(
         (w: JobWaypoint) => Boolean(w.queuedId) || ((w.state === 'later' || w.state === 'current') && !w.arrived && Boolean(w.stopId) && isOwnStop(stopById.get(w.stopId as string))),
         [stopById]
@@ -511,8 +531,11 @@ export function JobsRoute({
             return;
         }
         const stop = target.stopId ? stopById.get(target.stopId) : undefined;
-        if (!stop) return;
-        const outcome = await remove(stop);
+        if (!stop || removingRef.current) return;
+        removingRef.current = true;
+        const outcome = await remove(stop).finally(() => {
+            removingRef.current = false;
+        });
         if (outcome === 'removed' || outcome === 'queued') {
             setRemoving(null);
             setToast(outcome === 'queued' ? t('routeStops.savedOnPhone') : t('routeStops.remove.removed'));
@@ -666,6 +689,7 @@ export function JobsRoute({
                                 onCommit={commitOrder}
                                 onRefused={(first, ahead) => setToast(refusedMessage(first, ahead))}
                                 onPin={(stopId, pinned) => void pin(stopId, pinned)}
+                                busyStopId={pinningId}
                                 onDragging={setDragging}
                                 canRemove={canRemove}
                                 onRemove={(w) => {

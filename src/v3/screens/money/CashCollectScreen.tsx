@@ -13,10 +13,10 @@
  * "They can't pay" goes back to the order and on to Can't deliver for it: the
  * order cannot be completed while cash is owed.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { XStack, YStack } from 'tamagui';
+import { Spinner, XStack, YStack } from 'tamagui';
 import { ScrollView } from '../../ui/Scroll';
 import { Body } from '../../ui/Text';
 import { Skeleton } from '../../ui/Banner';
@@ -94,13 +94,16 @@ export function CashCollectScreen({ orderId, driverId, onBack, onDone, onCantPay
         });
     };
 
+    const savingRef = useRef(false);
     const confirm = async () => {
-        if (!orderId || short) return;
+        if (!orderId || short || savingRef.current) return;
+        savingRef.current = true;
         setSaving(true);
         try {
             await recordCashCollected(adapter, orderId, due, givenMinor, currency);
             setDone({ tendered: givenMinor, at: new Date().toISOString() });
         } finally {
+            savingRef.current = false;
             setSaving(false);
         }
     };
@@ -321,12 +324,16 @@ export function CashCollectScreen({ orderId, driverId, onBack, onDone, onCantPay
                     onPress={short || saving ? undefined : () => void confirm()}
                     pressStyle={{ opacity: 0.85 }}
                     accessibilityRole="button"
-                    accessibilityState={{ disabled: short, busy: saving }}
+                    accessibilityState={{ disabled: short || saving, busy: saving }}
                     testID="cash-collect-confirm"
                 >
-                    <Body fontSize={18} lineHeight={24} fontWeight="800" color={short ? '$textSecondary' : '$background'} numberOfLines={1}>
-                        {short ? t('money.collect.notEnough') : t('money.collect.iHave', { amount: money(due, currency) })}
-                    </Body>
+                    {saving ? (
+                        <Spinner size="small" color={'$background' as never} />
+                    ) : (
+                        <Body fontSize={18} lineHeight={24} fontWeight="800" color={short ? '$textSecondary' : '$background'} numberOfLines={1}>
+                            {short ? t('money.collect.notEnough') : t('money.collect.iHave', { amount: money(due, currency) })}
+                        </Body>
+                    )}
                 </XStack>
                 <LinkButton onPress={onCantPay ?? onBack} testID="cash-collect-cant-pay">
                     {t('money.collect.cantPay')}

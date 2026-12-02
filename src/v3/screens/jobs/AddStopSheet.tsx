@@ -14,7 +14,7 @@
  * Where it goes is the server's answer (a dry run) with signal; without, the phone's own
  * straight-line estimate, and the stop is saved on the phone and sent with signal.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { XStack, YStack, useTheme } from 'tamagui';
 import { Body } from '../../ui/Text';
@@ -111,10 +111,14 @@ export function AddStopSheet({
             ? t('routeStops.add.fitsFirst')
             : t('routeStops.add.add');
 
+    const submitting = useRef(false);
     const submit = async () => {
-        if (!input) return;
+        if (!input || submitting.current) return;
+        submitting.current = true;
         setError(null);
-        const outcome = await add(input, fit);
+        const outcome = await add(input, fit).finally(() => {
+            submitting.current = false;
+        });
         if (outcome.kind === 'added') {
             const after = outcome.afterStopId ? stops.find((s) => s.id === outcome.afterStopId) : undefined;
             const afterName = (after?.place?.name as string | undefined) ?? after?.label ?? fit?.afterName ?? undefined;

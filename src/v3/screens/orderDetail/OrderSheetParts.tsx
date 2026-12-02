@@ -14,7 +14,7 @@ import { useEffect, useRef } from 'react';
 import { Image } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import Svg, { Path } from 'react-native-svg';
-import { XStack, YStack, useTheme } from 'tamagui';
+import { Spinner, XStack, YStack, useTheme } from 'tamagui';
 import { Body, Secondary } from '../../ui/Text';
 import { StatusPill } from '../../ui/StatusPill';
 import { SheetModal } from '../../ui/SheetModal';
@@ -67,9 +67,13 @@ export function MapButton({ icon, label, onPress, badge, busy, testID }: { icon:
             accessibilityState={{ busy: !!busy }}
             testID={testID}
         >
-            <Svg width={icon === 'share' || icon === 'expand' ? 18 : 20} height={icon === 'share' || icon === 'expand' ? 18 : 20} viewBox="0 0 24 24" fill="none" stroke={theme.textPrimary?.val as string} strokeWidth={icon === 'chat' ? 2.2 : 2.4} strokeLinecap="round" strokeLinejoin="round">
-                <Path d={MAP_BUTTON_PATHS[icon]} />
-            </Svg>
+            {busy ? (
+                <Spinner size="small" color={'$textPrimary' as never} />
+            ) : (
+                <Svg width={icon === 'share' || icon === 'expand' ? 18 : 20} height={icon === 'share' || icon === 'expand' ? 18 : 20} viewBox="0 0 24 24" fill="none" stroke={theme.textPrimary?.val as string} strokeWidth={icon === 'chat' ? 2.2 : 2.4} strokeLinecap="round" strokeLinejoin="round">
+                    <Path d={MAP_BUTTON_PATHS[icon]} />
+                </Svg>
+            )}
             <CountBadge count={badge} offset={-3} />
         </YStack>
     );
@@ -233,6 +237,29 @@ export interface NowNote {
 }
 
 /**
+ * "Waiting for dispatch": the order is waiting on someone else, what for, and what happens
+ * then. On the order's Now card, and in the Waypoint screen's foot in place of its action.
+ */
+export function WaitingNotice({ title, body, testID = 'order-waiting-dispatch' }: { title: string; body: string; testID?: string }) {
+    const theme = useTheme();
+    return (
+        <XStack alignItems="flex-start" gap={10} paddingVertical={10} paddingHorizontal={10} borderRadius={12} backgroundColor="$surfaceRaised" borderWidth={1} borderColor="$border" accessible accessibilityLabel={`${title}. ${body}`} testID={testID}>
+            <YStack marginTop={2} flexShrink={0}>
+                <HomeIcon name="clock" color={theme.textSecondary?.val as string} size={18} />
+            </YStack>
+            <YStack flex={1} minWidth={0} gap={2}>
+                <Body fontSize={16} lineHeight={21} fontWeight="800">
+                    {title}
+                </Body>
+                <Secondary fontSize={14} lineHeight={20}>
+                    {body}
+                </Secondary>
+            </YStack>
+        </XStack>
+    );
+}
+
+/**
  * Where the order stands, what comes next, and how far the next waypoint is.
  * The one card on the sheet with the brand's ring around it, because it is the
  * one about this moment.
@@ -293,21 +320,7 @@ export function NowCard({
                         </YStack>
                     </XStack>
                 ) : null}
-                {waiting ? (
-                    <XStack alignItems="flex-start" gap={10} paddingVertical={10} paddingHorizontal={10} borderRadius={12} backgroundColor="$surfaceRaised" borderWidth={1} borderColor="$border" testID="order-waiting-dispatch">
-                        <YStack marginTop={2} flexShrink={0}>
-                            <HomeIcon name="clock" color={theme.textSecondary?.val as string} size={18} />
-                        </YStack>
-                        <YStack flex={1} minWidth={0} gap={2}>
-                            <Body fontSize={16} lineHeight={21} fontWeight="800">
-                                {waiting.title}
-                            </Body>
-                            <Secondary fontSize={14} lineHeight={20}>
-                                {waiting.body}
-                            </Secondary>
-                        </YStack>
-                    </XStack>
-                ) : null}
+                {waiting ? <WaitingNotice title={waiting.title} body={waiting.body} /> : null}
                 {line || note ? (
                     <YStack gap={2} testID="order-eta-strip">
                         {line ? (

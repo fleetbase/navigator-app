@@ -10,7 +10,7 @@
  */
 import type { ReactNode } from 'react';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { XStack, YStack } from 'tamagui';
+import { Spinner, XStack, YStack } from 'tamagui';
 import { Body } from '../../ui/Text';
 import { humanizeTerm } from '../../data/useIssues';
 import { instantOf } from '../../data/issueFollow';
@@ -412,7 +412,7 @@ export function IssueMessage({ tone, icon, title, body, alert, testID }: { tone:
 }
 
 /** The states board's 52-high button: primary, or the quiet secondary beside it. */
-export function IssueButton({ label, kind = 'primary', icon, onPress, disabled, testID }: { label: string; kind?: 'primary' | 'secondary'; icon?: IssueIconName; onPress?: () => void; disabled?: boolean; testID?: string }) {
+export function IssueButton({ label, kind = 'primary', icon, onPress, disabled, busy, testID }: { label: string; kind?: 'primary' | 'secondary'; icon?: IssueIconName; onPress?: () => void; disabled?: boolean; /** Its press is still being answered: a spinner in place of the label, and no second press. */ busy?: boolean; testID?: string }) {
     const primary = kind === 'primary';
     return (
         <XStack
@@ -426,18 +426,24 @@ export function IssueButton({ label, kind = 'primary', icon, onPress, disabled, 
             backgroundColor={primary ? '$primary' : '$surfaceRaised'}
             borderWidth={primary ? 0 : 1}
             borderColor="$textMuted"
-            opacity={disabled ? 0.5 : 1}
-            onPress={disabled ? undefined : onPress}
+            opacity={disabled && !busy ? 0.5 : 1}
+            onPress={disabled || busy ? undefined : onPress}
             pressStyle={{ opacity: 0.85 }}
             accessibilityRole="button"
             accessibilityLabel={label}
-            accessibilityState={{ disabled: !!disabled }}
+            accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}
             testID={testID}
         >
-            {icon ? <IssueIcon name={icon} size={18} strokeWidth={2.4} color={primary ? 'onPrimary' : 'textPrimary'} /> : null}
-            <Body fontSize={17} lineHeight={22} fontWeight="800" color={primary ? '$onPrimary' : '$textPrimary'} numberOfLines={1}>
-                {label}
-            </Body>
+            {busy ? (
+                <Spinner size="small" color={(primary ? '$onPrimary' : '$textPrimary') as never} />
+            ) : (
+                <>
+                    {icon ? <IssueIcon name={icon} size={18} strokeWidth={2.4} color={primary ? 'onPrimary' : 'textPrimary'} /> : null}
+                    <Body fontSize={17} lineHeight={22} fontWeight="800" color={primary ? '$onPrimary' : '$textPrimary'} numberOfLines={1}>
+                        {label}
+                    </Body>
+                </>
+            )}
         </XStack>
     );
 }

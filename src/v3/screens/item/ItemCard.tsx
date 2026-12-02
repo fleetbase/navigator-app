@@ -27,7 +27,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, type TextInput } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { XStack, YStack, useTheme } from 'tamagui';
+import { Spinner, XStack, YStack, useTheme } from 'tamagui';
 import { ScrollView } from '../../ui/Scroll';
 import { Body, Micro, Secondary } from '../../ui/Text';
 import { Button } from '../../ui/Button';
@@ -362,6 +362,9 @@ export function ItemCard({
     /** Where a change was saved on the phone rather than sent, so the note about it sits by the change. */
     const [queuedIn, setQueuedIn] = useState<'status' | 'note' | 'details' | null>(null);
     const [damageBusy, setDamageBusy] = useState(false);
+    // A second tap before the busy render would send the flip twice (and flip it back).
+    const damageInFlight = useRef(false);
+    const saveInFlight = useRef(false);
     const [damageError, setDamageError] = useState<string | null>(null);
 
     // The host counts scans across the order, and needs each item's full record for that.
@@ -512,7 +515,8 @@ export function ItemCard({
             return;
         }
         // Only what the server said may change is ever sent.
-        if (!isEditable(field)) return;
+        if (!isEditable(field) || saveInFlight.current) return;
+        saveInFlight.current = true;
         setIsSaving(true);
         setSaveError(null);
         try {
@@ -528,18 +532,20 @@ export function ItemCard({
         } catch (err) {
             setSaveError((err as Error).message);
         } finally {
+            saveInFlight.current = false;
             setIsSaving(false);
         }
     };
 
     const toggleDamaged = async () => {
-        if (damageBusy) return;
+        if (damageBusy || damageInFlight.current) return;
         if (!id) {
             setDamageError(t('editPayloadItem.missingIdentifier'));
             return;
         }
         const next = !damaged;
         setDamagedOverride(next);
+        damageInFlight.current = true;
         setDamageBusy(true);
         setDamageError(null);
         try {
@@ -551,6 +557,7 @@ export function ItemCard({
             setDamagedOverride(!next);
             setDamageError((err as Error).message);
         } finally {
+            damageInFlight.current = false;
             setDamageBusy(false);
         }
     };
@@ -742,7 +749,7 @@ export function ItemCard({
                                     testID="flag-damaged"
                                 >
                                     <YStack width={36} height={36} borderRadius={12} flexShrink={0} alignItems="center" justifyContent="center" backgroundColor={damaged ? '$dangerFill' : '$surfaceRaised'} testID={damaged ? 'item-damaged' : undefined}>
-                                        <HomeIcon name="issue" color={damaged ? dangerInk : secondaryInk} size={18} />
+                                        {damageBusy ? <Spinner size="small" color={(damaged ? dangerInk : secondaryInk) as never} /> : <HomeIcon name="issue" color={damaged ? dangerInk : secondaryInk} size={18} />}
                                     </YStack>
                                     <YStack flex={1} minWidth={0}>
                                         <Body fontSize={16} lineHeight={21} fontWeight="800">

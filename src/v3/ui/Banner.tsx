@@ -44,7 +44,8 @@ export interface BannerProps {
     message: string;
     /** Right-aligned meta, e.g. a queued count or a countdown. */
     meta?: string;
-    action?: { label: string; onPress: () => void };
+    /** `busy` while the action's call runs: a spinner on the button, and no second press. */
+    action?: { label: string; onPress: () => void; busy?: boolean };
     testID?: string;
 }
 
@@ -80,7 +81,7 @@ export function Banner({ tone = 'neutral', message, meta, action, testID }: Bann
                 </Micro>
             ) : null}
             {action ? (
-                <Button variant={tone === 'danger' ? 'destructive' : 'secondary'} height={34} paddingHorizontal={space[3]} onPress={action.onPress}>
+                <Button variant={tone === 'danger' ? 'destructive' : 'secondary'} height={34} paddingHorizontal={space[3]} loading={action.busy} onPress={action.onPress}>
                     {action.label}
                 </Button>
             ) : null}
@@ -117,7 +118,8 @@ export function EmptyState({
 }: {
     title: string;
     body?: string;
-    action?: { label: string; onPress: () => void };
+    /** `busy` while the action's call runs: a spinner on the button, and no second press. */
+    action?: { label: string; onPress: () => void; busy?: boolean };
     testID?: string;
 }) {
     return (
@@ -137,7 +139,7 @@ export function EmptyState({
             </Body>
             {body ? <Secondary center>{body}</Secondary> : null}
             {action ? (
-                <Button marginTop={space[2]} paddingHorizontal={space[5]} onPress={action.onPress}>
+                <Button marginTop={space[2]} paddingHorizontal={space[5]} loading={action.busy} onPress={action.onPress}>
                     {action.label}
                 </Button>
             ) : null}
@@ -162,12 +164,15 @@ export function ErrorState({
      * something has broken when nothing has.
      */
     tone = 'danger',
+    retrying,
     testID,
 }: {
     title: string;
     body?: string;
     onRetry?: () => void;
     retryLabel?: string;
+    /** The retry's call is running: a spinner on the button, and no second press. */
+    retrying?: boolean;
     tone?: 'danger' | 'calm';
     testID?: string;
 }) {
@@ -178,7 +183,7 @@ export function ErrorState({
             </Body>
             {body ? <Secondary center>{body}</Secondary> : null}
             {onRetry && retryLabel ? (
-                <Button variant="secondary" marginTop={space[2]} onPress={onRetry}>
+                <Button variant="secondary" marginTop={space[2]} loading={retrying} onPress={onRetry}>
                     {retryLabel}
                 </Button>
             ) : null}

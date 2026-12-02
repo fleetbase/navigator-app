@@ -16,6 +16,7 @@ export * from './useVehicle';
 export * from './orderStops';
 export * from './manifestStore';
 export * from './useManifests';
+export * from './dispatchGate';
 export * from './useManifestRoute';
 export * from './routeGeo';
 export * from './useOrderRecord';

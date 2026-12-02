@@ -15,7 +15,7 @@
  */
 import { useCallback, useState } from 'react';
 import { ScrollView } from '../ui/Scroll';
-import { XStack, YStack } from 'tamagui';
+import { Spinner, XStack, YStack } from 'tamagui';
 import { Body, Micro, Secondary } from '../ui/Text';
 import { Surface, Divider } from '../ui/Surface';
 import { Banner, EmptyState, Skeleton } from '../ui/Banner';
@@ -39,6 +39,8 @@ export function DestinationScreen({ orderId, onDone }: { orderId: string; onDone
     const { tracker, state, error, retry } = useTracker(orderId, reloadToken);
     const { setDestination, isSaving, error: saveError } = useSetDestination(orderId);
     const [queued, setQueued] = useState(false);
+    // The stop being set, for its spinner; a second tap waits for the first.
+    const [choosing, setChoosing] = useState<string | null>(null);
 
     /*
      * The stops and the current one come from the **payload**, which is where
@@ -60,8 +62,14 @@ export function DestinationScreen({ orderId, onDone }: { orderId: string; onDone
     const choose = useCallback(
         async (stop: OrderStop) => {
             const key = stop.id;
-            if (!key) return;
-            const outcome = await setDestination(key);
+            if (!key || choosing) return;
+            setChoosing(key);
+            let outcome: Awaited<ReturnType<typeof setDestination>>;
+            try {
+                outcome = await setDestination(key);
+            } finally {
+                setChoosing(null);
+            }
             if (outcome === 'queued') {
                 /*
                  * Deliberately not reflected optimistically. Everything else on
@@ -81,7 +89,7 @@ export function DestinationScreen({ orderId, onDone }: { orderId: string; onDone
                 onDone?.();
             }
         },
-        [onDone, setDestination]
+        [choosing, onDone, setDestination]
     );
 
     if (state === 'loading' && !stops.length) {
@@ -113,7 +121,7 @@ export function DestinationScreen({ orderId, onDone }: { orderId: string; onDone
                         const key = stop.id ?? String(i);
                         const isCurrent = !!currentKey && key === currentKey;
                         const done = completed.has(key);
-                        const selectable = !done && !isCurrent && !isSaving;
+                        const selectable = !done && !isCurrent && !isSaving && !choosing;
 
                         return (
                             <YStack key={key}>
@@ -144,6 +152,8 @@ export function DestinationScreen({ orderId, onDone }: { orderId: string; onDone
                                         <Micro tone="success" testID={`destination-done-${key}`}>
                                             {t('destination.done')}
                                         </Micro>
+                                    ) : choosing === key ? (
+                                        <Spinner size="small" color={'$textSecondary' as never} testID={`destination-saving-${key}`} />
                                     ) : (
                                         <Secondary fontSize={17}>{chevron()}</Secondary>
                                     )}

@@ -24,7 +24,7 @@
  *     issue, and the driver is told of each move by a notification.
  */
 import { useMemo } from 'react';
-import { XStack, YStack } from 'tamagui';
+import { Spinner, XStack, YStack } from 'tamagui';
 import { ScrollView } from '../../ui/Scroll';
 import { Body } from '../../ui/Text';
 import { Skeleton } from '../../ui/Banner';
@@ -187,10 +187,14 @@ export function WorkOrderScreen({ orderId, activityCode, reloadToken = 0, onBack
             </ScrollView>
             <FootBar row>
                 {onMessage ? (
-                    <XStack height={56} paddingHorizontal={18} alignItems="center" justifyContent="center" borderRadius={16} backgroundColor="$surface" borderWidth={1} borderColor="$border" opacity={messageBusy ? 0.6 : 1} onPress={messageBusy ? undefined : onMessage} pressStyle={{ opacity: 0.7 }} accessibilityRole="button" testID="work-order-message">
-                        <Body fontSize={16} lineHeight={21} fontWeight="700" numberOfLines={1}>
-                            {t('workOrder.message')}
-                        </Body>
+                    <XStack height={56} paddingHorizontal={18} alignItems="center" justifyContent="center" borderRadius={16} backgroundColor="$surface" borderWidth={1} borderColor="$border" opacity={messageBusy ? 0.6 : 1} onPress={messageBusy ? undefined : onMessage} pressStyle={{ opacity: 0.7 }} accessibilityRole="button" accessibilityLabel={t('workOrder.message')} accessibilityState={{ busy: !!messageBusy, disabled: !!messageBusy }} testID="work-order-message">
+                        {messageBusy ? (
+                            <Spinner size="small" color={'$textPrimary' as never} />
+                        ) : (
+                            <Body fontSize={16} lineHeight={21} fontWeight="700" numberOfLines={1}>
+                                {t('workOrder.message')}
+                            </Body>
+                        )}
                     </XStack>
                 ) : null}
                 <XStack flex={1} height={56} alignItems="center" justifyContent="center" borderRadius={16} backgroundColor={canFinish ? '$primary' : '$surfaceRaised'} onPress={onNext} pressStyle={{ opacity: 0.85 }} accessibilityRole="button" testID="work-order-next">

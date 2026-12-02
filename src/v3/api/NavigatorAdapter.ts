@@ -199,6 +199,32 @@ export class NavigatorAdapter extends BrowserAdapter {
         const isMutation = MUTATIONS.has(upper);
         const idempotencyKey = isMutation ? this.newKey() : undefined;
 
+        const enqueue = (): QueuedAck => {
+            const item = this.queue.enqueue({
+                method: upper as QueuedMutation['method'],
+                path,
+                body: data.body ? safeParse(data.body) : undefined,
+                label: this.describe(upper, path),
+                labelKey: describeMutation(upper, path).labelKey,
+                idempotencyKey,
+                // Stamped so this cannot be sent under the next
+                // driver's token if the handset changes hands.
+                ownerId: this.ownerId,
+            });
+            return { __queued: true, id: item.id, idempotencyKey: item.idempotencyKey };
+        };
+
+        /*
+         * Already known to be without signal (two failures and a failed direct
+         * check): a queueable mutation is saved on the phone at once rather
+         * than waiting out a request that will most likely time out, so the
+         * driver's tap finishes straight away. The probe keeps asking, and the
+         * queue is sent when the way back opens.
+         */
+        if (isMutation && !this.reachable && isQueueable(path)) {
+            return Promise.resolve(enqueue());
+        }
+
         return this.dispatch({
             url: options.url ?? this.url(path),
             method: upper,
@@ -216,21 +242,7 @@ export class NavigatorAdapter extends BrowserAdapter {
 
                 // Only transport failures queue. An HTTP error means the server
                 // saw the request and rejected it; replaying will not help.
-                if (isMutation && err.isTransport && isQueueable(path)) {
-                    const item = this.queue.enqueue({
-                        method: upper as QueuedMutation['method'],
-                        path,
-                        body: data.body ? safeParse(data.body) : undefined,
-                        label: this.describe(upper, path),
-                        labelKey: describeMutation(upper, path).labelKey,
-                        idempotencyKey,
-                        // Stamped so this cannot be sent under the next
-                        // driver's token if the handset changes hands.
-                        ownerId: this.ownerId,
-                    });
-                    const ack: QueuedAck = { __queued: true, id: item.id, idempotencyKey: item.idempotencyKey };
-                    return ack;
-                }
+                if (isMutation && err.isTransport && isQueueable(path)) return enqueue();
 
                 throw err;
             }
@@ -238,7 +250,7 @@ export class NavigatorAdapter extends BrowserAdapter {
     }
 
     /** Replay path for the queue — same transport, no re-queue on failure. */
-    private async sendQueued(item: QueuedMutation): Promise<{ ok: true } | { ok: false; status?: number; message: string }> {
+    private async sendQueued(item: QueuedMutation): Promise<{ ok: true } | { ok: false; status?: number; message: string; code?: string }> {
         try {
             await this.dispatch({
                 url: this.url(item.path),
@@ -249,7 +261,7 @@ export class NavigatorAdapter extends BrowserAdapter {
             return { ok: true };
         } catch (err) {
             const e = err as ApiError;
-            return { ok: false, status: e.status, message: e.message };
+            return { ok: false, status: e.status, message: e.message, code: e.code };
         }
     }
 

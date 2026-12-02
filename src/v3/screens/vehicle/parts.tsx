@@ -7,8 +7,9 @@
  * round 3 rather than beside it.
  */
 import React from 'react';
+import { Image } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { XStack, YStack } from 'tamagui';
+import { Spinner, XStack, YStack } from 'tamagui';
 import { Body, Secondary } from '../../ui/Text';
 import { RoundButton } from '../../onboarding/AuthScaffold';
 import { isRTL } from '../../i18n/direction';
@@ -260,15 +261,40 @@ export function PairButton({ label, kind = 'primary', onPress, disabled, loading
             accessibilityState={{ disabled: !!inert, busy: !!loading }}
             testID={testID}
         >
-            <Body fontSize={17} fontWeight="800" color={kind === 'primary' ? '$onPrimary' : '$textPrimary'} numberOfLines={1}>
-                {loading ? '…' : label}
-            </Body>
+            {loading ? (
+                <Spinner size="small" color={(kind === 'primary' ? '$onPrimary' : '$textPrimary') as never} />
+            ) : (
+                <Body fontSize={17} fontWeight="800" color={kind === 'primary' ? '$onPrimary' : '$textPrimary'} numberOfLines={1}>
+                    {label}
+                </Body>
+            )}
         </XStack>
     );
 }
 
 /** A vehicle or a trailer in a list: name over a status line, the plate at the right. 60 high. */
-export function UnitRow({ name, status, statusTone, plate, selected, dim, onPress, testID }: { name: string; status?: string; statusTone?: 'success' | 'warning' | 'danger' | 'secondary'; plate?: string | null; selected?: boolean; dim?: boolean; onPress?: () => void; testID?: string }) {
+export function UnitRow({
+    name,
+    status,
+    statusTone,
+    plate,
+    selected,
+    dim,
+    thumb,
+    onPress,
+    testID,
+}: {
+    name: string;
+    status?: string;
+    statusTone?: 'success' | 'warning' | 'danger' | 'secondary';
+    plate?: string | null;
+    selected?: boolean;
+    dim?: boolean;
+    /** A picture at the row's start: the vehicle's photo (`url`), else the van drawn in line, as Vehicle history's header. */
+    thumb?: { url?: string };
+    onPress?: () => void;
+    testID?: string;
+}) {
     return (
         <XStack
             minHeight={60}
@@ -287,6 +313,11 @@ export function UnitRow({ name, status, statusTone, plate, selected, dim, onPres
             accessibilityState={onPress ? { selected: !!selected } : undefined}
             testID={testID}
         >
+            {thumb ? (
+                <YStack width={56} height={44} borderRadius={10} backgroundColor="$surfaceRaised" borderWidth={1} borderColor="$border" alignItems="center" justifyContent="center" overflow="hidden" flexShrink={0} testID={testID ? `${testID}-thumb` : undefined}>
+                    {thumb.url ? <Image source={{ uri: thumb.url }} style={{ width: 56, height: 44 }} resizeMode="cover" accessibilityIgnoresInvertColors /> : <VanDrawing width={36} strokeWidth={5} />}
+                </YStack>
+            ) : null}
             <YStack flex={1} minWidth={0} gap={1}>
                 <Body fontSize={15} fontWeight="800" numberOfLines={1}>
                     {name}

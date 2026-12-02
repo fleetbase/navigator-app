@@ -210,6 +210,8 @@ export function OfferDeck({ mode, driverId, offers, reload, leadId, organization
     const [topId, setTopId] = useState<string | undefined>(leadId);
     const [ended, setEnded] = useState<{ order: OrderRecord; kind: EndedKind } | null>(null);
     const [pending, setPending] = useState<'accept' | 'decline' | null>(null);
+    // Set with the tap itself, so a second tap before the next render cannot answer twice.
+    const pendingRef = useRef(false);
     const [problem, setProblem] = useState<string | null>(null);
     /** Bumped when an offer is answered here, so the list of open offers is read again. */
     const [revision, setRevision] = useState(0);
@@ -345,11 +347,14 @@ export function OfferDeck({ mode, driverId, offers, reload, leadId, organization
 
     const take = useCallback(async () => {
         const order = shownTop;
-        if (!order || pending || ended) return;
+        if (!order || pending || pendingRef.current || ended) return;
+        pendingRef.current = true;
         setPending('accept');
         setProblem(null);
         leave(1);
-        const outcome = await accept(order.id);
+        const outcome = await accept(order.id).finally(() => {
+            pendingRef.current = false;
+        });
         if (!mounted.current) return;
         setPending(null);
         if (outcome === 'accepted') {
@@ -369,11 +374,14 @@ export function OfferDeck({ mode, driverId, offers, reload, leadId, organization
 
     const refuse = useCallback(async () => {
         const order = shownTop;
-        if (!order || pending || ended) return;
+        if (!order || pending || pendingRef.current || ended) return;
+        pendingRef.current = true;
         setPending('decline');
         setProblem(null);
         leave(-1);
-        const ok = await decline(order.id);
+        const ok = await decline(order.id).finally(() => {
+            pendingRef.current = false;
+        });
         if (!mounted.current) return;
         setPending(null);
         if (ok) {

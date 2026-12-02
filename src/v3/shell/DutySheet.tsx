@@ -7,7 +7,7 @@
  * reason, not hidden — a driver looking for "break" should learn it is
  * unavailable rather than conclude the app is broken.
  */
-import { XStack, YStack } from 'tamagui';
+import { Spinner, XStack, YStack } from 'tamagui';
 import { Body, Heading, Micro, Secondary } from '../ui/Text';
 import { Surface } from '../ui/Surface';
 import { Banner } from '../ui/Banner';
@@ -82,7 +82,7 @@ export function DutySheet({
                             pressStyle={unavailable ? undefined : { opacity: 0.7 }}
                             onPress={unavailable || isChanging ? undefined : () => onSelect(option)}
                             accessibilityRole="radio"
-                            accessibilityState={{ selected, disabled: unavailable || !!isChanging }}
+                            accessibilityState={{ selected, disabled: unavailable || !!isChanging, busy: selected && !!isChanging }}
                             accessibilityLabel={`${dutyLabel[option]}. ${unavailable ? 'Not available for this organisation.' : description[option]}`}
                         >
                             <YStack flex={1} gap={2}>
@@ -91,7 +91,8 @@ export function DutySheet({
                                     {unavailable ? 'Not available for this organisation yet' : description[option]}
                                 </Micro>
                             </YStack>
-                            {selected ? <Body tone="brand">✓</Body> : null}
+                            {/* The choice is shown at once (optimistic); the tick waits for the server. */}
+                            {selected && isChanging ? <Spinner size="small" color={'$primary' as never} /> : selected ? <Body tone="brand">✓</Body> : null}
                         </XStack>
                     );
                 })}

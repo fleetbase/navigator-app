@@ -47,6 +47,8 @@ export interface ReorderRowExtras {
     /** "Pinned", "Locked by dispatch". */
     lockNote?: string;
     lifted: boolean;
+    /** A "Do this one next" / "Unpin" for this row is being sent: a spinner in place of the handle. */
+    busy?: boolean;
     accessibilityActions?: { name: string; label: string }[];
     onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
 }
@@ -62,6 +64,8 @@ export interface RouteReorderListProps {
     /** A drop that breaks an order's points: `first` must come before `ahead`. */
     onRefused: (first: string, ahead: string) => void;
     onPin: (stopId: string, pinned: boolean) => void;
+    /** The stop whose pin or unpin is being sent. */
+    busyStopId?: string;
     /** While a row is held the list's scroll is stopped. */
     onDragging: (dragging: boolean) => void;
     /** Whether a row offers "Remove" (a stop the driver added, still to do). Offered even when nothing can move. */
@@ -73,7 +77,7 @@ export interface RouteReorderListProps {
 const LONG_PRESS_MS = 280;
 const SETTLE = { duration: 160 };
 
-export function RouteReorderList({ waypoints, stops, enabled, renderCard, onCommit, onRefused, onPin, onDragging, canRemove, onRemove, t }: RouteReorderListProps) {
+export function RouteReorderList({ waypoints, stops, enabled, renderCard, onCommit, onRefused, onPin, busyStopId, onDragging, canRemove, onRemove, t }: RouteReorderListProps) {
     const stopById = useMemo(() => new Map(stops.map((s) => [s.id, s])), [stops]);
 
     // A new order shown at once on a valid drop, until the server's answer (or the queue's) replaces it.
@@ -195,6 +199,7 @@ export function RouteReorderList({ waypoints, stops, enabled, renderCard, onComm
                     handle: canMove ? 'grip' : by ? 'lock' : undefined,
                     lockNote: by === 'driver' ? t('routeReorder.pinned') : by === 'dispatch' ? t('routeReorder.lockedByDispatch') : undefined,
                     lifted: lifted === waypoint.key,
+                    busy: Boolean(busyStopId && waypoint.stopId === busyStopId),
                     accessibilityActions:
                         canMove || by === 'driver' || removable
                             ? [

@@ -11,7 +11,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Image } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { XStack, YStack } from 'tamagui';
+import { Spinner, XStack, YStack } from 'tamagui';
 import { Body } from '../../ui/Text';
 import { SheetModal } from '../../ui/SheetModal';
 import { currentLocale } from '../../i18n';
@@ -376,10 +376,16 @@ export function StateButton({ label, kind = 'primary', icon, onPress, loading, t
             accessibilityState={{ busy: !!loading }}
             testID={testID}
         >
-            {icon ? <FuelIcon name={icon} size={18} color={color} /> : null}
-            <Body fontSize={17} lineHeight={22} fontWeight="800" color={color as never} numberOfLines={1}>
-                {label}
-            </Body>
+            {loading ? (
+                <Spinner size="small" color={color as never} />
+            ) : (
+                <>
+                    {icon ? <FuelIcon name={icon} size={18} color={color} /> : null}
+                    <Body fontSize={17} lineHeight={22} fontWeight="800" color={color as never} numberOfLines={1}>
+                        {label}
+                    </Body>
+                </>
+            )}
         </XStack>
     );
 }

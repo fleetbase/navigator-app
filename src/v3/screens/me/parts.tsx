@@ -10,7 +10,7 @@ import React from 'react';
 import { Image, KeyboardAvoidingView, Platform, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { XStack, YStack, useTheme, type XStackProps, type YStackProps } from 'tamagui';
+import { Spinner, XStack, YStack, useTheme, type XStackProps, type YStackProps } from 'tamagui';
 import { ScrollView } from '../../ui/Scroll';
 import { Body, Caption, Secondary } from '../../ui/Text';
 import { space } from '../../theme/tokens';
@@ -168,6 +168,7 @@ export function MenuRow({
     onPress,
     first,
     height = 54,
+    busy,
     testID,
 }: {
     icon?: IconName;
@@ -177,6 +178,8 @@ export function MenuRow({
     onPress?: () => void;
     first?: boolean;
     height?: number;
+    /** Its press is still being answered: a spinner in place of the chevron, and no second press. */
+    busy?: boolean;
     testID?: string;
 }) {
     return (
@@ -187,10 +190,11 @@ export function MenuRow({
             paddingHorizontal={CARD_PAD}
             borderTopWidth={first ? 0 : 1}
             borderTopColor="$border"
-            onPress={onPress}
-            pressStyle={onPress ? { backgroundColor: '$surfaceRaised' } : undefined}
+            onPress={busy ? undefined : onPress}
+            pressStyle={onPress && !busy ? { backgroundColor: '$surfaceRaised' } : undefined}
             accessibilityRole={onPress ? 'button' : 'text'}
             accessibilityLabel={value ? `${label}, ${value}` : label}
+            accessibilityState={busy ? { busy: true, disabled: true } : undefined}
             testID={testID}
         >
             {icon ? <Icon name={icon} /> : null}
@@ -202,7 +206,7 @@ export function MenuRow({
                     {value}
                 </Body>
             ) : null}
-            {onPress ? <Chevron /> : null}
+            {busy ? <Spinner size="small" color={'$textSecondary' as never} /> : onPress ? <Chevron /> : null}
         </XStack>
     );
 }
@@ -319,7 +323,7 @@ export function Avatar({ url, name, size = 68, square, testID }: { url?: string 
 }
 
 /** A small bordered button inside a card: "Edit", "Switch", "Fix". */
-export function SmallButton({ label, onPress, tone, testID, ...rest }: { label: string; onPress?: () => void; tone?: 'danger'; testID?: string } & XStackProps) {
+export function SmallButton({ label, onPress, tone, busy, testID, ...rest }: { label: string; onPress?: () => void; tone?: 'danger'; /** A spinner in place of the label, and no second press. */ busy?: boolean; testID?: string } & XStackProps) {
     return (
         <XStack
             height={44}
@@ -330,16 +334,21 @@ export function SmallButton({ label, onPress, tone, testID, ...rest }: { label: 
             borderWidth={1}
             borderColor={tone === 'danger' ? '$dangerBorder' : '$border'}
             backgroundColor={tone === 'danger' ? '$transparent' : '$surface'}
-            onPress={onPress}
+            onPress={busy ? undefined : onPress}
             pressStyle={{ opacity: 0.7 }}
             accessibilityRole="button"
             accessibilityLabel={label}
+            accessibilityState={busy ? { busy: true, disabled: true } : undefined}
             testID={testID}
             {...rest}
         >
-            <Body fontSize={14} fontWeight="800" tone={tone === 'danger' ? 'danger' : 'primary'} numberOfLines={1}>
-                {label}
-            </Body>
+            {busy ? (
+                <Spinner size="small" color={(tone === 'danger' ? '$danger' : '$primary') as never} />
+            ) : (
+                <Body fontSize={14} fontWeight="800" tone={tone === 'danger' ? 'danger' : 'primary'} numberOfLines={1}>
+                    {label}
+                </Body>
+            )}
         </XStack>
     );
 }

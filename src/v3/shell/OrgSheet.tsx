@@ -6,6 +6,7 @@
  * purpose: the same surface, the same rows, the same tick on the current one,
  * the same Cancel underneath. Tapping another organisation switches to it.
  */
+import { useRef } from 'react';
 import { Spinner, XStack, YStack } from 'tamagui';
 import { Body, Heading, Micro, Secondary } from '../ui/Text';
 import { Surface } from '../ui/Surface';
@@ -38,8 +39,17 @@ export function OrgSheet({
     const list = organizations ?? [];
     const only = list.length === 1;
 
+    // Set with the tap: a second tap before the row shows its spinner cannot start a second switch.
+    const choosing = useRef(false);
     const choose = async (id: string) => {
-        const driver = await switchTo(id);
+        if (choosing.current) return;
+        choosing.current = true;
+        let driver: DriverRecord | null;
+        try {
+            driver = await switchTo(id);
+        } finally {
+            choosing.current = false;
+        }
         // Left open on failure so the reason is seen next to the row that produced it.
         if (driver) {
             onSwitched?.(driver);

@@ -48,6 +48,7 @@ import {
     coordsOfStop,
     isStopDone,
     useStopUpdate,
+    stopAwaitsDispatch,
     useAutoArrive,
     type ManifestBucket,
     type ManifestRecord,
@@ -174,11 +175,12 @@ function RouteView({
      */
     const { update: updateStop } = useStopUpdate(manifestId);
     const autoArrive = useAutoArrive(
-        current?.status === 'pending' ? current : undefined,
+        // Not a waypoint whose order still waits for dispatch: nothing is done there yet.
+        current?.status === 'pending' && !stopAwaitsDispatch(current) ? current : undefined,
         position,
         async (stop) => {
             const outcome = await updateStop(stop, { status: 'arrived', meta: { arrival_check: 'auto', arrival_position: toGeoPoint(position) } });
-            if (outcome !== 'failed') setAutoArrivedId(stop.id);
+            if (outcome === 'sent' || outcome === 'queued') setAutoArrivedId(stop.id);
         },
         { enabled: !readOnly }
     );

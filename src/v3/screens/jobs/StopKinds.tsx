@@ -8,7 +8,7 @@
  * on the Waypoint screen, buttons in the app's Button styles with the confirm card the
  * screen already uses for skipping.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Circle, Path, Rect, Svg } from 'react-native-svg';
 import { YStack } from 'tamagui';
 import { Body, Heading, Secondary } from '../../ui/Text';
@@ -136,17 +136,20 @@ export function useStartBreakHere() {
     const driverId = adapter.ownerId;
     const running = useLocalBreak(driverId);
     const [busy, setBusy] = useState(false);
+    const starting = useRef(false);
     const start = async (plannedS?: number | null) => {
-        if (!driverId) return;
+        if (!driverId || starting.current) return;
         if (running) {
             openOnBreak();
             return;
         }
+        starting.current = true;
         setBusy(true);
         try {
             await startBreak(adapter, driverId, plannedS ? Math.max(1, Math.round(plannedS / 60)) : breakMinutesFor(settings.hoursRules));
             openOnBreak();
         } finally {
+            starting.current = false;
             setBusy(false);
         }
     };
@@ -169,12 +172,17 @@ export function OwnStopActions({ manifestId, stop, onMarkDone, onRemoved, isSavi
     const { remove, isRemoving } = useRemoveStop(manifestId);
     const [confirming, setConfirming] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const removingRef = useRef(false);
     if (!kind || isStopDone(stop)) return null;
 
     const canRemove = isOwnStop(stop) && stop.status === 'pending';
     const doRemove = async () => {
+        if (removingRef.current) return;
+        removingRef.current = true;
         setError(null);
-        const outcome = await remove(stop);
+        const outcome = await remove(stop).finally(() => {
+            removingRef.current = false;
+        });
         if (outcome === 'removed' || outcome === 'queued') onRemoved(outcome === 'queued');
         else setError(outcome === 'refused' ? t('routeStops.remove.refused') : t('routeStops.remove.failed'));
     };

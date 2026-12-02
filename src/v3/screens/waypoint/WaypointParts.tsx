@@ -15,7 +15,7 @@
  *   GhostButton   the quiet actions under the big ones
  */
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { XStack, YStack, useTheme } from 'tamagui';
+import { Spinner, XStack, YStack, useTheme } from 'tamagui';
 import { Body, Secondary } from '../../ui/Text';
 import { Glyph, IconButton, type GlyphName } from '../jobs/parts';
 import { HomeIcon } from '../home/parts';
@@ -323,8 +323,9 @@ export function Chip({ label, tone, icon, testID }: { label: string; tone?: 'war
 /* -- Quiet actions ------------------------------------------------------------------------- */
 
 /** 40dp, no frame, 15/700: "Do this one next", "Can't deliver", "Skip". */
-export function GhostButton({ label, onPress, tone, icon, disabled, testID }: { label: string; onPress?: () => void; tone?: 'danger'; icon?: GlyphName; disabled?: boolean; testID?: string }) {
+export function GhostButton({ label, onPress, tone, icon, disabled, busy, testID }: { label: string; onPress?: () => void; tone?: 'danger'; icon?: GlyphName; disabled?: boolean; /** Its press is being answered: a spinner in the icon's place, no second press. */ busy?: boolean; testID?: string }) {
     const theme = useTheme();
+    const inert = disabled || busy;
     const ink = (tone === 'danger' ? theme.dangerText?.val : theme.textSecondary?.val) as string;
     return (
         <XStack
@@ -333,15 +334,15 @@ export function GhostButton({ label, onPress, tone, icon, disabled, testID }: { 
             alignItems="center"
             justifyContent="center"
             gap={6}
-            opacity={disabled ? 0.45 : 1}
-            onPress={disabled ? undefined : onPress}
+            opacity={disabled && !busy ? 0.45 : 1}
+            onPress={inert ? undefined : onPress}
             pressStyle={{ opacity: 0.6 }}
             accessibilityRole="button"
             accessibilityLabel={label}
-            accessibilityState={{ disabled: !!disabled }}
+            accessibilityState={{ disabled: !!inert, busy: !!busy }}
             testID={testID}
         >
-            {icon ? <Glyph name={icon} size={15} strokeWidth={2.4} color={ink} /> : null}
+            {busy ? <Spinner size="small" color={ink} /> : icon ? <Glyph name={icon} size={15} strokeWidth={2.4} color={ink} /> : null}
             <Body fontSize={15} lineHeight={20} fontWeight="700" numberOfLines={1} color={ink as never}>
                 {label}
             </Body>

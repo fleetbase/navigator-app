@@ -41,6 +41,14 @@ function useReachDispatch(navigation: Nav) {
 
 export function MyVehicle({ navigation }: { navigation: Nav }) {
     const { driverId, vehicleId, reloadToken } = useMyVehicle();
+    // Full bleed: the hero photo runs up under the status bar, so the shell gives up its padding while this is in front.
+    const { setBleedTop } = useShell();
+    useFocusEffect(
+        useCallback(() => {
+            setBleedTop(true);
+            return () => setBleedTop(false);
+        }, [setBleedTop])
+    );
     const dispatch = useReachDispatch(navigation);
     return (
         <MyVehicleScreen

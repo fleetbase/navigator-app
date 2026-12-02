@@ -53,6 +53,8 @@ export function FuelReportScreen({
     const { remove } = useFuelWrites();
     const [confirming, setConfirming] = useState(false);
     const [viewing, setViewing] = useState(false);
+    // Which retry is being sent, for its spinner.
+    const [retrying, setRetrying] = useState<'again' | 'withoutPhoto' | null>(null);
 
     const standing = standingOf(report);
     const locked = isLocked(report);
@@ -84,7 +86,7 @@ export function FuelReportScreen({
 
     /** E: the server said no. Again as it is, or without the photo when the photo was the trouble. */
     const retry = (withoutPhoto: boolean) => {
-        if (!report.local) return;
+        if (!report.local || retrying) return;
         if (withoutPhoto) {
             const item = queue.snapshot().items.find((i) => i.id === report.local!.queueId);
             const body = { ...((item?.body ?? {}) as Record<string, unknown>) };
@@ -93,7 +95,8 @@ export function FuelReportScreen({
         } else {
             queue.retryFailed();
         }
-        void queue.flush();
+        setRetrying(withoutPhoto ? 'withoutPhoto' : 'again');
+        void queue.flush().finally(() => setRetrying(null));
     };
 
     return (
@@ -121,8 +124,8 @@ export function FuelReportScreen({
                     <YStack gap={8}>
                         <FuelMessage tone="warning" icon="warn" title={t('fuel.states.notSentTitle')} body={localPhoto ? t('fuel.states.notSentPhoto') : t('fuel.states.notSentBody')} testID="fuel-not-sent" />
                         <XStack gap={8}>
-                            {localPhoto ? <StateButton kind="secondary" label={t('fuel.states.sendWithoutPhoto')} onPress={() => retry(true)} testID="fuel-send-without-photo" /> : null}
-                            <StateButton label={t('fuel.states.tryAgain')} onPress={() => retry(false)} testID="fuel-try-again" />
+                            {localPhoto ? <StateButton kind="secondary" label={t('fuel.states.sendWithoutPhoto')} onPress={() => retry(true)} loading={retrying === 'withoutPhoto'} testID="fuel-send-without-photo" /> : null}
+                            <StateButton label={t('fuel.states.tryAgain')} onPress={() => retry(false)} loading={retrying === 'again'} testID="fuel-try-again" />
                         </XStack>
                     </YStack>
                 ) : null}

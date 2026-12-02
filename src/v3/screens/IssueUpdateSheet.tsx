@@ -152,6 +152,8 @@ function UpdateSheet({ issueId, onClose, t }: { issueId: string; onClose: () => 
     const { addNote, busy } = useIssueActions(issueId);
     const { attach } = useAttachIssuePhotos();
     const [sent, setSent] = useState<string | null>(null);
+    // The reply being sent, for its spinner.
+    const [replying, setReplying] = useState<string | null>(null);
 
     const items = useMemo(() => (issue ? buildThread(issue, events) : []), [issue, events]);
     const latest = latestFromDispatch(items);
@@ -173,10 +175,16 @@ function UpdateSheet({ issueId, onClose, t }: { issueId: string; onClose: () => 
 
     const reply = useCallback(
         async (text: string) => {
-            const outcome = await addNote(text);
-            if (outcome !== 'failed') setSent(text);
+            if (replying) return;
+            setReplying(text);
+            try {
+                const outcome = await addNote(text);
+                if (outcome !== 'failed') setSent(text);
+            } finally {
+                setReplying(null);
+            }
         },
-        [addNote]
+        [addNote, replying]
     );
 
     const photo = useCallback(() => {
@@ -266,10 +274,15 @@ function UpdateSheet({ issueId, onClose, t }: { issueId: string; onClose: () => 
                     ) : groupOf(issue.status) !== 'closed' ? (
                         <XStack gap={8} flexWrap="wrap" testID="issue-update-replies">
                             {replies.map((text, i) => (
-                                <XStack key={i} height={44} paddingHorizontal={14} alignItems="center" borderRadius={22} borderWidth={1} borderColor="$textMuted" backgroundColor="$surfaceRaised" opacity={busy ? 0.5 : 1} onPress={busy ? undefined : () => void reply(text)} pressStyle={{ opacity: 0.7 }} accessibilityRole="button" testID={`issue-update-reply-${i}`}>
-                                    <Body fontSize={14} lineHeight={18} fontWeight="700" numberOfLines={1}>
+                                <XStack key={i} height={44} paddingHorizontal={14} alignItems="center" borderRadius={22} borderWidth={1} borderColor="$textMuted" backgroundColor="$surfaceRaised" opacity={busy && replying !== text ? 0.5 : 1} onPress={busy || replying ? undefined : () => void reply(text)} pressStyle={{ opacity: 0.7 }} accessibilityRole="button" accessibilityState={{ busy: replying === text }} testID={`issue-update-reply-${i}`}>
+                                    <Body fontSize={14} lineHeight={18} fontWeight="700" numberOfLines={1} opacity={replying === text ? 0 : 1}>
                                         {text}
                                     </Body>
+                                    {replying === text ? (
+                                        <YStack position="absolute" top={0} right={0} bottom={0} left={0} alignItems="center" justifyContent="center">
+                                            <Spinner size="small" color={'$textPrimary' as never} />
+                                        </YStack>
+                                    ) : null}
                                 </XStack>
                             ))}
                             <XStack height={44} paddingHorizontal={14} gap={6} alignItems="center" borderRadius={22} borderWidth={1} borderColor="$textMuted" backgroundColor="$surfaceRaised" onPress={photo} pressStyle={{ opacity: 0.7 }} accessibilityRole="button" testID="issue-update-photo">

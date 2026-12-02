@@ -5,7 +5,7 @@
  * The strip sits below the header so it pushes content rather than covering the
  * duty control, and renders nothing at all when there is nothing to say.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigatorSettings } from '../data/useNavigatorSettings';
 import { settingsStore } from '../settings/settingsStore';
 import { SheetModal } from '../ui/SheetModal';
@@ -71,9 +71,17 @@ export function DriverShell({
     const { duty, isChanging, breakSupported, setDuty, error } = useDuty();
     const [sheetOpen, setSheetOpen] = useState(false);
 
+    // A second tap while the first change runs is ignored here, so it cannot close the sheet early.
+    const selecting = useRef(false);
     const handleSelect = useCallback(
         async (next: typeof duty) => {
-            await setDuty(next);
+            if (selecting.current) return;
+            selecting.current = true;
+            try {
+                await setDuty(next);
+            } finally {
+                selecting.current = false;
+            }
             // Keep the sheet open on failure so the error is visible next to the
             // control that produced it.
             setSheetOpen(false);

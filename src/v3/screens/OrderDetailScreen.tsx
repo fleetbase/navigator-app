@@ -112,6 +112,7 @@ import { ItemPagerModal } from './item/ItemPagerModal';
 import { Card, GUTTER, Section } from './jobs/parts';
 import { HomeIcon, NoteCard } from './home/parts';
 import { isOrderStarted, orderPoints, orderTypeLabel } from './jobs/model';
+import { isOrderNotDispatched } from '../data/dispatchGate';
 
 /** The sections the index can jump to, in the order they appear. */
 type SectionKey = 'now' | 'trip' | 'items' | 'people' | 'files' | 'activity' | 'info';
@@ -310,7 +311,7 @@ export function OrderDetailScreen({
      */
     const flowNext = useMemo(() => nextActivity(flow, order?.status), [flow, order?.status]);
     const dispatchOffered = offered.some((activity) => activity.code === 'dispatched');
-    const notDispatched = !!order && !order.dispatched_at && !(order as { dispatched?: unknown }).dispatched && !isOrderStarted(order);
+    const notDispatched = isOrderNotDispatched(order);
     const waitingForDispatch = notDispatched && !finished && (dispatchOffered || flowNext?.code === 'dispatched') && (!allowDriverDispatch || (source === 'server' && !dispatchOffered));
     /*
      * On the way back to the depot the server offers `returned` as the next
