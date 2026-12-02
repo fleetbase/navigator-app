@@ -391,10 +391,10 @@ export function StateButton({ label, kind = 'primary', icon, onPress, loading, t
 }
 
 /** A sheet in the app's sheet style: the handle, a title, a line, then what it holds. */
-export function FuelSheet({ visible, onClose, title, body, children, t, testID }: { visible: boolean; onClose: () => void; title?: string; body?: string; children: ReactNode; t: T; testID?: string }) {
+export function FuelSheet({ visible, onClose, onClosed, title, body, children, t, testID }: { visible: boolean; onClose: () => void; onClosed?: () => void; title?: string; body?: string; children: ReactNode; t: T; testID?: string }) {
     const insets = useSafeAreaInsets();
     return (
-        <SheetModal visible={visible} onClose={onClose} dismissLabel={t('common.dismiss')} testID={testID}>
+        <SheetModal visible={visible} onClose={onClose} onClosed={onClosed} dismissLabel={t('common.dismiss')} testID={testID}>
             <YStack paddingTop={10} paddingHorizontal={16} paddingBottom={Math.max(insets.bottom, 16) + 8} gap={16} borderTopLeftRadius={26} borderTopRightRadius={26} backgroundColor="$surface" borderTopWidth={1} borderColor="$border">
                 <YStack alignSelf="center" width={40} height={5} borderRadius={3} backgroundColor="$border" />
                 {title || body ? (

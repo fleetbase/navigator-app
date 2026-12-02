@@ -117,6 +117,62 @@ export function usePlaceSearch(query: string, near?: LatLng | null, enabled = tr
     return { places, isSearching, failed };
 }
 
+/** The addresses at a point on the map (a dropped pin), nearest first, from the organisation's geocoder. */
+export function usePlaceReverse(point: LatLng | null, enabled = true) {
+    const { adapter } = useFleetbase();
+    const [places, setPlaces] = useState<StopPlace[]>([]);
+    const [isLooking, setIsLooking] = useState(false);
+    const [failed, setFailed] = useState(false);
+    const key = point ? `${point.latitude.toFixed(5)},${point.longitude.toFixed(5)}` : '';
+    const seq = useRef(0);
+
+    useEffect(() => {
+        if (!enabled || !key) {
+            seq.current++;
+            setPlaces([]);
+            setIsLooking(false);
+            return undefined;
+        }
+        const mine = ++seq.current;
+        setIsLooking(true);
+        setFailed(false);
+        const timer = setTimeout(() => {
+            adapter
+                .get('navigator/places/reverse', { near: key, limit: 5 })
+                .then((raw) => {
+                    if (mine !== seq.current) return;
+                    const rows = (unwrap(raw) as unknown[]) ?? [];
+                    setPlaces(
+                        (Array.isArray(rows) ? rows : [])
+                            .map((row) => row as Record<string, unknown>)
+                            .filter((row) => Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)))
+                            .map((row) => ({
+                                id: null,
+                                name: typeof row.name === 'string' ? row.name : null,
+                                address: typeof row.address === 'string' ? row.address : null,
+                                latitude: Number(row.latitude),
+                                longitude: Number(row.longitude),
+                                distanceM: typeof row.distance_m === 'number' ? row.distance_m : null,
+                                source: 'geocoded' as const,
+                            }))
+                    );
+                })
+                .catch(() => {
+                    if (mine === seq.current) {
+                        setPlaces([]);
+                        setFailed(true);
+                    }
+                })
+                .finally(() => {
+                    if (mine === seq.current) setIsLooking(false);
+                });
+        }, 150);
+        return () => clearTimeout(timer);
+    }, [adapter, enabled, key]);
+
+    return { places, isLooking, failed };
+}
+
 /* -- Where it fits ----------------------------------------------------------------------- */
 
 /** The waypoints still to do (not done, not the one the driver is at), in their order. */

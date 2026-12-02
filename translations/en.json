@@ -68,7 +68,9 @@
             "needsSignal": "Searching needs signal. Where you are works without.",
             "failed": "Couldn't search just now. Try again.",
             "none": "Nothing found. Try the street and number.",
-            "remove": "Remove this waypoint"
+            "remove": "Remove this waypoint",
+            "onMap": "Pick on the map",
+            "onMapLine": "Move the map until the pin is on the place"
         },
         "items": {
             "question": "What's in it?",
@@ -185,6 +187,16 @@
                 "body": "The server didn't answer. Nothing was sent to the customer; your draft is safe.",
                 "retry": "Try again"
             }
+        },
+        "map": {
+            "hint": "Move the map to put the pin on the place",
+            "locate": "Go to where you are",
+            "use": "Use this place",
+            "pinnedPoint": "The pinned point",
+            "fromPin": "%{distance} from the pin",
+            "needsSignal": "Addresses need signal. The pin's point is used as it is.",
+            "failed": "Couldn't look up addresses just now. The pin's point is used as it is.",
+            "noAddress": "No address here. The pin's point is used as it is."
         }
     },
     "dispatchHold": {

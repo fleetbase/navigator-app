@@ -1,12 +1,12 @@
 /**
  * Choosing a waypoint of a new order: the fuel flow's sheet with the place search the
  * route's own stops use (the organisation's own places, then the geocoder's addresses),
- * "Here" (the phone's position) first. Search needs signal; Here does not. A waypoint
+ * "Here" (the phone's position) first, then "Pick on the map" (MapPicker). Search needs signal; Here does not. A waypoint
  * already on the order can be taken off from here.
  */
 import { useEffect, useState } from 'react';
 import { ScrollView } from 'react-native';
-import { XStack, YStack } from 'tamagui';
+import { XStack, YStack, useTheme } from 'tamagui';
 import { Body } from '../../ui/Text';
 import { Field } from '../../ui/Field';
 import { Skeleton } from '../../ui/Banner';
@@ -15,6 +15,7 @@ import { usePlaceSearch } from '../../data/useRouteStops';
 import { formatMeters } from '../../format';
 import { FuelSheet } from '../fuel/parts';
 import { FootButton } from './parts';
+import { Glyph } from '../jobs/parts';
 import type { DraftPlace } from './model';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
@@ -28,7 +29,9 @@ export function PlaceSheet({
     units,
     onPick,
     onRemove,
+    onPickOnMap,
     onClose,
+    onClosed,
     t,
 }: {
     visible: boolean;
@@ -39,7 +42,10 @@ export function PlaceSheet({
     units: 'metric' | 'imperial';
     onPick: (place: DraftPlace) => void;
     onRemove?: () => void;
+    /** Opens the map with a pin to choose the place on. */
+    onPickOnMap?: () => void;
     onClose: () => void;
+    onClosed?: () => void;
     t: T;
 }) {
     const [query, setQuery] = useState('');
@@ -49,7 +55,7 @@ export function PlaceSheet({
     const search = usePlaceSearch(query, near, visible && isOnline && query.trim().length > 0);
 
     return (
-        <FuelSheet visible={visible} onClose={onClose} title={title} t={t} testID="new-order-place-sheet">
+        <FuelSheet visible={visible} onClose={onClose} onClosed={onClosed} title={title} t={t} testID="new-order-place-sheet">
                 <YStack gap={12}>
                     <Field value={query} onChangeText={setQuery} placeholder={t('newOrder.place.search')} autoCapitalize="words" testID="new-order-place-search" />
                     <ScrollView style={{ maxHeight: 300 }} keyboardShouldPersistTaps="handled">
@@ -62,6 +68,7 @@ export function PlaceSheet({
                                 onPress={() => here && onPick(here)}
                                 testID="new-order-place-here"
                             />
+                            {onPickOnMap ? <Row title={t('newOrder.place.onMap')} line={t('newOrder.place.onMapLine')} icon="pin" onPress={onPickOnMap} testID="new-order-place-map" /> : null}
                             {!isOnline ? (
                                 <Line text={t('newOrder.place.needsSignal')} />
                             ) : search.isSearching && !search.places.length ? (
@@ -95,9 +102,15 @@ export function PlaceSheet({
     );
 }
 
-function Row({ title, line, first, disabled, onPress, testID }: { title: string; line?: string; first?: boolean; disabled?: boolean; onPress: () => void; testID?: string }) {
+function Row({ title, line, icon, first, disabled, onPress, testID }: { title: string; line?: string; icon?: 'pin'; first?: boolean; disabled?: boolean; onPress: () => void; testID?: string }) {
+    const theme = useTheme();
     return (
         <XStack alignItems="center" gap={12} minHeight={56} paddingHorizontal={14} paddingVertical={8} borderTopWidth={first ? 0 : 1} borderColor="$border" opacity={disabled ? 0.5 : 1} onPress={disabled ? undefined : onPress} pressStyle={disabled ? undefined : { backgroundColor: '$surfaceRaised' }} accessibilityRole="button" accessibilityLabel={[title, line].filter(Boolean).join(', ')} testID={testID}>
+            {icon ? (
+                <YStack width={36} height={36} borderRadius={18} backgroundColor="$surfaceRaised" alignItems="center" justifyContent="center">
+                    <Glyph name={icon} size={18} color={theme.primary?.val as string} />
+                </YStack>
+            ) : null}
             <YStack flex={1} minWidth={0}>
                 <Body fontSize={16} lineHeight={21} fontWeight="800" numberOfLines={1}>
                     {title}

@@ -26,6 +26,7 @@ import { useSettings } from '../../settings';
 import { formatMoney } from '../../format';
 import { CustomerStep, ItemsStep, proofLine, TypeStep, WaypointsStep, WhenStep } from './Steps';
 import { PlaceSheet } from './PlaceSheet';
+import { MapPicker } from './MapPicker';
 import { ItemScan } from './ItemScan';
 import { ResultView, type Result } from './ResultView';
 import { FootButton, NewOrderHeader, Note, PillButton, RoundBack, StateCard, StepBars } from './parts';
@@ -71,6 +72,8 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
     const [result, setResult] = useState<Result | null>(null);
     const [serverCashLimit, setServerCashLimit] = useState<number | null>(null);
     const [placeSheet, setPlaceSheet] = useState<{ index: number | 'new' } | null>(null);
+    // Pick on the map: the place sheet closes first, then the map opens (one modal at a time on iOS).
+    const [mapStage, setMapStage] = useState<'off' | 'closing' | 'open'>('off');
     const [scanning, setScanning] = useState(false);
     const [dragging, setDragging] = useState(false);
 
@@ -151,6 +154,7 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
             return { ...d, waypoints: list };
         });
         setPlaceSheet(null);
+        setMapStage('off');
     };
     const removePlace = (index: number) => {
         setDraft((d) => {
@@ -365,7 +369,7 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
                 ) : null}
             </KeyboardAvoidingView>
             <PlaceSheet
-                visible={placeSheet !== null}
+                visible={placeSheet !== null && mapStage === 'off'}
                 title={placeSheet?.index === 0 ? t('newOrder.place.pickupTitle') : t('newOrder.place.title')}
                 here={here}
                 near={near}
@@ -373,7 +377,20 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
                 units={units}
                 onPick={pickPlace}
                 onRemove={placeSheet && placeSheet.index !== 'new' && (draft.waypoints[placeSheet.index] || draft.waypoints.length > 2) ? () => removePlace(placeSheet.index as number) : undefined}
+                onPickOnMap={() => setMapStage('closing')}
                 onClose={() => setPlaceSheet(null)}
+                onClosed={() => setMapStage((m) => (m === 'closing' ? 'open' : m))}
+                t={t}
+            />
+            <MapPicker
+                visible={placeSheet !== null && mapStage === 'open'}
+                title={placeSheet?.index === 0 ? t('newOrder.place.pickupTitle') : t('newOrder.place.title')}
+                start={(placeSheet && placeSheet.index !== 'new' ? draft.waypoints[placeSheet.index] : null) ?? near}
+                here={near}
+                isOnline={isOnline}
+                units={units}
+                onPick={pickPlace}
+                onBack={() => setMapStage('off')}
                 t={t}
             />
         </YStack>
