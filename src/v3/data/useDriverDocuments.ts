@@ -58,6 +58,26 @@ function keptPayload(driverId?: string | null): Payload | undefined {
     return raw === undefined ? undefined : unwrap(raw);
 }
 
+/**
+ * The content type a document is sent as, in the standard spelling. iOS's photo
+ * picker reports a resized JPEG as `image/jpg`, which the server (rightly)
+ * doesn't know, so a real photo came back "Send a photo or a PDF".
+ */
+const CONTENT_TYPE_ALIASES: Record<string, string> = {
+    'image/jpg': 'image/jpeg',
+    'image/pjpeg': 'image/jpeg',
+    'image/heif': 'image/heic',
+    'image/x-png': 'image/png',
+};
+const CONTENT_TYPE_BY_EXTENSION: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', heic: 'image/heic', heif: 'image/heic', webp: 'image/webp', pdf: 'application/pdf' };
+
+export function documentContentType(contentType?: string | null, fileName?: string | null): string {
+    const type = (contentType ?? '').trim().toLowerCase();
+    if (type && type !== 'application/octet-stream') return CONTENT_TYPE_ALIASES[type] ?? type;
+    const extension = (fileName ?? '').split('.').pop()?.toLowerCase() ?? '';
+    return CONTENT_TYPE_BY_EXTENSION[extension] ?? 'image/jpeg';
+}
+
 export function useDriverDocuments(driverId?: string | null, reloadToken?: unknown) {
     const { adapter } = useFleetbase();
     // Seeded from the last answer: the list and the account screen's summary line show at once, and the load below refreshes them.
@@ -102,7 +122,7 @@ export function useDriverDocuments(driverId?: string | null, reloadToken?: unkno
                 const result = await adapter.post(`drivers/${driverId}/documents`, {
                     document: documentKey,
                     data: file.base64,
-                    content_type: file.contentType ?? 'image/jpeg',
+                    content_type: documentContentType(file.contentType, file.fileName),
                     file_name: file.fileName,
                 });
                 if (isQueuedAck(result)) return { kind: 'needs-connection' };
