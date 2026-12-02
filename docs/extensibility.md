@@ -84,6 +84,9 @@ An override receives React Navigation's `{ route, navigation }`, with `route.par
 | `order.timeline` | OrderTimeline | `orderId?` |
 | `order.proof` | ProofCapture | `orderId?`, `activityCode?`, `activityLabel?`, `podMethod?`, `expected?` |
 | `order.destination` | Destination | `orderId?` |
+| `order.workOrderStep` | WorkOrderStep | `orderId?`, `activityCode?`, `mode?` |
+| `order.workOrderChoice` | WorkOrderChoice | `orderId?`, `activityCode?` |
+| `order.workOrder` | WorkOrder | `orderId?`, `activityCode?` |
 | `offers.list` | Offers | — |
 | `inbox.list` | InboxHome | — |
 | `inbox.conversation` | Conversation | `channel?`, `channelId?` |
@@ -96,6 +99,12 @@ An override receives React Navigation's `{ route, navigation }`, with `route.par
 | `account.syncQueue` | SyncQueue | — |
 | `account.documents` | Documents | — |
 | `account.earnings` | Earnings | — |
+| `money.handIn` | CashHandIn | — |
+| `money.handIns` | CashHandIns | — |
+| `money.receipt` | CashReceipt | `handoverId?` |
+| `money.payouts` | Payouts | — |
+| `money.jobPay` | JobPay | `job`, `currency?`, `target?` |
+| `money.collect` | CashCollect | `orderId?` |
 | `fuel.log` | FuelLog | — |
 | `fuel.report` | FuelReport | `report?`, `previous?` |
 | `fuel.create` | FuelReportCreate | `last?`, `currency?` |
@@ -105,11 +114,19 @@ An override receives React Navigation's `{ route, navigation }`, with `route.par
 | `vehicle.mine` | MyVehicle | — |
 | `vehicle.trailer` | TrailerDetail | `trailerId?`, `trailer?` |
 | `vehicle.change` | ChangeVehicle | `currentVehicleId?` |
+| `vehicle.repairs` | VehicleRepairs | — |
+| `vehicle.papers` | VehiclePapers | — |
+| `vehicle.papersShow` | VehiclePapersShow | `startAt?` |
+| `vehicle.history` | VehicleHistory | — |
+| `vehicle.trailers` | VehicleTrailer | — |
 | `inspection.start` | Inspection | `formId?`, `vehicleId?`, `vehicleName?`, `form?`, `afterSwap?` |
 | `inspection.checklist` | InspectionChecklist | as `inspection.start` |
 | `inspection.review` | InspectionReview | as `inspection.start` |
 | `inspection.result` | InspectionResult | `submission?`, `vehicleName?`, `unsafe?` |
 | `inspection.detail` | InspectionDetail | `submissionId?`, `submission?` |
+| `shifts.mine` | MyShifts | `shiftId?` |
+| `shifts.hours` | Hours | — |
+| `shifts.break` | OnBreak | — |
 
 **Not overridable:** the permissions primer (it carries the store-mandated background-location disclosure) and the pre-auth flow's connection and one-time-code screens. The sign-in screen is a component (`auth.signIn`).
 
