@@ -87,6 +87,7 @@ import {
 import { FoldedPhotos, MAX_DEFECT_PHOTOS, MAX_FIELD_PHOTOS, PhotoFieldControl, PhotoStrip, PhotosWaitingNotice, ProblemPhotos } from './inspection/photos';
 import type { PhotoCameraOptions } from './camera/PhotoCamera';
 import { DateInput } from './inspection/DateInput';
+import { useTopInset } from '../navigation/useTopInset';
 
 export interface InspectionChecklistScreenProps {
     formId: string;
@@ -575,6 +576,7 @@ function DefectView({
     onRetakePhoto,
     onSave,
     onCancel,
+    topInset,
     t,
 }: {
     field: InspectionField;
@@ -591,6 +593,8 @@ function DefectView({
     onRetakePhoto: (index: number) => void;
     onSave: () => void;
     onCancel: () => void;
+    /** The status-bar space above the header (useTopInset, from the screen). */
+    topInset: number;
     t: T;
 }) {
     const scroll = useRef<RNScrollView>(null);
@@ -620,6 +624,7 @@ function DefectView({
     return (
         <YStack flex={1} backgroundColor="$background" testID="defect-sheet">
             <ScreenTop
+                topInset={topInset}
                 backLabel={t('inspection.defect.back')}
                 onBack={onCancel}
                 eyebrow={partTotal > 0 ? t('inspection.defect.eyebrowPart', { index: partIndex + 1, total: partTotal }) : t('inspection.defect.eyebrow')}
@@ -705,6 +710,7 @@ function DefectView({
 /* -- The screen. --------------------------------------------------------------------------- */
 
 export function InspectionChecklistScreen({ formId, vehicleId, seedForm, orderContext, editField, editNonce, onPause, onReview, onBackGestureChange, onOpenCamera }: InspectionChecklistScreenProps) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const { isOnline } = useSync();
@@ -871,7 +877,7 @@ export function InspectionChecklistScreen({ formId, vehicleId, seedForm, orderCo
 
     if (isLoading && !form) {
         return (
-            <YStack flex={1} backgroundColor="$background" padding={GUTTER} gap={12} testID="checklist-loading">
+            <YStack flex={1} backgroundColor="$background" padding={GUTTER} paddingTop={topInset + GUTTER} gap={12} testID="checklist-loading">
                 <Skeleton height={64} />
                 <Skeleton height={160} />
                 <Skeleton height={160} />
@@ -881,7 +887,7 @@ export function InspectionChecklistScreen({ formId, vehicleId, seedForm, orderCo
     if (!form) {
         return (
             <YStack flex={1} backgroundColor="$background">
-                <ScreenTop backLabel={t('common.back')} onBack={onPause} title={t('inspection.title')} />
+                <ScreenTop topInset={topInset} backLabel={t('common.back')} onBack={onPause} title={t('inspection.title')} />
                 <YStack flex={1} padding={GUTTER} justifyContent="center">
                     <FailureState error={failed ? error : { message: 'not found', status: 404 }} isOnline={isOnline} onRetry={retry} t={t} testID="checklist-error" />
                 </YStack>
@@ -909,6 +915,7 @@ export function InspectionChecklistScreen({ formId, vehicleId, seedForm, orderCo
                         closeDefect();
                     }}
                     onCancel={closeDefect}
+                    topInset={topInset}
                     t={t}
                 />
             );
@@ -945,6 +952,7 @@ export function InspectionChecklistScreen({ formId, vehicleId, seedForm, orderCo
     return (
         <YStack flex={1} backgroundColor="$background" testID="inspection-checklist">
             <ScreenTop
+                topInset={topInset}
                 backLabel={index > 0 ? t('inspection.checklist.backToPart', { index }) : t('inspection.checklist.leave')}
                 onBack={back}
                 eyebrow={total ? t('inspection.checklist.partOf', { index: index + 1, total }) : undefined}

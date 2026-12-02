@@ -91,6 +91,7 @@ export function VehicleHeader({
     onBack,
     leading,
     action,
+    topInset = 0,
     testID,
 }: {
     title: string;
@@ -100,10 +101,12 @@ export function VehicleHeader({
     /** Drawn between the back button and the title (D's thumbnail). */
     leading?: React.ReactNode;
     action?: React.ReactNode;
+    /** The status-bar space above it (useTopInset). */
+    topInset?: number;
     testID?: string;
 }) {
     return (
-        <XStack alignItems="center" gap={12} paddingHorizontal={16} paddingTop={4} paddingBottom={10} testID={testID}>
+        <XStack alignItems="center" gap={12} paddingHorizontal={16} paddingTop={topInset + 4} paddingBottom={10} testID={testID}>
             {onBack ? <RoundButton kind="back" label={backLabel} onPress={onBack} testID={testID ? `${testID}-back` : undefined} /> : null}
             {leading}
             <YStack flex={1} minWidth={0} gap={1}>

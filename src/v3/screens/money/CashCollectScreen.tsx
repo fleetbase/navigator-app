@@ -30,6 +30,7 @@ import { recordCashCollected, useDriverCash } from '../../data/money';
 import { HeaderButton } from '../inspection/parts';
 import { Card, useColor } from '../me/parts';
 import { FigureRow, money } from './parts';
+import { useTopInset } from '../../navigation/useTopInset';
 
 /** Digits after the point for a currency (0 for yen, 2 for most). */
 function decimalsOf(currency?: string | null): number {
@@ -59,6 +60,7 @@ export interface CashCollectScreenProps {
 }
 
 export function CashCollectScreen({ orderId, driverId, onBack, onDone, onCantPay }: CashCollectScreenProps) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const insets = useSafeAreaInsets();
@@ -109,7 +111,7 @@ export function CashCollectScreen({ orderId, driverId, onBack, onDone, onCantPay
     };
 
     const header = (
-        <XStack alignItems="center" gap={12} paddingHorizontal={16} paddingTop={8} paddingBottom={8}>
+        <XStack alignItems="center" gap={12} paddingHorizontal={16} paddingTop={topInset + 8} paddingBottom={8}>
             <HeaderButton icon="back" label={t('money.collect.back')} onPress={onBack} testID="cash-collect-back" />
             <YStack flex={1} gap={1} minWidth={0}>
                 <Body fontSize={17} lineHeight={22} fontWeight="800" accessibilityRole="header">
@@ -143,7 +145,7 @@ export function CashCollectScreen({ orderId, driverId, onBack, onDone, onCantPay
         const total = rows.filter((o) => (o.currency ?? null) === currency).reduce((sum, o) => sum + o.amount, 0);
         return (
             <YStack style={screen} testID="cash-collected">
-                <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 48, gap: 20, paddingBottom: 16 }}>
+                <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: topInset + 48, gap: 20, paddingBottom: 16 }}>
                     <YStack alignItems="center" gap={12}>
                         <YStack width={76} height={76} borderRadius={38} backgroundColor="$success" alignItems="center" justifyContent="center">
                             <Svg width={38} height={38} viewBox="0 0 24 24" fill="none" stroke={onSuccessInk} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">

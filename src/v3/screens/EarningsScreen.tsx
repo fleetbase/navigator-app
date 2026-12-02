@@ -32,6 +32,7 @@ import { Card, Chip, Chevron, SectionLabel } from './me/parts';
 import { IssueButton, IssueHeader, IssueMessage, Sx } from './me/issueParts';
 import { useDriverCash, useEarnings, type EarningsJob, type EarningsPeriod, type Payout } from '../data/money';
 import { FigureRow, MoneyIcon, MoneyTag, WeekBars, money } from './money/parts';
+import { useTopInset } from '../navigation/useTopInset';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -148,6 +149,7 @@ function Figure({ value, label, cash, onPress, testID }: { value: string; label:
 }
 
 export function EarningsScreen({ driverId, reloadToken = 0, organizationName, onBack, onOpenOrder, onOpenPayouts, onOpenCash, onMessageDispatch }: EarningsScreenProps) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const { isOnline } = useSync();
@@ -155,7 +157,7 @@ export function EarningsScreen({ driverId, reloadToken = 0, organizationName, on
     const { earnings, fetchedAt, loading, failed, refresh } = useEarnings(driverId, period, reloadToken);
     const cash = useDriverCash(driverId, reloadToken);
 
-    const header = <IssueHeader title={t('money.earnings.title')} onBack={onBack} backLabel={t('common.back')} testID="earnings-header" />;
+    const header = <IssueHeader title={t('money.earnings.title')} onBack={onBack} backLabel={t('common.back')} topInset={topInset} testID="earnings-header" />;
     const today = useMemo(() => {
         const d = new Date();
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

@@ -23,8 +23,11 @@ export function ScreenHeader({
     onBack,
     /** Optional trailing control — a single action, never a row of them. */
     action,
+    topInset = 0,
     testID,
 }: {
+    /** Status-bar space above the bar, when the screen draws to the top of the display. */
+    topInset?: number;
     title: string;
     onBack?: () => void;
     action?: React.ReactNode;
@@ -36,6 +39,7 @@ export function ScreenHeader({
             alignItems="center"
             gap={space[2]}
             paddingHorizontal={space[3]}
+            paddingTop={topInset}
             paddingBottom={space[2]}
             backgroundColor="$background"
         >

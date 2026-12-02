@@ -31,6 +31,7 @@ import { ResultView, type Result } from './ResultView';
 import { FootButton, NewOrderHeader, Note, PillButton, RoundBack, StateCard, StepBars } from './parts';
 import { draftStore, emptyDraft, hasContent, minorOf, missingFieldsOf, proofsOf, STEPS, draftText, type DraftPlace, type NewOrderDraft } from './model';
 import { hereOf, useBestOrder, useCreateOrder, useDrafts, useOrderTypes, useRoutePreview } from './useNewOrder';
+import { useTopInset } from '../../navigation/useTopInset';
 
 export interface NewOrderScreenProps {
     /** A saved draft to carry on with. */
@@ -47,6 +48,7 @@ export interface NewOrderScreenProps {
 let itemCounter = 0;
 
 export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop, onMessageDispatch }: NewOrderScreenProps) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const insets = useSafeAreaInsets();
     const { isOnline } = useSync();
@@ -326,7 +328,7 @@ export function NewOrderScreen({ draftId, from, onClose, onOpenOrder, onOpenStop
 
     const showForm = !result && allowed;
     return (
-        <YStack flex={1} backgroundColor="$background" paddingTop={8} testID="new-order-screen">
+        <YStack flex={1} backgroundColor="$background" paddingTop={topInset + 8} testID="new-order-screen">
             <YStack paddingHorizontal={16} gap={14}>
                 <NewOrderHeader
                     back={

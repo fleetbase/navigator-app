@@ -63,6 +63,7 @@ import {
     volumeText,
     whenText,
 } from './fuel/parts';
+import { useTopInset } from '../navigation/useTopInset';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 type Money3 = 'total' | 'volume' | 'price';
@@ -115,6 +116,7 @@ export function FuelReportCreateScreen({
     onRetake: (done: (scan: FuelScan) => void) => void;
     onSaved: (outcome: FuelSaveOutcome) => void;
 }) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const ink = useInk();
     const { units: unitSetting } = useSettings();
@@ -365,7 +367,7 @@ export function FuelReportCreateScreen({
     return (
         <YStack flex={1} backgroundColor="$background" testID="fuel-create">
             {/* Header: back (to the camera, when it opened this), the title, the vehicle. */}
-            <XStack alignItems="center" gap={12} paddingHorizontal={16} paddingTop={8} paddingBottom={12}>
+            <XStack alignItems="center" gap={12} paddingHorizontal={16} paddingTop={topInset + 8} paddingBottom={12}>
                 <RoundBack label={fromScan ? t('fuel.form.backToCamera') : t('common.back')} onPress={onBack} testID="fuel-form-back" />
                 <YStack flex={1} minWidth={0} gap={1}>
                     <Body fontSize={20} lineHeight={25} fontWeight="800" accessibilityRole="header" numberOfLines={1}>

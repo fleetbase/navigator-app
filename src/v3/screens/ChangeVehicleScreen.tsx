@@ -44,6 +44,7 @@ import { useColor } from './me/parts';
 import { isOpenIssue } from './me/issueTaxonomy';
 import { FootBar } from './inspection/parts';
 import { PairButton, UnitRow, VehicleHeader, VehicleMessage, VIcon } from './vehicle/parts';
+import { useTopInset } from '../navigation/useTopInset';
 
 type Standing = 'yours' | 'free' | 'inUse' | 'offRoad';
 
@@ -75,6 +76,7 @@ export function ChangeVehicleScreen({
     /** A confirmed switch goes straight to the check for the new vehicle. */
     onAssigned?: (vehicle: VehicleRecord) => void;
 }) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const { isOnline } = useSync();
     const screen = useScreenStyle();
@@ -150,7 +152,7 @@ export function ChangeVehicleScreen({
         }
     }, [picked, behind.trailers, coupling, save, typed, pickedReading, odometerUpdate, onAssigned, onDone, t]);
 
-    const header = <VehicleHeader title={t('vehicle.change')} backLabel={t('common.back')} onBack={onBack} testID="change-vehicle-header" />;
+    const header = <VehicleHeader title={t('vehicle.change')} backLabel={t('common.back')} onBack={onBack} topInset={topInset} testID="change-vehicle-header" />;
 
     if (isLoading && !vehicles) {
         return (

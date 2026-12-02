@@ -39,6 +39,7 @@ import { FailureState } from '../ui/FailureState';
 import { space } from '../theme/tokens';
 import { useTranslation } from '../i18n/useTranslation';
 import { useSync, useDeviceLocation } from '../shell';
+import { useTopInset } from '../navigation/useTopInset';
 import { openSettings } from '../permissions/permissions';
 import {
     useChatChannel,
@@ -300,6 +301,7 @@ export function ConversationScreen({
     const { t } = useTranslation();
     const theme = useTheme();
     const insets = useSafeAreaInsets();
+    const topInset = useTopInset();
     const { isOnline } = useSync();
     const position = useDeviceLocation();
     const listRef = useRef<FlatList<Row>>(null);
@@ -530,7 +532,7 @@ export function ConversationScreen({
 
     if (isLoading) {
         return (
-            <YStack flex={1} backgroundColor="$background" padding={space[4]} gap={space[3]} testID="conversation-loading">
+            <YStack flex={1} backgroundColor="$background" padding={space[4]} paddingTop={topInset + space[4]} gap={space[3]} testID="conversation-loading">
                 <Skeleton height={56} />
                 <Skeleton height={56} />
                 <Skeleton height={56} />
@@ -540,7 +542,7 @@ export function ConversationScreen({
 
     if (isBlocked || !channel) {
         return (
-            <YStack flex={1} backgroundColor="$background" padding={space[4]} justifyContent="center" testID="conversation-error">
+            <YStack flex={1} backgroundColor="$background" padding={space[4]} paddingTop={topInset + space[4]} justifyContent="center" testID="conversation-error">
                 <FailureState error={error} isOnline={isOnline} onRetry={reload} t={t} testID="conversation-error" />
             </YStack>
         );
@@ -566,7 +568,7 @@ export function ConversationScreen({
                 <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={keyboardOffset}>
                     <YStack flex={1} backgroundColor="$background" testID="conversation">
                         {/* Who this is with. */}
-                        <XStack alignItems="center" gap={space[3]} paddingHorizontal={onBack ? space[2] : space[4]} paddingTop={space[1]} paddingBottom={space[2]}>
+                        <XStack alignItems="center" gap={space[3]} paddingHorizontal={onBack ? space[2] : space[4]} paddingTop={topInset + space[1]} paddingBottom={space[2]}>
                             {onBack ? (
                                 <YStack width={44} height={44} alignItems="center" justifyContent="center" onPress={onBack} pressStyle={{ opacity: 0.6 }} accessibilityRole="button" accessibilityLabel={t('chat.back')} testID="conversation-back">
                                     <ChatIcon name="back" size={22} color={theme.textPrimary?.val as string} />

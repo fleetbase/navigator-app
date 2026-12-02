@@ -31,4 +31,10 @@ export function OfflineBar({ testID }: { testID?: string }) {
     return null;
 }
 
+/** Whether the strip has anything to show; the shell keeps its status-bar padding while it does. */
+export function useOfflineBarShown(): boolean {
+    const { isOnline, queuedCount, syncState, lastSyncedCount } = useSync();
+    return syncState === 'failed' || !isOnline || (syncState === 'syncing' && queuedCount > 0) || lastSyncedCount > 0;
+}
+
 export default OfflineBar;

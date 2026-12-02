@@ -55,6 +55,7 @@ import {
     type StepState,
 } from './me/issueParts';
 import { buildThread, isSeen, lastStatusChange, latestNoteFromDispatch, newestAt, type ThreadItem } from './me/issueThread';
+import { useTopInset } from '../navigation/useTopInset';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -324,6 +325,7 @@ export function IssueDetailScreen({
     /** Closed and back again: a new report, filled in from this one. */
     onReportAgain?: (issue: IssueRecord) => void;
 }) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const scroll = useRef<RNScrollView>(null);
@@ -438,7 +440,7 @@ export function IssueDetailScreen({
     if (!issue) {
         return (
             <YStack flex={1} backgroundColor="$background" testID="issue-detail-loading">
-                <IssueHeader title={t('issues.untitled')} backLabel={t('common.back')} onBack={onBack} />
+                <IssueHeader title={t('issues.untitled')} backLabel={t('common.back')} onBack={onBack} topInset={topInset} />
                 <YStack flex={1} alignItems="center" justifyContent="center">
                     {detail.failed ? (
                         <Body tone="secondary">{t('issues.thread.notFound')}</Body>
@@ -475,6 +477,7 @@ export function IssueDetailScreen({
                 sub={issue.issue_id ?? undefined}
                 backLabel={t('common.back')}
                 onBack={onBack}
+                topInset={topInset}
                 aside={<RoundIconButton icon="dots" label={t('issues.menu.label')} onPress={() => setMenu(true)} testID="issue-menu" />}
             />
 

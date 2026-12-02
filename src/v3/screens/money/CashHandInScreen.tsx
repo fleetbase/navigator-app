@@ -35,6 +35,7 @@ import { FuelSheet } from '../fuel/parts';
 import { NO_INK, SignaturePad, isSignature, type Ink, type SignaturePadHandle } from '../proof/SignaturePad';
 import { confirmHandover, handInCash, useCashReceivers, useDriverCash, type CashHandover, type CashReceiver, type HandInResult } from '../../data/money';
 import { DepotCode, FieldLabel, FigureRow, HeldHero, OrderMoneyRow, Segments, money, signedMoney } from './parts';
+import { useTopInset } from '../../navigation/useTopInset';
 
 type Phase =
     | { kind: 'form' }
@@ -59,6 +60,7 @@ const isToday = (iso?: string | null) => {
 };
 
 export function CashHandInScreen({ driverId, reloadToken = 0, onBack, onOpenHandIns, onOpenOrder }: CashHandInScreenProps) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const { adapter } = useFleetbase();
@@ -175,7 +177,7 @@ export function CashHandInScreen({ driverId, reloadToken = 0, onBack, onOpenHand
         void send();
     };
 
-    const header = <IssueHeader title={t('money.handIn.title')} onBack={onBack} backLabel={t('common.back')} testID="cash-handin-header" />;
+    const header = <IssueHeader title={t('money.handIn.title')} onBack={onBack} backLabel={t('common.back')} topInset={topInset} testID="cash-handin-header" />;
 
     /* -- Not asked yet. -- */
     if (!cash.ready && !cash.pending.length) {

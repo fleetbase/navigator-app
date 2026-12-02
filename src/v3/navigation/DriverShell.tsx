@@ -14,6 +14,7 @@ import { YStack } from 'tamagui';
 import { DriverTabs, type Features } from './DriverTabs';
 import type { TabBadges } from './TabBar';
 import { DutySheet, OfflineBar, useDuty, useSync } from '../shell';
+import { useOfflineBarShown } from '../shell/OfflineBar';
 import { OrgSheet } from '../shell/OrgSheet';
 import { space } from '../theme/tokens';
 
@@ -35,9 +36,19 @@ export interface ShellValue {
      * status bar; the screen pads its own content. Set on focus, cleared on blur.
      */
     setBleedTop: (bleed: boolean) => void;
+    /**
+     * A screen whose own content scrolls up under the status bar (a list, a menu,
+     * a form with its own header). The shell stops padding, and `topInset` is the
+     * space the screen puts above its first row, inside what scrolls, so content
+     * passes under the status bar rather than being cut off at an opaque band.
+     * Use `useTopInset()`, which sets this on focus and clears it on blur.
+     */
+    setInsetTop: (inset: boolean) => void;
+    /** The status-bar space an inset screen pads with; 0 while the shell pads (or shows the signal strip in its place). */
+    topInset: number;
 }
 
-const ShellContext = createContext<ShellValue>({ organizationName: '', openDutySheet: () => {}, openOrgSheet: () => {}, setBleedTop: () => {} });
+const ShellContext = createContext<ShellValue>({ organizationName: '', openDutySheet: () => {}, openOrgSheet: () => {}, setBleedTop: () => {}, setInsetTop: () => {}, topInset: 0 });
 
 export function useShell(): ShellValue {
     return useContext(ShellContext);
@@ -98,25 +109,32 @@ export function DriverShell({
     const [bleedCount, setBleedCount] = useState(0);
     const setBleedTop = useCallback((bleed: boolean) => setBleedCount((n) => n + (bleed ? 1 : -1)), []);
     const bleedTop = bleedCount > 0;
+    // Counted for the same reason as the bleed: one inset screen's focus can arrive before another's blur.
+    const [insetCount, setInsetCount] = useState(0);
+    const setInsetTop = useCallback((inset: boolean) => setInsetCount((n) => n + (inset ? 1 : -1)), []);
+    // While the signal strip has something to say it sits in the flow at the top, under the shell's padding, so the screen below needs none.
+    const stripShown = useOfflineBarShown();
+    const insetTop = !bleedTop && insetCount > 0 && !stripShown;
+    const topInset = insetTop ? insets.top : 0;
     // Kilometres or miles is the organisation's choice (FleetOps → Settings → Routing), so the app shows distances as the console does.
     const { distanceUnit } = useNavigatorSettings(organizationId);
     useEffect(() => {
         if (distanceUnit && settingsStore.getState().units !== distanceUnit) settingsStore.set('units', distanceUnit);
     }, [distanceUnit]);
     const [orgSheetOpen, setOrgSheetOpen] = useState(false);
-    const shell = useMemo<ShellValue>(() => ({ organizationName, driverName: subtitle, openDutySheet: () => setSheetOpen(true), openOrgSheet: () => setOrgSheetOpen(true), setBleedTop }), [organizationName, subtitle, setBleedTop]);
+    const shell = useMemo<ShellValue>(() => ({ organizationName, driverName: subtitle, openDutySheet: () => setSheetOpen(true), openOrgSheet: () => setOrgSheetOpen(true), setBleedTop, setInsetTop, topInset }), [organizationName, subtitle, setBleedTop, setInsetTop, topInset]);
     /*
      * The strip about signal and syncing. Under a screen with a header it sits
      * in the flow, above the screen. Over a screen that draws to the top edge
      * (Home's map) it floats under the chips instead, so it covers nothing but
      * its own width of map.
      */
-    const padTop = bleedTop ? 0 : insets.top;
+    const padTop = bleedTop || insetTop ? 0 : insets.top;
 
     return (
         <ShellContext.Provider value={shell}>
         <YStack flex={1} backgroundColor="$background" paddingTop={padTop}>
-            {bleedTop ? null : (
+            {bleedTop || insetTop ? null : (
                 <YStack paddingHorizontal={space[4]}>
                     <OfflineBar />
                 </YStack>

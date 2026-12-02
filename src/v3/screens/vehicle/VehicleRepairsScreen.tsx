@@ -28,6 +28,7 @@ import { NeedsYouChip, PriorityChip, StatusChip, Sx, typeLabel, whenFiled } from
 import { FootBar } from '../inspection/parts';
 import { serviceLine } from './words';
 import { HeaderAction, Pill, VehicleHeader, VIcon } from './parts';
+import { useTopInset } from '../../navigation/useTopInset';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -107,6 +108,7 @@ export function VehicleRepairsScreen({
     onOpenIssue?: (issue: IssueRecord) => void;
     onReportIssue?: () => void;
 }) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const { vehicle } = useVehicle(vehicleId, undefined, reloadToken);
@@ -129,6 +131,7 @@ export function VehicleRepairsScreen({
     return (
         <YStack flex={1} backgroundColor="$background" testID="vehicle-repairs">
             <VehicleHeader
+                topInset={topInset}
                 title={name}
                 backLabel={t('common.back')}
                 onBack={onBack}

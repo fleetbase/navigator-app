@@ -258,9 +258,9 @@ export function dispatchName(name: string | null | undefined, t: T): string {
 /* -- The top of a screen ------------------------------------------------------------- */
 
 /** The round way back, a title (and a mono line under it), and one round control at the right. */
-export function IssueHeader({ title, sub, onBack, backLabel, aside, testID }: { title: string; sub?: string; onBack?: () => void; backLabel: string; aside?: ReactNode; testID?: string }) {
+export function IssueHeader({ title, sub, onBack, backLabel, aside, topInset = 0, testID }: { title: string; sub?: string; onBack?: () => void; backLabel: string; aside?: ReactNode; /** The status-bar space above it (useTopInset). */ topInset?: number; testID?: string }) {
     return (
-        <XStack alignItems="center" gap={12} paddingHorizontal={16} paddingTop={8} paddingBottom={sub ? 10 : 12} testID={testID}>
+        <XStack alignItems="center" gap={12} paddingHorizontal={16} paddingTop={topInset + 8} paddingBottom={sub ? 10 : 12} testID={testID}>
             {onBack ? <RoundButton kind="back" label={backLabel} onPress={onBack} testID="issue-back" /> : null}
             <YStack flex={1} minWidth={0} gap={1}>
                 <Body fontSize={sub ? 19 : 20} lineHeight={24} fontWeight="800" accessibilityRole="header" numberOfLines={sub ? 1 : 2}>

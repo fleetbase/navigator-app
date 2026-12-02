@@ -29,12 +29,14 @@ import { FootBar, FootButton } from '../inspection/parts';
 import { Bar, ShiftIcon, ShiftMessage } from './parts';
 import { useLiveClocks, limitReached, limitTitle } from './HomeShiftPanel';
 import { hm } from './words';
+import { useTopInset } from '../../navigation/useTopInset';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
 const AMBER_S = 90 * 60;
 
 export function HoursScreen({ driverId, reloadToken = 0, onBack, onOpenBreak }: { driverId?: string; reloadToken?: number; onBack?: () => void; onOpenBreak?: () => void }) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const settings = useNavigatorSettings();
@@ -65,7 +67,7 @@ export function HoursScreen({ driverId, reloadToken = 0, onBack, onOpenBreak }: 
 
     return (
         <YStack flex={1} backgroundColor="$background" testID="hours">
-            <VehicleHeader title={t('shifts.hours.title')} sub={sub} backLabel={t('common.back')} onBack={onBack} testID="hours-header" />
+            <VehicleHeader title={t('shifts.hours.title')} sub={sub} backLabel={t('common.back')} onBack={onBack} topInset={topInset} testID="hours-header" />
             <ScrollView
                 style={screen}
                 contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24, gap: 12 }}

@@ -32,6 +32,7 @@ import { FootBar, useInk } from './inspection/parts';
 import { averageEconomy, latestReport } from './me/fuelSummary';
 import { usePendingRemoval, undoRemoval } from './fuel/session';
 import { ChoiceRow, FuelIcon, FuelSheet, RoundBack, Standing, UndoToast, filledAt, majorOf, money, standingOf, unitsFor, vehicleLabel, whenText } from './fuel/parts';
+import { useTopInset } from '../navigation/useTopInset';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 type Period = 'week' | 'month' | 'all';
@@ -87,6 +88,7 @@ export function FuelLogScreen({
     /** Log a fill-up: the vehicle the log is narrowed to, and the newest fill for the odometer check. */
     onCreate?: (context: { vehicleId?: string; last?: FuelReportRecord }) => void;
 }) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const ink = useInk();
     const { units } = useSettings();
@@ -147,7 +149,7 @@ export function FuelLogScreen({
     const chosen = vehicles.find((v) => v.id === vehicle);
 
     const header = (
-        <XStack alignItems="center" gap={12} paddingHorizontal={16} paddingTop={8} paddingBottom={12}>
+        <XStack alignItems="center" gap={12} paddingHorizontal={16} paddingTop={topInset + 8} paddingBottom={12}>
             {onBack ? <RoundBack label={t('common.back')} onPress={onBack} testID="fuel-back" /> : null}
             <Body flex={1} fontSize={20} lineHeight={25} fontWeight="800" accessibilityRole="header" numberOfLines={1}>
                 {t('fuel.log.title')}

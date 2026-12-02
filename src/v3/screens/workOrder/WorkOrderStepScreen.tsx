@@ -52,6 +52,7 @@ import { FootBar, FootButton, InlineInput, KeyboardFrame, RevealInput, keyboardS
 import { DateInput, formatPicked } from '../inspection/DateInput';
 import { IssueHeader, IssueIcon, IssueMessage, PriorityMark, priorityTone } from '../me/issueParts';
 import { FactLine, NowCard, StepLine, dueText, useStepContext, waypointTitle } from './parts';
+import { useTopInset } from '../../navigation/useTopInset';
 
 const MAX_PHOTOS = 5;
 const SKIP_REASONS: SkipReason[] = ['already_reported', 'fixed_on_site', 'nothing_wrong'];
@@ -79,6 +80,7 @@ export interface WorkOrderStepScreenProps {
 }
 
 export function WorkOrderStepScreen({ orderId, activityCode, mode = 'step', vehicleId, vehicleName, vehiclePlate, onBack, onOpenCamera, onRaised, onStopped, onAnswered, now = () => new Date() }: WorkOrderStepScreenProps) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const scroll = useRef<RNScrollView>(null);
@@ -208,6 +210,7 @@ export function WorkOrderStepScreen({ orderId, activityCode, mode = 'step', vehi
                     </Body>
                 ) : undefined
             }
+            topInset={topInset}
             testID="work-order-step-header"
         />
     );

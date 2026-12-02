@@ -29,6 +29,7 @@ import { useVehiclePapers, paperDate, paperStanding, paperDaysLeft, worstPaper, 
 import { FootBar } from '../inspection/parts';
 import { Pill, VehicleHeader, VehicleMessage, VIcon, PaperThumb } from './parts';
 import { paperDay, paperShortName } from './words';
+import { useTopInset } from '../../navigation/useTopInset';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -82,6 +83,7 @@ export function VehiclePapersScreen({
     /** Full screen, starting at this paper (or the first). */
     onShow?: (startAt?: string) => void;
 }) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const { isOnline } = useSync();
     const screen = useScreenStyle();
@@ -152,6 +154,7 @@ export function VehiclePapersScreen({
     return (
         <YStack flex={1} backgroundColor="$background" testID="vehicle-papers">
             <VehicleHeader
+                topInset={topInset}
                 title={t('myVehicle.papers.title')}
                 backLabel={t('common.back')}
                 onBack={onBack}

@@ -28,6 +28,7 @@ import { InspectionOrderBanner } from './inspection/OrderBanner';
 import { formatClock } from '../format';
 import { useScreenStyle } from '../ui/useScreenStyle';
 import { Eyebrow, FootBar, FootButton, GUTTER, InfoNote, InspectIcon, Panel, StatusChip, StepRow, useInk } from './inspection/parts';
+import { useTopInset } from '../navigation/useTopInset';
 
 export interface InspectionResultScreenProps {
     submission: InspectionSubmissionRecord;
@@ -91,6 +92,7 @@ function RecordRow({ label, id, note, status, first, testID }: { label: string; 
 }
 
 export function InspectionResultScreen({ submission, vehicleName, unsafe, unsafeItems = [], photos = 0, orderContext, onChooseVehicle, onMessageDispatch, onDone }: InspectionResultScreenProps) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const ink = useInk();
     const screen = useScreenStyle();
@@ -127,7 +129,7 @@ export function InspectionResultScreen({ submission, vehicleName, unsafe, unsafe
         <YStack flex={1} backgroundColor="$background" testID={`inspection-result-${kind}`}>
             <ScrollView style={screen} contentContainerStyle={{ paddingBottom: 24 }}>
                 {/* The band: the outcome, its mark, and what it means. */}
-                <YStack paddingTop={20} paddingHorizontal={GUTTER} paddingBottom={22} gap={14} backgroundColor={look.fill as never} borderBottomWidth={1} borderColor={look.border as never} accessible accessibilityRole="header" accessibilityLabel={`${t(`inspection.result.${kind}Eyebrow`)}. ${title}. ${body}`}>
+                <YStack paddingTop={topInset + 20} paddingHorizontal={GUTTER} paddingBottom={22} gap={14} backgroundColor={look.fill as never} borderBottomWidth={1} borderColor={look.border as never} accessible accessibilityRole="header" accessibilityLabel={`${t(`inspection.result.${kind}Eyebrow`)}. ${title}. ${body}`}>
                     <YStack width={64} height={64} borderRadius={look.radius} alignItems="center" justifyContent="center" backgroundColor={look.mark as never}>
                         <InspectIcon name={look.icon} size={34} strokeWidth={3} color={ink('background')} />
                     </YStack>

@@ -50,6 +50,7 @@ import {
 import { formatDateTime, formatNumber } from '../format';
 import { useScreenStyle } from '../ui/useScreenStyle';
 import { FootBar, FootButton, FieldLabel, GUTTER, InlineInput, InspectIcon, KeyboardFrame, Panel, RevealInput, ScreenTop, cleanReading, keyboardScrollProps, partName, useInk, useKeyboardReveal } from './inspection/parts';
+import { useTopInset } from '../navigation/useTopInset';
 
 export interface InspectionScreenProps {
     driverId?: string;
@@ -141,6 +142,7 @@ function HistoryRow({ submission, first, onPress, t }: { submission: InspectionS
 /* -- The screen. ------------------------------------------------------------------------- */
 
 export function InspectionScreen({ driverId, vehicleId, vehicleName, vehiclePlate, odometerSeed, afterSwap, reloadToken = 0, onStart, onOpenSubmission, onChangeVehicle, onClose }: InspectionScreenProps) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const ink = useInk();
     const screen = useScreenStyle();
@@ -421,7 +423,7 @@ export function InspectionScreen({ driverId, vehicleId, vehicleName, vehiclePlat
 
     return (
         <YStack flex={1} backgroundColor="$background" testID="inspection-hub">
-            <ScreenTop icon="close" backLabel={t('common.close')} onBack={onClose} quiet={quiet} testID="inspection-start-top" />
+            <ScreenTop topInset={topInset} icon="close" backLabel={t('common.close')} onBack={onClose} quiet={quiet} testID="inspection-start-top" />
             <KeyboardFrame>
             <RevealInput value={reveal}>
             <ScrollView

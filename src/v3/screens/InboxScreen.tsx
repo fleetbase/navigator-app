@@ -25,6 +25,7 @@ import { space } from '../theme/tokens';
 import { useTranslation } from '../i18n/useTranslation';
 import { useSync } from '../shell';
 import { useTabBarSpace } from '../navigation/TabBar';
+import { useTopInset } from '../navigation/useTopInset';
 import { useChatChannels, channelOrderId, isChannelClosed, isGroupChannel, otherParticipants, type ChatChannelRecord } from '../data';
 import { ChannelCard } from './chat/ChannelCard';
 import { Entrance } from './chat/Entrance';
@@ -123,6 +124,7 @@ export function InboxScreen({
     const { t } = useTranslation();
     const { isOnline } = useSync();
     const tabBarSpace = useTabBarSpace();
+    const topInset = useTopInset();
     const { channels: allChannels, isLoading, isRefreshing, failed, error, refresh, retry } = useChatChannels(reloadToken);
     const [filter, setFilter] = useState<Filter>('all');
     // An order's chat ends with the order. Ended chats are kept out of the way, not
@@ -170,7 +172,7 @@ export function InboxScreen({
 
     const header = (
         <YStack>
-            <XStack alignItems="center" justifyContent="space-between" paddingHorizontal={space[4]} paddingTop={space[2]} paddingBottom={space[3]}>
+            <XStack alignItems="center" justifyContent="space-between" paddingHorizontal={space[4]} paddingTop={topInset + space[2]} paddingBottom={space[3]}>
                 <Body fontSize={30} lineHeight={36} fontWeight="800" letterSpacing={-0.6} accessibilityRole="header" testID="inbox-title">
                     {t('chat.title')}
                 </Body>

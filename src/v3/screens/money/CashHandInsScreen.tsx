@@ -17,17 +17,19 @@ import { IssueHeader, IssueMessage } from '../me/issueParts';
 import { useCashHandovers, useDriverCash, type CashHandover } from '../../data/money';
 import { HandInReceipt } from './CashHandInScreen';
 import { MoneyTag, money } from './parts';
+import { useTopInset } from '../../navigation/useTopInset';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
 const TONE: Record<CashHandover['status'], 'neutral' | 'success' | 'cash' | 'danger'> = { waiting: 'neutral', confirmed: 'success', short: 'cash', over: 'cash', disputed: 'danger' };
 
 export function CashHandInsScreen({ driverId, reloadToken = 0, onBack, onOpen }: { driverId?: string; reloadToken?: number; onBack?: () => void; onOpen?: (id: string) => void }) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const { handovers, loading, refresh } = useCashHandovers(driverId, reloadToken);
     const cash = useDriverCash(driverId, reloadToken);
-    const header = <IssueHeader title={t('money.handIns.title')} onBack={onBack} backLabel={t('common.back')} testID="cash-handins-header" />;
+    const header = <IssueHeader title={t('money.handIns.title')} onBack={onBack} backLabel={t('common.back')} topInset={topInset} testID="cash-handins-header" />;
 
     return (
         <YStack style={screen} testID="cash-handins-screen">
@@ -81,11 +83,12 @@ function HandInRow({ handover, first, t, onPress }: { handover: CashHandover; fi
 
 /** One receipt, opened from the list (or a push saying the depot confirmed). */
 export function CashReceiptScreen({ driverId, handoverId, reloadToken = 0, onBack }: { driverId?: string; handoverId?: string; reloadToken?: number; onBack?: () => void }) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const { handovers } = useCashHandovers(driverId, reloadToken);
     const handover = handovers?.find((h) => h.id === handoverId);
-    const header = <IssueHeader title={t('money.receipt.title')} onBack={onBack} backLabel={t('common.back')} testID="cash-receipt-header" />;
+    const header = <IssueHeader title={t('money.receipt.title')} onBack={onBack} backLabel={t('common.back')} topInset={topInset} testID="cash-receipt-header" />;
     if (!handover) {
         return (
             <YStack style={screen}>

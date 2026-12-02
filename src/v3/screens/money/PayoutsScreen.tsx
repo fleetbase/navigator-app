@@ -15,6 +15,7 @@ import { IssueButton, IssueHeader, IssueMessage } from '../me/issueParts';
 import { usePayouts } from '../../data/money';
 import { dayLabel } from '../EarningsScreen';
 import { MoneyTag, money } from './parts';
+import { useTopInset } from '../../navigation/useTopInset';
 
 export interface PayoutsScreenProps {
     driverId?: string;
@@ -25,10 +26,11 @@ export interface PayoutsScreenProps {
 }
 
 export function PayoutsScreen({ driverId, reloadToken = 0, organizationName, onBack, onMessageDispatch }: PayoutsScreenProps) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const { payouts, payoutFailed } = usePayouts(driverId, reloadToken);
-    const header = <IssueHeader title={t('money.payouts.title')} onBack={onBack} backLabel={t('common.back')} testID="payouts-header" />;
+    const header = <IssueHeader title={t('money.payouts.title')} onBack={onBack} backLabel={t('common.back')} topInset={topInset} testID="payouts-header" />;
 
     return (
         <YStack style={screen} testID="payouts-screen">

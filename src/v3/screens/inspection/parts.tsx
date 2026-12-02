@@ -118,6 +118,7 @@ export function ScreenTop({
     aside,
     divided,
     children,
+    topInset = 0,
     testID,
 }: {
     icon?: 'close' | 'back';
@@ -134,10 +135,12 @@ export function ScreenTop({
     divided?: boolean;
     /** Drawn under the row, inside the header (the checklist's part bar). */
     children?: ReactNode;
+    /** The status-bar space above it (useTopInset). */
+    topInset?: number;
     testID?: string;
 }) {
     return (
-        <YStack paddingHorizontal={GUTTER} paddingTop={8} paddingBottom={divided ? 14 : 12} gap={14} borderBottomWidth={divided ? 1 : 0} borderColor="$border" testID={testID}>
+        <YStack paddingHorizontal={GUTTER} paddingTop={topInset + 8} paddingBottom={divided ? 14 : 12} gap={14} borderBottomWidth={divided ? 1 : 0} borderColor="$border" testID={testID}>
             <XStack alignItems="center" gap={12}>
                 {onBack ? <HeaderButton icon={icon} label={backLabel} onPress={onBack} testID="inspection-back" /> : null}
                 <YStack flex={1} minWidth={0} gap={1}>

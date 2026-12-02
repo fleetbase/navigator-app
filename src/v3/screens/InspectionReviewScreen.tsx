@@ -71,6 +71,7 @@ import {
     useInk,
     useKeyboardReveal,
 } from './inspection/parts';
+import { useTopInset } from '../navigation/useTopInset';
 
 /** What the result screen is told about the check, which is gone from the phone once it is sent. */
 export interface InspectionFindings {
@@ -129,6 +130,7 @@ function CountTile({ value, label, tone, testID }: { value: number; label: strin
 }
 
 export function InspectionReviewScreen({ formId, vehicleId, vehicleName, vehiclePlate, driverId, driverName, seedForm, odometerSeed, orderContext, onSubmitted, onBack, onEditDefect, onBackGestureChange, now = () => new Date() }: InspectionReviewScreenProps) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const ink = useInk();
     const screen = useScreenStyle();
@@ -299,7 +301,7 @@ export function InspectionReviewScreen({ formId, vehicleId, vehicleName, vehicle
 
     if (isLoading && !form) {
         return (
-            <YStack flex={1} backgroundColor="$background" padding={GUTTER} gap={12} testID="review-loading">
+            <YStack flex={1} backgroundColor="$background" padding={GUTTER} paddingTop={topInset + GUTTER} gap={12} testID="review-loading">
                 <Skeleton height={88} />
                 <Skeleton height={140} />
                 <Skeleton height={150} />
@@ -309,7 +311,7 @@ export function InspectionReviewScreen({ formId, vehicleId, vehicleName, vehicle
     if (!form || !draft) {
         return (
             <YStack flex={1} backgroundColor="$background">
-                <ScreenTop backLabel={t('inspection.defect.back')} onBack={onBack} title={t('inspection.review.title')} />
+                <ScreenTop topInset={topInset} backLabel={t('inspection.defect.back')} onBack={onBack} title={t('inspection.review.title')} />
                 <YStack flex={1} padding={GUTTER} justifyContent="center">
                     <FailureState error={failed ? error : { message: 'not found', status: 404 }} isOnline={isOnline} onRetry={retry} t={t} testID="review-error" />
                 </YStack>
@@ -328,7 +330,7 @@ export function InspectionReviewScreen({ formId, vehicleId, vehicleName, vehicle
 
     return (
         <YStack flex={1} backgroundColor="$background" testID="inspection-review">
-            <ScreenTop backLabel={t('inspection.defect.back')} onBack={onBack} title={t('inspection.review.title')} />
+            <ScreenTop topInset={topInset} backLabel={t('inspection.defect.back')} onBack={onBack} title={t('inspection.review.title')} />
             <KeyboardFrame>
             <RevealInput value={reveal}>
             <ScrollView

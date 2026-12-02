@@ -28,6 +28,7 @@ import { Body } from '../ui/Text';
 import { Field } from '../ui/Field';
 import { useTranslation } from '../i18n/useTranslation';
 import { useTabBarSpace } from '../navigation/TabBar';
+import { useTopInset } from '../navigation/useTopInset';
 import {
     useAllOrders,
     useOrderQuery,
@@ -113,6 +114,7 @@ export function OrdersScreen({
     const onDuty = useOnDuty();
     const position = useDeviceLocation();
     const bottomSpace = useTabBarSpace();
+    const topInset = useTopInset();
 
     const orderQuery = useOrderQuery({ driver_assigned: driverId, limit: 50 }, { enabled: !!driverId });
     const all = useAllOrders();
@@ -207,7 +209,7 @@ export function OrdersScreen({
 
     return (
         <YStack flex={1} backgroundColor="$background" testID="orders-screen">
-            <XStack paddingHorizontal={GUTTER} paddingTop={4} alignItems="center" gap={8}>
+            <XStack paddingHorizontal={GUTTER} paddingTop={topInset + 4} alignItems="center" gap={8}>
                 <Body flex={1} fontSize={30} lineHeight={48} fontWeight="800" letterSpacing={-0.6} numberOfLines={1} accessibilityRole="header" testID="jobs-title">
                     {t('jobs.title')}
                 </Body>

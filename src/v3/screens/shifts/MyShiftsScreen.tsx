@@ -30,6 +30,7 @@ import { VehicleHeader } from '../vehicle/parts';
 import { FootBar, FootButton } from '../inspection/parts';
 import { FactLine, ShiftButton, ShiftIcon, ShiftSheet, StatePill, Stepper } from './parts';
 import { compactSpan, dateMonth, dayMonth, dayShort, hm, hoursOf, minutesOf, range, span, timeOf, weekdayName } from './words';
+import { useTopInset } from '../../navigation/useTopInset';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -45,6 +46,7 @@ export interface MyShiftsScreenProps {
 }
 
 export function MyShiftsScreen({ driverId, reloadToken = 0, shiftId, onBack, onMessageDispatch }: MyShiftsScreenProps) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const { isOnline } = useSync();
@@ -141,6 +143,7 @@ export function MyShiftsScreen({ driverId, reloadToken = 0, shiftId, onBack, onM
     return (
         <YStack flex={1} backgroundColor="$background" testID="my-shifts">
             <VehicleHeader
+                topInset={topInset}
                 title={t('shifts.mine.title')}
                 backLabel={t('common.back')}
                 onBack={onBack}

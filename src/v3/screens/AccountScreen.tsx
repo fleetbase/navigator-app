@@ -38,6 +38,7 @@ import { useScreenStyle } from '../ui/useScreenStyle';
 import { getBuildBranding } from '../branding/build-branding';
 import { customAccountLinks } from '../extensions/build-navigation';
 import { useTabBarSpace } from '../navigation/TabBar';
+import { useTopInset } from '../navigation/useTopInset';
 import { ACTION_RADIUS, BigButton } from '../onboarding/AuthScaffold';
 import { Button } from '../ui/Button';
 import { Avatar, Card, Chevron, Icon, MenuRow, Plate, SectionLabel, SmallButton, type IconName } from './me/parts';
@@ -149,6 +150,7 @@ export function AccountScreen({
     const loadingState = state === 'loading';
     if (pulled && !loadingState && !isLoading) setPulled(false);
     const insets = useSafeAreaInsets();
+    const topInset = useTopInset();
     // Everything still waiting to reach the server, failed items included —
     // a parked item is exactly the kind the driver would want to know about.
     // The provider's queue, not the module default — a test (or a second
@@ -220,7 +222,7 @@ export function AccountScreen({
         <>
         <ScrollView
             style={screen}
-            contentContainerStyle={{ paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: tabBarSpace, gap: 14 }}
+            contentContainerStyle={{ paddingHorizontal: space[4], paddingTop: topInset + space[2], paddingBottom: tabBarSpace, gap: 14 }}
             refreshControl={
                 <RefreshControl
                     refreshing={pulled && loadingState && !!driver}

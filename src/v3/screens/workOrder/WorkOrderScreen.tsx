@@ -34,6 +34,7 @@ import { answerLetsStepGo, failedCheckFor, stepAnswerFor, useOrderWorkOrders, us
 import { FootBar } from '../inspection/parts';
 import { IssueButton, IssueHeader, IssueIcon, IssueMessage } from '../me/issueParts';
 import { StepLine, Track, dueText, stageOf, useStepContext, whenOf } from './parts';
+import { useTopInset } from '../../navigation/useTopInset';
 
 export interface WorkOrderScreenProps {
     orderId: string;
@@ -52,6 +53,7 @@ export interface WorkOrderScreenProps {
 }
 
 export function WorkOrderScreen({ orderId, activityCode, reloadToken = 0, onBack, onMessage, messageBusy, onNext, onLeaveAndComeBack, onCantDeliver }: WorkOrderScreenProps) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
     useWorkOrderLedgerRevision();
@@ -84,7 +86,7 @@ export function WorkOrderScreen({ orderId, activityCode, reloadToken = 0, onBack
     if (!loaded && !local) {
         return (
             <YStack flex={1} backgroundColor="$background" testID="work-order-loading">
-                <IssueHeader title={t('workOrder.title')} backLabel={t('workOrderStep.backToWaypoint')} onBack={onBack} />
+                <IssueHeader title={t('workOrder.title')} backLabel={t('workOrderStep.backToWaypoint')} onBack={onBack} topInset={topInset} />
                 <YStack padding={16} gap={12}>
                     <Skeleton height={48} />
                     <Skeleton height={180} />
@@ -104,6 +106,7 @@ export function WorkOrderScreen({ orderId, activityCode, reloadToken = 0, onBack
     return (
         <YStack flex={1} backgroundColor="$background" testID="work-order">
             <IssueHeader
+                topInset={topInset}
                 title={t('workOrder.title')}
                 sub={workOrder?.code ?? (queued ? t('workOrder.codeComing') : undefined)}
                 backLabel={t('workOrderStep.backToWaypoint')}

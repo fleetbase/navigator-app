@@ -36,6 +36,7 @@ import { priorityLabel, groupLabel } from '../me/issueParts';
 import { FootBar } from '../inspection/parts';
 import { HeaderAction, VanDrawing, VehicleHeader, VIcon, type VehicleIconName } from './parts';
 import { bookedWhen, sameDay } from './words';
+import { useTopInset } from '../../navigation/useTopInset';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 type Filter = 'all' | 'check' | 'issue' | 'fuel' | 'repair';
@@ -142,6 +143,7 @@ export function VehicleHistoryScreen({
     onLogFill?: () => void;
     onReportIssue?: () => void;
 }) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const { isOnline } = useSync();
     const screen = useScreenStyle();
@@ -236,6 +238,7 @@ export function VehicleHistoryScreen({
     return (
         <YStack flex={1} backgroundColor="$background" testID="vehicle-history-screen">
             <VehicleHeader
+                topInset={topInset}
                 title={name}
                 backLabel={t('common.back')}
                 onBack={onBack}

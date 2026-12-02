@@ -30,6 +30,7 @@ import { BigButton } from '../onboarding/AuthScaffold';
 import { BottomBar, Icon, SectionLabel } from './me/parts';
 import { groupOf, isUntouchedStatus, needsYou, type IssueGroup } from './me/issueTaxonomy';
 import { IssueHeader, IssueIcon, NeedsYouChip, NewReplyChip, PriorityChip, StatusChip, Sx, TabPill, clockOf, dispatchName, groupLabel, whenFiled } from './me/issueParts';
+import { useTopInset } from '../navigation/useTopInset';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -126,6 +127,7 @@ export function IssuesScreen({
     onOpenIssue?: (issue: IssueRecord) => void;
     onCreate?: () => void;
 }) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const { isOnline } = useSync();
     const screen = useScreenStyle();
@@ -141,7 +143,7 @@ export function IssuesScreen({
         return out;
     }, [all]);
 
-    const header = <IssueHeader title={t('issues.listTitle')} onBack={onBack} backLabel={t('common.back')} testID="issues-header" />;
+    const header = <IssueHeader title={t('issues.listTitle')} onBack={onBack} backLabel={t('common.back')} topInset={topInset} testID="issues-header" />;
     const action = onCreate ? (
         <BottomBar>
             <BigButton onPress={onCreate} icon={<Icon name="plus" size={20} color="onPrimary" strokeWidth={2.8} />} testID="issue-add">

@@ -28,12 +28,14 @@ import { useTrailerCoupling, useTrailerList, coupledAt } from '../../data/useVeh
 import { useColor } from '../me/parts';
 import { PairButton, UnitRow, VehicleHeader, VIcon } from './parts';
 import { sameDay } from './words';
+import { useTopInset } from '../../navigation/useTopInset';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
 const sinceWords = (iso: string | undefined, t: T) => (iso ? t('myVehicle.trailer.since', { when: sameDay(iso) ? formatClock(iso) : formatDay(iso) }) : undefined);
 
 export function VehicleTrailerScreen({ vehicleId, reloadToken = 0, onBack, onOpenTrailer }: { vehicleId?: string; reloadToken?: number; onBack?: () => void; onOpenTrailer?: (trailer: TrailerRecord) => void }) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const { isOnline } = useSync();
     const screen = useScreenStyle();
@@ -93,6 +95,7 @@ export function VehicleTrailerScreen({ vehicleId, reloadToken = 0, onBack, onOpe
     return (
         <YStack flex={1} backgroundColor="$background" testID="vehicle-trailer">
             <VehicleHeader
+                topInset={topInset}
                 title={t('myVehicle.trailer.title')}
                 backLabel={t('common.back')}
                 onBack={onBack}

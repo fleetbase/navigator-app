@@ -21,6 +21,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl } from 'react-native';
 import { ScrollView } from '../ui/Scroll';
+import { useTopInset } from '../navigation/useTopInset';
 import { XStack, YStack } from 'tamagui';
 import { Body, Heading, Micro, Secondary } from '../ui/Text';
 import { Identifier } from '../ui/Identifier';
@@ -421,6 +422,7 @@ function RouteView({
 export function RouteScreen({ driverId, reloadToken = 0, onOpenStop, onOptimise, onNavigate }: RouteScreenProps) {
     const { t } = useTranslation();
     const screen = useScreenStyle();
+    const topInset = useTopInset();
     const { units } = useSettings();
     const { isOnline } = useSync();
     const { manifests, isLoading, failed, error, retry, refresh, isRefreshing } = useManifests(driverId, reloadToken);
@@ -455,7 +457,7 @@ export function RouteScreen({ driverId, reloadToken = 0, onOpenStop, onOptimise,
     );
 
     const picker = (
-        <YStack paddingHorizontal={space[4]} paddingTop={space[3]} paddingBottom={space[2]}>
+        <YStack paddingHorizontal={space[4]} paddingTop={topInset + space[3]} paddingBottom={space[2]}>
             <Segmented options={segments} value={bucket} onChange={setBucket} testID="route-bucket" />
         </YStack>
     );

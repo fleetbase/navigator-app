@@ -31,8 +31,10 @@ import {
 } from '../../data/notifications';
 import { EmptyNotifications, GroupLabel, MarkedToast, NoSignalCard, NotificationRow, PushOffCard, RowCard, isToday, usePushOff } from './parts';
 import { OrderGoneSheet, openNotification } from './open';
+import { useTopInset } from '../../navigation/useTopInset';
 
 export function NotificationsScreen({ onBack }: { onBack?: () => void }) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const insets = useSafeAreaInsets();
@@ -91,7 +93,7 @@ export function NotificationsScreen({ onBack }: { onBack?: () => void }) {
 
     return (
         <YStack flex={1} backgroundColor="$background" testID="notifications-screen">
-            <XStack alignItems="center" gap={12} paddingHorizontal={16} paddingTop={8} paddingBottom={10}>
+            <XStack alignItems="center" gap={12} paddingHorizontal={16} paddingTop={topInset + 8} paddingBottom={10}>
                 {onBack ? <RoundButton kind="back" label={t('notifications.backHome')} onPress={onBack} testID="notifications-back" /> : null}
                 <Body flex={1} fontSize={20} lineHeight={26} fontWeight="800" accessibilityRole="header" numberOfLines={1}>
                     {t('notifications.title')}

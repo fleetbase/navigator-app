@@ -39,6 +39,7 @@ import type { PhotoCameraOptions } from './camera/PhotoCamera';
 import { FootBar, FootButton, InlineInput, KeyboardFrame, RevealInput, keyboardScrollProps, useKeyboardReveal } from './inspection/parts';
 import { ISSUE_CATEGORIES, ISSUE_TYPES, URGENCIES, typeOf, type Priority } from './me/issueTaxonomy';
 import { IssueButton, IssueHeader, IssueIcon, IssueMessage, PriorityMark, priorityTone, type IssueIconName } from './me/issueParts';
+import { useTopInset } from '../navigation/useTopInset';
 
 const MAX_PHOTOS = 5;
 
@@ -139,6 +140,7 @@ export function IssueCreateScreen({
     /** Kept on the phone, and the driver is done here. */
     onDone?: () => void;
 }) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const coordinates = useDeviceLocation();
@@ -209,7 +211,7 @@ export function IssueCreateScreen({
     if (queued) {
         return (
             <YStack flex={1} backgroundColor="$background" testID="issue-create-saved">
-                <IssueHeader title={t('issues.create.title')} backLabel={t('common.back')} onBack={onDone} />
+                <IssueHeader title={t('issues.create.title')} backLabel={t('common.back')} onBack={onDone} topInset={topInset} />
                 <YStack flex={1} paddingHorizontal={16} paddingTop={8} gap={10}>
                     <IssueMessage
                         tone="calm"
@@ -230,7 +232,7 @@ export function IssueCreateScreen({
     const tone = priorityTone;
     return (
         <YStack flex={1} backgroundColor="$background" testID="issue-create">
-            <IssueHeader title={t('issues.create.title')} backLabel={t('common.back')} onBack={onBack} />
+            <IssueHeader title={t('issues.create.title')} backLabel={t('common.back')} onBack={onBack} topInset={topInset} />
             <KeyboardFrame>
                 <RevealInput value={reveal}>
                     <ScrollView ref={scroll} style={screen} onScroll={onScroll} {...keyboardScrollProps} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12, gap: 10 }}>

@@ -20,6 +20,7 @@ import { RoundButton } from '../../onboarding/AuthScaffold';
 import { refreshNotifications, useNotifications, type NotificationItem, type NotificationKind } from '../../data/notifications';
 import { EmptyNotifications, KIND_INK, NoSignalCard, NotifIcon, PushOffCard, usePushOff, whenOf, wordsOf, type NotifIconName } from './parts';
 import { OrderGoneSheet, isGone, openNotification } from './open';
+import { useTopInset } from '../../navigation/useTopInset';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -191,6 +192,7 @@ function Chip({ label, count, selected, onPress, testID }: { label: string; coun
 }
 
 export function ActivityScreen({ onBack }: { onBack?: () => void }) {
+    const topInset = useTopInset();
     const { t } = useTranslation();
     const screen = useScreenStyle();
     const insets = useSafeAreaInsets();
@@ -243,7 +245,7 @@ export function ActivityScreen({ onBack }: { onBack?: () => void }) {
 
     return (
         <YStack flex={1} backgroundColor="$background" testID="activity-screen">
-            <XStack alignItems="center" gap={12} paddingHorizontal={16} paddingTop={8} paddingBottom={10}>
+            <XStack alignItems="center" gap={12} paddingHorizontal={16} paddingTop={topInset + 8} paddingBottom={10}>
                 {onBack ? <RoundButton kind="back" label={t('notifications.activity.back')} onPress={onBack} testID="activity-back" /> : null}
                 <Body flex={1} fontSize={20} lineHeight={26} fontWeight="800" accessibilityRole="header" numberOfLines={1}>
                     {t('notifications.activity.title')}
