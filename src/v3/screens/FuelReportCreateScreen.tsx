@@ -87,6 +87,7 @@ export interface FormVehicle {
 export function FuelReportCreateScreen({
     driverId,
     currency: driverCurrency = 'USD',
+    organizationCurrency,
     vehicle: initialVehicle,
     reports,
     scan: initialScan,
@@ -98,8 +99,10 @@ export function FuelReportCreateScreen({
     onSaved,
 }: {
     driverId?: string;
-    /** The organisation's currency, the default; a receipt that prints its own code wins, and the driver can choose another. */
+    /** The driver's currency, the default; a receipt that prints its own code wins, and the driver can choose another. */
     currency?: string;
+    /** The organisation's currency: first in the currency list. */
+    organizationCurrency?: string;
     /** The vehicle the fill-up is for: the one chosen at the camera, else the assigned one. */
     vehicle?: FormVehicle;
     /** The driver's fill-ups, newest first: the last one on this vehicle, and the last few prices. */
@@ -612,7 +615,8 @@ export function FuelReportCreateScreen({
             <CurrencySheet
                 visible={choosingCurrency}
                 value={currency}
-                organizationCurrency={driverCurrency}
+                defaultCurrency={driverCurrency}
+                organizationCurrency={organizationCurrency}
                 recent={recentCurrencies}
                 onChoose={setChosenCurrency}
                 onClose={() => setChoosingCurrency(false)}

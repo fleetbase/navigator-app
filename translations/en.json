@@ -2207,7 +2207,7 @@
         },
         "currency": {
             "title": "Currency",
-            "body": "Fill-ups are in %{code}, your organisation's currency. Choose another if you paid in a different one.",
+            "body": "Fill-ups start in %{code}. Choose another if you paid in a different currency.",
             "search": "Search by name or code",
             "organisation": "Your organisation's currency",
             "none": "No currency matches.",

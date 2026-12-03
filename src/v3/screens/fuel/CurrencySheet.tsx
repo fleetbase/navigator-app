@@ -1,6 +1,6 @@
 /**
- * Choosing the currency of a fill-up. The organisation's currency comes first (it is the
- * default), then the ones this driver has paid in before, then every other currency,
+ * Choosing the currency of a fill-up. The driver's currency comes first (the default), then
+ * the organisation's, the ones this driver has paid in before, then every other currency,
  * found by code or name. A driver abroad pays in the money of the pump.
  */
 import { useMemo, useState } from 'react';
@@ -41,6 +41,8 @@ export function currencyName(code: string): string {
 export interface CurrencySheetProps {
     visible: boolean;
     value: string;
+    /** What fill-ups start in: the driver's currency. */
+    defaultCurrency?: string | null;
     organizationCurrency?: string | null;
     recent: string[];
     onChoose: (code: string) => void;
@@ -48,7 +50,7 @@ export interface CurrencySheetProps {
     t: T;
 }
 
-export function CurrencySheet({ visible, value, organizationCurrency, recent, onChoose, onClose, t }: CurrencySheetProps) {
+export function CurrencySheet({ visible, value, defaultCurrency, organizationCurrency, recent, onChoose, onClose, t }: CurrencySheetProps) {
     const ink = useInk();
     const { height } = useWindowDimensions();
     const [query, setQuery] = useState('');
@@ -63,6 +65,7 @@ export function CurrencySheet({ visible, value, organizationCurrency, recent, on
             seen.add(c);
             out.push({ code: c, name: currencyName(c), group });
         };
+        if (defaultCurrency) push(defaultCurrency, defaultCurrency.toUpperCase() === org ? 'org' : 'recent');
         if (org) push(org, 'org');
         recent.forEach((c) => push(c, 'recent'));
         allCodes().forEach((c) => push(c, 'all'));
@@ -76,7 +79,7 @@ export function CurrencySheet({ visible, value, organizationCurrency, recent, on
     };
 
     return (
-        <FuelSheet visible={visible} onClose={close} title={t('fuel.currency.title')} body={org ? t('fuel.currency.body', { code: org }) : undefined} t={t} testID="fuel-currency-sheet">
+        <FuelSheet visible={visible} onClose={close} title={t('fuel.currency.title')} body={defaultCurrency ? t('fuel.currency.body', { code: defaultCurrency.toUpperCase() }) : undefined} t={t} testID="fuel-currency-sheet">
             <TextInput
                 value={query}
                 onChangeText={setQuery}

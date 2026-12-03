@@ -2207,7 +2207,7 @@
         },
         "currency": {
             "title": "Moneda",
-            "body": "Las cargas de combustible van en %{code}, la moneda de tu organización. Elige otra si pagaste en una distinta.",
+            "body": "Las cargas empiezan en %{code}. Elige otra si pagaste en una moneda distinta.",
             "search": "Busca por nombre o código",
             "organisation": "La moneda de tu organización",
             "none": "Ninguna moneda coincide.",

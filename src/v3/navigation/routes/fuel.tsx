@@ -76,7 +76,7 @@ function useFillVehicle(vehicleId?: string) {
     const other = vehicleId && vehicleId !== assignedId ? vehicleId : undefined;
     const { vehicle: record } = useVehicle(other);
     const named = other ? { id: other, name: record?.name || vehicleDescription(record) || undefined, plate: record?.plate_number ?? null } : undefined;
-    // Fill-ups are in the organisation's money by default (the driver can choose another).
+    // The last fallback, for an older server that leaves the driver's currency empty.
     const { organization } = useCurrentOrganization();
     const orgCurrency = organization?.currency || undefined;
     return { driverId, driver, vehicle: named ?? assigned, orgCurrency };
@@ -103,7 +103,7 @@ export function FuelScan({ route, navigation }: { route: { params?: { vehicleId?
     return (
         <FuelScanScreen
             vehicle={vehicle}
-            currency={orgCurrency ?? driver?.currency ?? undefined}
+            currency={driver?.currency ?? orgCurrency ?? undefined}
             retake={!!retake}
             onClose={() => navigation.goBack()}
             onDone={(scan) => {
@@ -125,8 +125,9 @@ export function FuelReportCreate({ route, navigation }: { route: { params?: { sc
     return (
         <FuelReportCreateScreen
             driverId={driverId}
-            // The organisation's currency; the driver can choose another on the form.
-            currency={route.params?.currency ?? orgCurrency ?? driver?.currency ?? undefined}
+            // The driver's currency (the server falls back to their country's, then the organisation's); another can be chosen on the form.
+            currency={route.params?.currency ?? driver?.currency ?? orgCurrency ?? undefined}
+            organizationCurrency={orgCurrency}
             vehicle={vehicle}
             reports={reports}
             scan={scanOf(route.params?.scan)}
