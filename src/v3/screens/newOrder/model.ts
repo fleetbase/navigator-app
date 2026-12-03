@@ -8,6 +8,7 @@
  * the driver's work (src/v3/api/queue) under its own Idempotency-Key, so a create sent
  * twice is made once; the draft remembers the queue item, and goes when it is sent.
  */
+import { storedDigits } from '../../format';
 import { readJSON, writeJSON } from '../../api/storage';
 import type { OrderConfig } from '../../data/orderConfigCache';
 
@@ -201,16 +202,13 @@ export function missingFieldsOf(draft: NewOrderDraft, type?: OrderType | null): 
 
 /* -- Money ---------------------------------------------------------------------------------- */
 
-// As format.ts reads amounts: these currencies have no minor unit.
-const ZERO_DECIMAL = new Set(['BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF']);
-
 /** What the driver typed, in the currency's minor unit; null when it is not an amount. */
 export function minorOf(text: string, currency?: string): number | null {
     const clean = text.replace(/[^0-9.,]/g, '').replace(/,/g, '.');
     if (!clean) return null;
     const value = Number(clean);
     if (!Number.isFinite(value) || value < 0) return null;
-    return Math.round(ZERO_DECIMAL.has((currency ?? '').toUpperCase()) ? value : value * 100);
+    return Math.round(value * 10 ** storedDigits(currency));
 }
 
 /* -- When ----------------------------------------------------------------------------------- */

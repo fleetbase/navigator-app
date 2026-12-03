@@ -135,6 +135,15 @@ export interface NavigatorAdapterConfig {
  * standing at a door is not staring at a spinner.
  */
 export const REQUEST_TIMEOUT_MS = 20_000;
+/**
+ * A request carrying a file (a document, a photo, a voice message) is mostly
+ * upload time: a 6 MB PDF is 8 MB of base64, which takes far longer than 20 s
+ * on an ordinary connection while the server is answering perfectly well.
+ * Cutting it off at 20 s told the driver "No signal" for a file that arrived.
+ */
+export const UPLOAD_TIMEOUT_MS = 120_000;
+/** Bodies larger than this are uploads: they get UPLOAD_TIMEOUT_MS. */
+export const UPLOAD_BODY_CHARS = 256 * 1024;
 /** How long the direct check waits, and how often it is repeated while there is no answer. */
 const PROBE_TIMEOUT_MS = 8_000;
 const PROBE_EVERY_MS = 6_000;
@@ -283,7 +292,8 @@ export class NavigatorAdapter extends BrowserAdapter {
          * so the driver is not even told they are offline. A dead wait is worse
          * than a failure, because a failure can be queued and retried.
          */
-        const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
+        const isUpload = (req.body?.length ?? 0) > UPLOAD_BODY_CHARS;
+        const timer = setTimeout(() => abort.abort(), isUpload ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
         try {
             response = await fetch(req.url, {
                 method: req.method,
@@ -296,8 +306,9 @@ export class NavigatorAdapter extends BrowserAdapter {
             // fetch only rejects on transport failure — DNS, no route, TLS,
             // aborted. This is the branch that means "queue it", and the only
             // honest evidence that the API cannot currently be reached.
-            this.noteTransportFailure(startedAt);
             const timedOut = abort.signal.aborted;
+            // A slow upload that runs out of time says nothing about whether the API can be reached.
+            if (!(isUpload && timedOut)) this.noteTransportFailure(startedAt);
             throw new ApiError(timedOut ? 'The server did not respond' : ((err as Error)?.message ?? 'Network request failed'), undefined, true);
         } finally {
             clearTimeout(timer);

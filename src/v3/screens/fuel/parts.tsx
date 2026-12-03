@@ -15,7 +15,7 @@ import { Spinner, XStack, YStack } from 'tamagui';
 import { Body } from '../../ui/Text';
 import { SheetModal } from '../../ui/SheetModal';
 import { currentLocale } from '../../i18n';
-import { formatClock, formatNumber } from '../../format';
+import { formatClock, formatNumber, shownDigits } from '../../format';
 import { useInk } from '../inspection/parts';
 import { photoUri } from '../camera/library';
 import { minorDigits, type FuelReportRecord } from '../../data';
@@ -92,7 +92,7 @@ export const majorOf = (minor: unknown, currency?: string | null): number | unde
 export function money(major: number | undefined, currency?: string | null): string {
     if (major == null || !Number.isFinite(major)) return '—';
     const code = (currency || 'USD').toUpperCase();
-    const digits = minorDigits(code);
+    const digits = shownDigits(code);
     try {
         return new Intl.NumberFormat(currentLocale(), { style: 'currency', currency: code, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(major);
     } catch {
@@ -104,7 +104,7 @@ export function money(major: number | undefined, currency?: string | null): stri
 export function unitPrice(major: number | undefined, currency?: string | null): string {
     if (major == null || !Number.isFinite(major)) return '—';
     const code = (currency || 'USD').toUpperCase();
-    const digits = minorDigits(code) === 0 ? 1 : 3;
+    const digits = shownDigits(code) === 0 ? 1 : 3;
     try {
         return new Intl.NumberFormat(currentLocale(), { style: 'currency', currency: code, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(major);
     } catch {

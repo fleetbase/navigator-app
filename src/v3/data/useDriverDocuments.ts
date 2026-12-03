@@ -132,7 +132,18 @@ export function useDriverDocuments(driverId?: string | null, reloadToken?: unkno
                 if (Array.isArray(payload.documents)) putCache(documentsPath(driverId), undefined, result);
                 return { kind: 'sent' };
             } catch (err) {
-                if ((err as ApiError).isTransport) return { kind: 'needs-connection' };
+                if ((err as ApiError).isTransport) {
+                    // The answer may be what was lost, not the file: ask whether it arrived before saying it didn't.
+                    try {
+                        const payload = unwrap(await adapter.get(documentsPath(driverId)));
+                        apply(payload);
+                        const now = (payload.documents ?? []).find((d) => d.key === documentKey);
+                        if (now?.status === 'submitted' && now.submitted_at && Date.now() - new Date(now.submitted_at).getTime() < 10 * 60_000) return { kind: 'sent' };
+                    } catch {
+                        // Really no way through: say so below.
+                    }
+                    return { kind: 'needs-connection' };
+                }
                 return { kind: 'failed', message: (err as Error)?.message };
             } finally {
                 setSending(null);

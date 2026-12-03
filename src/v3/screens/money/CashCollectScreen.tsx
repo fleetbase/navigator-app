@@ -24,7 +24,7 @@ import { BigButton, LinkButton } from '../../onboarding/AuthScaffold';
 import { useScreenStyle } from '../../ui/useScreenStyle';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useFleetbase } from '../../api';
-import { formatClock } from '../../format';
+import { formatClock, shownDigits } from '../../format';
 import { cashOnDeliveryOf, customerNameOf, payloadOf, trackingNumberOf, useOrderRecord } from '../../data';
 import { recordCashCollected, useDriverCash } from '../../data/money';
 import { HeaderButton } from '../inspection/parts';
@@ -32,14 +32,8 @@ import { Card, useColor } from '../me/parts';
 import { FigureRow, money } from './parts';
 import { useTopInset } from '../../navigation/useTopInset';
 
-/** Digits after the point for a currency (0 for yen, 2 for most). */
-function decimalsOf(currency?: string | null): number {
-    try {
-        return new Intl.NumberFormat('en', { style: 'currency', currency: currency || 'USD' }).resolvedOptions().maximumFractionDigits ?? 2;
-    } catch {
-        return 2;
-    }
-}
+/** Digits after the point for a currency (0 for yen and tögrög, 2 for most). */
+const decimalsOf = (currency?: string | null): number => shownDigits(currency);
 
 /** The notes a customer is likely to hand over for this amount: the next ten, fifty, and a bit more. */
 export function quickAmounts(dueMajor: number): number[] {

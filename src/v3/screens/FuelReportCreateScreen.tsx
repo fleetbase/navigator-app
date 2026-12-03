@@ -32,8 +32,8 @@ import { useTranslation } from '../i18n/useTranslation';
 import { useDeviceLocation, toGeoPoint } from '../shell';
 import { useSettings } from '../settings';
 import { fontFaces } from '../theme/fonts';
-import { minorDigits, useFuelWrites, useVehicle, vehicleDescription, type FuelDraft, type FuelReportRecord, type FuelSaveOutcome } from '../data';
-import { formatDay } from '../format';
+import { useFuelWrites, useVehicle, vehicleDescription, type FuelDraft, type FuelReportRecord, type FuelSaveOutcome } from '../data';
+import { formatDay, shownDigits } from '../format';
 import { FootBar, FootButton, KeyboardFrame, cleanReading, keyboardScrollProps, useInk } from './inspection/parts';
 import { DateInput, formatPicked, parsePicked } from './inspection/DateInput';
 import { PhotoReview } from './camera/PhotoCamera';
@@ -135,7 +135,8 @@ export function FuelReportCreateScreen({
     const [choosingVehicle, setChoosingVehicle] = useState(false);
     const { vehicle: record } = useVehicle(vehicle?.id);
 
-    const digits = minorDigits(currency);
+    // Typed and shown as people write it: whole tögrög, two places for dollars. Stored per the API.
+    const digits = shownDigits(currency);
     const [raw, setRaw] = useState<Record<Money3, string>>(() => {
         if (editing) {
             const total = majorOf(editing.amount, editing.currency);

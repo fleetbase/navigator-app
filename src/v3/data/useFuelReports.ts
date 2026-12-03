@@ -21,7 +21,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFleetbase, useQueue, isQueuedAck, readJSON, writeJSON, type QueuedMutation } from '../api';
 import type { ApiError } from '../api/NavigatorAdapter';
-import { formatNumber, type DistanceUnit } from '../format';
+import { formatNumber, storedDigits, type DistanceUnit } from '../format';
 
 export interface FuelReportRecord {
     id: string;
@@ -429,13 +429,8 @@ function keepLabel(queueId: string, label: LocalLabel | undefined, live: string[
     writeJSON(LABELS_KEY, next);
 }
 
-/** Currencies the API keeps in major units (as format.ts's `formatMoney` reads them): no minor unit at all. */
-const ZERO_DECIMAL = new Set(['BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF']);
-
 /** Digits of a currency's minor unit, as the API stores money: 0 for yen, won..., 2 for the rest. */
-export function minorDigits(currency?: string | null): number {
-    return ZERO_DECIMAL.has((currency || 'USD').toUpperCase()) ? 0 : 2;
-}
+export const minorDigits = storedDigits;
 
 /** The body the API takes. `amount` goes in minor units, as the API keeps money. */
 export function fuelBody(draft: FuelDraft, driverId?: string): Record<string, unknown> {

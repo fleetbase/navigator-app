@@ -118,25 +118,43 @@ export function formatDay(day?: string | null, options: { weekday?: boolean } = 
  */
 const ZERO_DECIMAL = new Set(['BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF']);
 
+/**
+ * Currencies whose minor unit exists on paper (the API still stores them ×100)
+ * but is not used in daily life: a tögrög price is never written 12,500.00.
+ * They are shown and typed as whole numbers.
+ */
+const WHOLE_IN_USE = new Set(['COP', 'HUF', 'IDR', 'IRR', 'ISK', 'KHR', 'LAK', 'MMK', 'MNT', 'UZS']);
+
+/** Digits of the minor unit as the API stores money: 0 for yen, won…, 2 for the rest. */
+export function storedDigits(currency?: string | null): number {
+    return ZERO_DECIMAL.has((currency || 'USD').toUpperCase()) ? 0 : 2;
+}
+
+/** Digits a person reads and types: 0 for yen and for tögrög, rupiah…; 2 for the rest. */
+export function shownDigits(currency?: string | null): number {
+    const code = (currency || 'USD').toUpperCase();
+    return ZERO_DECIMAL.has(code) || WHOLE_IN_USE.has(code) ? 0 : 2;
+}
+
 export function formatMoney(amount?: string | number | null, currency = 'USD'): string {
     if (amount == null || amount === '') return '—';
     const raw = typeof amount === 'string' ? Number(amount) : amount;
     if (!Number.isFinite(raw)) return '—';
 
     const code = (currency || 'USD').toUpperCase();
-    const zeroDecimal = ZERO_DECIMAL.has(code);
-    const major = zeroDecimal ? raw : raw / 100;
+    const major = raw / 10 ** storedDigits(code);
+    const digits = shownDigits(code);
 
     try {
         return new Intl.NumberFormat(currentLocale(), {
             style: 'currency',
             currency: code,
-            minimumFractionDigits: zeroDecimal ? 0 : 2,
-            maximumFractionDigits: zeroDecimal ? 0 : 2,
+            minimumFractionDigits: digits,
+            maximumFractionDigits: digits,
         }).format(major);
     } catch {
         // Unknown/!ISO code — still show the number rather than an em dash.
-        return `${major.toFixed(zeroDecimal ? 0 : 2)} ${code}`;
+        return `${major.toFixed(digits)} ${code}`;
     }
 }
 

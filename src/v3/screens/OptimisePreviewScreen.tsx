@@ -388,7 +388,7 @@ export function OptimisePreviewScreen({ manifestId, choose, onDone }: OptimisePr
         return mapMode === 'guess' ? guess.order : stops;
     }, [guess.order, mapMode, proposal, shownOrder, stopById, stops]);
 
-    const openTop = Math.round(height * (view === 'scope' ? 0.16 : proposal?.unchanged || error || notAllowed || !enough ? 0.46 : 0.29));
+    const openTop = Math.round(height * (view === 'scope' ? 0.16 : proposal?.unchanged || error || notAllowed || !enough ? 0.46 : 0.38));
     const footerSpace = Math.max(insets.bottom, 16) + 12;
 
     // Pulled down, the sheet keeps only its title and buttons and the map takes the rest of
@@ -804,7 +804,7 @@ export function OptimisePreviewScreen({ manifestId, choose, onDone }: OptimisePr
                 afterRoute={proposal?.after_route}
                 position={position}
                 coveredBottom={height - sheetTop}
-                coveredTop={insets.top + 56}
+                coveredTop={insets.top + 44}
                 fitNonce={fitNonce}
                 highlightId={preview?.held}
             />

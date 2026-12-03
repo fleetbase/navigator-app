@@ -121,11 +121,24 @@ export function OptimiseMap({ manifestId, stops, shown, mode, afterRoute, positi
     const fitKey = `${placed.map((p) => p.stop.id).sort().join('|')}:${position ? 1 : 0}:${coveredBottom}:${fitNonce}`;
     useEffect(() => {
         if (!ready) return;
-        const coordinates = [...placed.map((p) => p.point), ...(position ? [{ latitude: position.latitude, longitude: position.longitude }] : [])];
+        // Fit what is still to drive. Finished waypoints and the driver's own position only join the
+        // fit when they are near it: one far-off point zooms the whole route out to a smudge.
+        const toDrive = placed.filter((p) => !isStopDone(p.stop)).map((p) => p.point);
+        const route = toDrive.length >= 2 ? toDrive : placed.map((p) => p.point);
+        const near = (pt: { latitude: number; longitude: number }) => {
+            if (route.length < 2) return true;
+            const lats = route.map((r) => r.latitude);
+            const lngs = route.map((r) => r.longitude);
+            const spanLat = Math.max(...lats) - Math.min(...lats) || 0.01;
+            const spanLng = Math.max(...lngs) - Math.min(...lngs) || 0.01;
+            return pt.latitude > Math.min(...lats) - spanLat / 2 && pt.latitude < Math.max(...lats) + spanLat / 2 && pt.longitude > Math.min(...lngs) - spanLng / 2 && pt.longitude < Math.max(...lngs) + spanLng / 2;
+        };
+        const here = position ? { latitude: position.latitude, longitude: position.longitude } : null;
+        const coordinates = [...route, ...(here && near(here) ? [here] : [])];
         if (!coordinates.length) return;
         // Close in: the pins only need room for themselves (half a pin, 22pt) past the edge.
         if (coordinates.length === 1) ref.current?.animateToRegion({ ...coordinates[0], latitudeDelta: 0.01, longitudeDelta: 0.01 }, 300);
-        else ref.current?.fitToCoordinates(coordinates, { edgePadding: { top: coveredTop, right: 28, bottom: 28, left: 28 }, animated: true });
+        else ref.current?.fitToCoordinates(coordinates, { edgePadding: { top: coveredTop, right: 24, bottom: 24, left: 24 }, animated: true });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [fitKey, ready]);
 
