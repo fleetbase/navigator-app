@@ -417,6 +417,8 @@ export function IssueButton({ label, kind = 'primary', icon, onPress, disabled, 
     return (
         <XStack
             flex={1}
+            // flex={1} shares a row; in a column it would shrink to nothing without this.
+            minHeight={52}
             height={52}
             alignItems="center"
             justifyContent="center"

@@ -22,6 +22,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFleetbase, useQueue, isQueuedAck, readJSON, writeJSON, type QueuedMutation } from '../api';
 import type { ApiError } from '../api/NavigatorAdapter';
 import { formatNumber, storedDigits, type DistanceUnit } from '../format';
+import { cachedGet, useCachedState } from './responseCache';
 
 export interface FuelReportRecord {
     id: string;
@@ -178,28 +179,32 @@ export function formatOdometer(report?: FuelReportRecord | null, units: Distance
  * come back, and the new row is there rather than the list being a snapshot
  * from whenever the tab was first opened.
  */
+function sortReports(raw: unknown): FuelReportRecord[] | undefined {
+    const rows = Array.isArray(raw) ? raw : (raw as { data?: unknown[] } | null)?.data;
+    if (!Array.isArray(rows)) return undefined;
+    return [...(rows as FuelReportRecord[])].sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')));
+}
+
 export function useFuelReports(driverId?: string, reloadToken = 0) {
     const { adapter } = useFleetbase();
-    const [reports, setReports] = useState<FuelReportRecord[] | null>(null);
+    // Opens on the last list kept on this phone, then asks again in the background.
+    const listParams = driverId ? { driver: driverId, sort: '-created_at', limit: 50 } : undefined;
+    const [reports, setReports] = useCachedState<FuelReportRecord[]>(driverId ? 'fuel-reports' : undefined, listParams, (raw) => sortReports(raw));
     const [state, setState] = useState<FuelLoadState>('idle');
     const [error, setError] = useState<ApiError | null>(null);
     const inFlight = useRef(false);
 
     const load = useCallback(
-        async (mode: 'loading' | 'refreshing' = 'loading') => {
+        async (mode: 'loading' | 'refreshing' | 'quiet' = 'loading') => {
             if (!driverId || inFlight.current) return;
             inFlight.current = true;
-            setState(mode);
+            // Quiet: a kept list is on screen, so no spinner while it is checked.
+            setState(mode === 'quiet' ? 'ready' : mode);
             setError(null);
             try {
                 // `driver`, never `driver_uuid` — see the note at the top.
-                const raw = (await adapter.get('fuel-reports', { driver: driverId, sort: '-created_at', limit: 50 })) as unknown;
-                const rows = Array.isArray(raw) ? raw : ((raw as { data?: unknown[] })?.data ?? []);
-                setReports(
-                    [...(rows as FuelReportRecord[])].sort((a, b) =>
-                        String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))
-                    )
-                );
+                const raw = (await cachedGet(adapter, 'fuel-reports', { driver: driverId, sort: '-created_at', limit: 50 })) as unknown;
+                setReports(sortReports(raw) ?? []);
                 setState('ready');
             } catch (err) {
                 setError(err as ApiError);
@@ -213,7 +218,7 @@ export function useFuelReports(driverId?: string, reloadToken = 0) {
     );
 
     useEffect(() => {
-        void load(reports ? 'refreshing' : 'loading');
+        void load(reports ? 'quiet' : 'loading');
         // `load` already closes over reloadToken; reports is read, not tracked.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [load]);
@@ -312,18 +317,22 @@ export function useCreateFuelReport(driverId?: string) {
  * photo the driver just took. Reading the report itself is never stale. The row
  * is shown meanwhile, and stays if the read fails.
  */
+function reportOf(raw: unknown): FuelReportRecord | undefined {
+    const body = ((raw as { data?: unknown } | null)?.data ?? raw) as FuelReportRecord | null;
+    return body && typeof body === 'object' && !Array.isArray(body) && body.id ? body : undefined;
+}
+
 export function useFuelReport(id?: string, seed?: FuelReportRecord | null) {
     const { adapter } = useFleetbase();
-    const [report, setReport] = useState<FuelReportRecord | null>(seed ?? null);
+    const [report, setReport] = useCachedState<FuelReportRecord>(id ? `fuel-reports/${id}` : undefined, undefined, (raw) => reportOf(raw), { fallback: seed ?? null });
 
     useEffect(() => {
         if (!id) return;
         let live = true;
         (async () => {
             try {
-                const raw = (await adapter.get(`fuel-reports/${id}`)) as unknown;
-                const body = ((raw as { data?: unknown })?.data ?? raw) as FuelReportRecord | null;
-                if (live && body && typeof body === 'object' && body.id) setReport(body);
+                const body = reportOf(await cachedGet(adapter, `fuel-reports/${id}`));
+                if (live && body) setReport(body);
             } catch {
                 // The row passed in is still true; it only lacks what the list did not carry.
             }
@@ -331,7 +340,7 @@ export function useFuelReport(id?: string, seed?: FuelReportRecord | null) {
         return () => {
             live = false;
         };
-    }, [adapter, id]);
+    }, [adapter, id, setReport]);
 
     return report ?? seed ?? null;
 }

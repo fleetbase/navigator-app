@@ -267,9 +267,12 @@ function NoteSheet({
                 <YStack>
                     <YStack paddingTop={8} paddingHorizontal={16} paddingBottom={Math.max(insets.bottom, 16) + 8} gap={12} borderTopLeftRadius={26} borderTopRightRadius={26} backgroundColor="$surface" borderTopWidth={1} borderColor="$border">
                         <YStack alignSelf="center" width={40} height={5} borderRadius={3} backgroundColor="$textMuted" />
-                        <Body fontSize={20} lineHeight={26} fontWeight="800" accessibilityRole="header">
-                            {title}
-                        </Body>
+                        <XStack alignItems="center" gap={12}>
+                            <Body flex={1} fontSize={20} lineHeight={26} fontWeight="800" accessibilityRole="header">
+                                {title}
+                            </Body>
+                            <RoundIconButton icon="close" label={t('common.close')} onPress={onClose} testID={`${testID}-close`} />
+                        </XStack>
                         <Body fontSize={13} lineHeight={17} fontWeight="700" tone="secondary">
                             {label}
                         </Body>

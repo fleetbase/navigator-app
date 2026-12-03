@@ -25,6 +25,7 @@ import { useFleetbase, isQueuedAck } from '../api';
 import type { ApiError } from '../api/NavigatorAdapter';
 import type { GeoPoint } from '../shell/LocationContext';
 import { bumpIssueRefresh, primeIssueSeen, useIssueRefresh } from './issueFollow';
+import { cachedGet, useCachedState } from './responseCache';
 
 export interface IssueRecord {
     id: string;
@@ -135,26 +136,44 @@ export function headingOf(issue?: IssueRecord | null): { heading: string; usedRe
     return { heading: '', usedReport: false };
 }
 
+function sortIssues(raw: unknown): IssueRecord[] | undefined {
+    const rows = Array.isArray(raw) ? raw : (raw as { data?: unknown[] } | null)?.data;
+    if (!Array.isArray(rows)) return undefined;
+    return [...(rows as IssueRecord[])].sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')));
+}
+
+function issueOf(raw: unknown): IssueRecord | undefined {
+    const body = ((raw as { data?: unknown } | null)?.data ?? raw) as IssueRecord | null;
+    return body && typeof body === 'object' && !Array.isArray(body) && body.id ? body : undefined;
+}
+
+function eventsOf(raw: unknown): IssueTimelineEvent[] | undefined {
+    const rows = (raw as { events?: unknown } | null)?.events;
+    if (!Array.isArray(rows)) return undefined;
+    return (rows as IssueTimelineEvent[]).filter((e) => !!e?.id).sort((a, b) => String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
+}
+
 export function useIssues(driverId?: string, reloadToken = 0) {
     const { adapter } = useFleetbase();
     // An issue changed on the server (a push or the socket): ask again.
     const live = useIssueRefresh();
-    const [issues, setIssues] = useState<IssueRecord[] | null>(null);
+    // Opens on the last list kept on this phone, then asks again in the background.
+    const listParams = driverId ? { driver: driverId, sort: '-created_at', limit: 100 } : undefined;
+    const [issues, setIssues] = useCachedState<IssueRecord[]>(driverId ? 'issues' : undefined, listParams, (raw) => sortIssues(raw));
     const [state, setState] = useState<IssueLoadState>('idle');
     const [error, setError] = useState<ApiError | null>(null);
     const inFlight = useRef(false);
 
     const load = useCallback(
-        async (mode: 'loading' | 'refreshing' = 'loading') => {
+        async (mode: 'loading' | 'refreshing' | 'quiet' = 'loading') => {
             if (!driverId || inFlight.current) return;
             inFlight.current = true;
-            setState(mode);
+            // Quiet: a kept list is on screen, so no spinner while it is checked.
+            setState(mode === 'quiet' ? 'ready' : mode);
             setError(null);
             try {
                 // `driver`, never `driver_uuid` — see the note at the top.
-                const raw = (await adapter.get('issues', { driver: driverId, sort: '-created_at', limit: 100 })) as unknown;
-                const rows = Array.isArray(raw) ? raw : ((raw as { data?: unknown[] })?.data ?? []);
-                const sorted = [...(rows as IssueRecord[])].sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')));
+                const sorted = sortIssues(await cachedGet(adapter, 'issues', { driver: driverId, sort: '-created_at', limit: 100 })) ?? [];
                 setIssues(sorted);
                 // The first list on this phone: what is already there has been read.
                 primeIssueSeen(sorted.map((issue) => ({ id: issue.id, when: issue.latest_update?.created_at })));
@@ -171,7 +190,7 @@ export function useIssues(driverId?: string, reloadToken = 0) {
     );
 
     useEffect(() => {
-        void load(issues ? 'refreshing' : 'loading');
+        void load(issues ? 'quiet' : 'loading');
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [load]);
 
@@ -323,9 +342,11 @@ export function useAttachIssuePhotos() {
 export function useIssueDetail(id?: string, seed?: IssueRecord | null, reloadToken = 0) {
     const { adapter } = useFleetbase();
     const live = useIssueRefresh();
-    const [issue, setIssue] = useState<IssueRecord | null>(seed ?? null);
-    const [events, setEvents] = useState<IssueTimelineEvent[]>([]);
-    const [loaded, setLoaded] = useState(false);
+    const [issue, setIssue] = useCachedState<IssueRecord>(id ? `issues/${id}` : undefined, undefined, (raw) => issueOf(raw), { fallback: seed ?? null });
+    const [keptEvents, setEvents] = useCachedState<IssueTimelineEvent[]>(id ? `issues/${id}/timeline` : undefined, undefined, (raw) => eventsOf(raw));
+    const events = keptEvents ?? [];
+    // A kept thread is already the answer to show while the server is asked again.
+    const [loaded, setLoaded] = useState(keptEvents != null);
     const [failed, setFailed] = useState(false);
 
     useEffect(() => {
@@ -333,9 +354,8 @@ export function useIssueDetail(id?: string, seed?: IssueRecord | null, reloadTok
         let alive = true;
         (async () => {
             try {
-                const raw = (await adapter.get(`issues/${id}`)) as unknown;
-                const body = ((raw as { data?: unknown })?.data ?? raw) as IssueRecord | null;
-                if (alive && body && typeof body === 'object' && !Array.isArray(body) && body.id) {
+                const body = issueOf(await cachedGet(adapter, `issues/${id}`));
+                if (alive && body) {
                     setIssue(body);
                     setFailed(false);
                 }
@@ -346,9 +366,8 @@ export function useIssueDetail(id?: string, seed?: IssueRecord | null, reloadTok
         })();
         (async () => {
             try {
-                const raw = (await adapter.get(`issues/${id}/timeline`)) as { events?: unknown } | null;
-                const rows = Array.isArray(raw?.events) ? (raw.events as IssueTimelineEvent[]) : [];
-                if (alive) setEvents([...rows].filter((e) => !!e?.id).sort((a, b) => String(a.created_at ?? '').localeCompare(String(b.created_at ?? ''))));
+                const rows = eventsOf(await cachedGet(adapter, `issues/${id}/timeline`)) ?? [];
+                if (alive) setEvents(rows);
             } catch {
                 // An older server has no public timeline; the two dates on the record are shown instead.
             } finally {
@@ -358,7 +377,7 @@ export function useIssueDetail(id?: string, seed?: IssueRecord | null, reloadTok
         return () => {
             alive = false;
         };
-    }, [adapter, id, reloadToken, live]);
+    }, [adapter, id, reloadToken, live, setIssue, setEvents]);
 
     return { issue: issue ?? seed ?? null, events, loaded, failed };
 }
