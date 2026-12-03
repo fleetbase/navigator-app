@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844" width="390" height="844" preserveAspectRatio="xMidYMid slice">
+  <!-- Launch screen L7 "Moonlit road": one continuous gradient, the V8 arrow grown to the road, its tip on the horizon.
+       src/v3/launch/LaunchCurtain.tsx draws the same frame in the app and animates the lane, so keep the two in step. -->
+  <defs>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="844">
+      <stop offset="0" stop-color="#04060B"/>
+      <stop offset=".45" stop-color="#081230"/>
+      <stop offset="1" stop-color="#16348F"/>
+    </linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C4D6FF"/>
+    </linearGradient>
+    <clipPath id="road"><path d="M195 390 L450.2 975 L195 869.2 L-60.2 975 Z"/></clipPath>
+  </defs>
+  <rect x="-400" y="-400" width="1190" height="1644" fill="url(#sky)"/>
+  <path d="M195 390 L450.2 975 L195 869.2 L-60.2 975 Z" fill="url(#ice)"/>
+  <g clip-path="url(#road)">
+    <path d="M195 440 V855" stroke="#2C5BE6" stroke-width="10" stroke-dasharray="24 30"/>
+  </g>
+</svg>

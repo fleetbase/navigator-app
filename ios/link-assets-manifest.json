@@ -1,0 +1,69 @@
+{
+  "migIndex": 1,
+  "data": [
+    {
+      "path": "assets/fonts/Archivo-Bold.ttf",
+      "sha1": "afa02c78ec25f7297164cc78976dc4132c43f407"
+    },
+    {
+      "path": "assets/fonts/Archivo-ExtraBold.ttf",
+      "sha1": "dfecca2515f0f9641bc52b200543010400718f54"
+    },
+    {
+      "path": "assets/fonts/Archivo-Medium.ttf",
+      "sha1": "13932f1f09a99dad460ebb2cb6ebcbe69a3b3640"
+    },
+    {
+      "path": "assets/fonts/Archivo-Regular.ttf",
+      "sha1": "f33b8dcd2018c57dbe3ac3c4128a953adf886b44"
+    },
+    {
+      "path": "assets/fonts/Archivo-SemiBold.ttf",
+      "sha1": "6c77bb9d8e4354ba0755e85d3ec93f0fa1435d15"
+    },
+    {
+      "path": "assets/fonts/Geist-Bold.ttf",
+      "sha1": "842921d2b4ee2c2c5f6d6d34b14ccd2f4e5723c6"
+    },
+    {
+      "path": "assets/fonts/Geist-ExtraBold.ttf",
+      "sha1": "4200b0c045ef0150a82e40ed968392bb3a5345a1"
+    },
+    {
+      "path": "assets/fonts/Geist-Medium.ttf",
+      "sha1": "ee332d9aa34699a998a46f4115dbaaf8f3d0221b"
+    },
+    {
+      "path": "assets/fonts/Geist-Regular.ttf",
+      "sha1": "3de8d679fc0378bd321374308de400045b79ad81"
+    },
+    {
+      "path": "assets/fonts/Geist-SemiBold.ttf",
+      "sha1": "33f41ec5829fb071a0b1ed5ab0e2f5e3ac0388f1"
+    },
+    {
+      "path": "assets/fonts/GeistMono-Medium.ttf",
+      "sha1": "c45bfbdfc8eeb648f46d22745ddbe37e641e0499"
+    },
+    {
+      "path": "assets/fonts/GeistMono-Regular.ttf",
+      "sha1": "446e756fd830c11eeb06b94f91ca1ee024caf23d"
+    },
+    {
+      "path": "assets/fonts/GeistMono-SemiBold.ttf",
+      "sha1": "0feae6ec94a137af41145c9f66a3b46564d15159"
+    },
+    {
+      "path": "assets/fonts/JetBrainsMono-Medium.ttf",
+      "sha1": "5bf8fa15598c049508345993d774fae5e0722d42"
+    },
+    {
+      "path": "assets/fonts/JetBrainsMono-Regular.ttf",
+      "sha1": "50fc729787e6133b511444b185c7397bd3ccd3da"
+    },
+    {
+      "path": "assets/fonts/JetBrainsMono-SemiBold.ttf",
+      "sha1": "3660d46e706af24cf531ae2098c8bb4c14dc4847"
+    }
+  ]
+}

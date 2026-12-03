@@ -9,6 +9,8 @@ class AppDelegate: RCTAppDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        // Keeps notification actions answered during a background launch until JavaScript can take them.
+        NavigatorNotificationActionBuffer.start()
          // Initialize ReactNativeNotifications
         RNNotifications.startMonitorNotifications()
 
@@ -23,7 +25,7 @@ class AppDelegate: RCTAppDelegate {
         open url: URL,
         options: [UIApplication.OpenURLOptionsKey: Any] = [:]
     ) -> Bool {
-         // Let Google Sign-In handle the URL
+        // Let Google Sign-In handle the URL
         if GIDSignIn.sharedInstance.handle(url) {
             return true
         }

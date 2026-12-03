@@ -14,6 +14,15 @@ def bundle_ids_from_env
   (ENV["APP_IDENTIFIER"] || ",").split(",").map(&:strip).reject(&:empty?)
 end
 
+# The Live Activity widget extension is signed as "<app id>.LiveActivity" and needs its own profile.
+def live_activity_bundle_id
+  "#{ENV["APP_IDENTIFIER"]}.LiveActivity"
+end
+
+def signing_bundle_ids
+  (bundle_ids_from_env + [live_activity_bundle_id]).uniq
+end
+
 def match_readonly?
   (ENV["MATCH_READONLY"] || "true").downcase == "true"
 end
@@ -78,14 +87,33 @@ def install_signing_assets_with_match_s3(api_key:)
     keychain_name: "ci-signing",
     keychain_password: "ci-signing-pass",
     team_id: ENV["DEVELOPMENT_TEAM_ID"],
-    app_identifier: bundle_ids_from_env,
+    app_identifier: signing_bundle_ids,
     # Ensure certificates are installed and trusted
     force_for_new_certificates: true,
     force_for_new_devices: true
   )
 end
 
+# Build number: one past the newest build App Store Connect has for this app
+# (any version), so every upload is accepted without editing the project.
+# Needs the API key set up first (api_key_from_env), as every lane does.
+def set_build_number_from_testflight
+  latest = latest_testflight_build_number(
+    app_identifier: ENV["APP_IDENTIFIER"],
+    initial_build_number: 0
+  )
+  next_build = latest.to_i + 1
+  UI.message("Latest TestFlight build is #{latest}; building #{next_build}")
+  increment_build_number(build_number: next_build.to_s, xcodeproj: "NavigatorApp.xcodeproj")
+end
+
 def build_with_gym
+  # Release builds read the app's .env.prod (react-native-config); the scheme
+  # pre-action and the Podfile pick it for the Release configuration too.
+  ENV["ENVFILE"] ||= ".env.prod"
+
+  set_build_number_from_testflight
+
   # Determine workspace or project file
   workspace_path = "NavigatorApp.xcworkspace"
   project_path = "NavigatorApp.xcodeproj"
@@ -116,7 +144,8 @@ def build_with_gym
       method: "app-store",
       teamID: ENV["DEVELOPMENT_TEAM_ID"],
       provisioningProfiles: {
-        ENV["APP_IDENTIFIER"] => profile_name
+        ENV["APP_IDENTIFIER"] => profile_name,
+        live_activity_bundle_id => "match AppStore #{live_activity_bundle_id}"
       },
       signingStyle: "manual",
       uploadBitcode: false,

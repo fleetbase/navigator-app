@@ -3,6 +3,7 @@ import { AppState, Platform } from 'react-native';
 import BackgroundGeolocation from 'react-native-background-geolocation';
 import BackgroundFetch from 'react-native-background-fetch';
 import { check, PERMISSIONS, RESULTS } from 'react-native-permissions';
+import { getApplicationName } from 'react-native-device-info';
 import { Place, Point } from '@fleetbase/sdk';
 import { isEmpty } from '../utils';
 import { useAuth } from './AuthContext';
@@ -14,9 +15,21 @@ const LocationContext = createContext({
     isTracking: false,
     startTracking: () => {},
     stopTracking: () => {},
+    hasLocationPermission: false,
+    permissionStatus: undefined,
+    refreshPermissionStatus: async () => {},
 });
 
 const getLocationPermission = () => (Platform.OS === 'ios' ? PERMISSIONS.IOS.LOCATION_WHEN_IN_USE : PERMISSIONS.ANDROID.ACCESS_FINE_LOCATION);
+
+/** The name this build is installed under (the brand's, not "Fleetbase Navigator"), for the Android background-location rationale. */
+const appName = (): string => {
+    try {
+        return getApplicationName() || 'Navigator';
+    } catch {
+        return 'Navigator';
+    }
+};
 
 export const isLocationTrackingAllowed = ({ driver, isOnline, permissionStatus }) => Boolean(driver && isOnline && permissionStatus === RESULTS.GRANTED);
 
@@ -30,17 +43,19 @@ export const LocationProvider = ({ children }) => {
     const canTrackLocation = isLocationTrackingAllowed({ driver, isOnline, permissionStatus });
     const hasStoredLocation = !isEmpty(location);
 
+    // Read the location permission again; also used after the app itself asked for it (Android's prompt does not background the app).
+    const refreshPermissionStatus = useCallback(async () => {
+        if (Platform.OS === 'web') return;
+        try {
+            setPermissionStatus(await check(getLocationPermission()));
+        } catch {
+            // Leave the last known state.
+        }
+    }, []);
+
     // Keep native tracking synchronized with permission changes made in Settings.
     useEffect(() => {
         if (Platform.OS === 'web') return;
-
-        let isMounted = true;
-        const refreshPermissionStatus = async () => {
-            const status = await check(getLocationPermission());
-            if (isMounted) {
-                setPermissionStatus(status);
-            }
-        };
 
         refreshPermissionStatus();
         const subscription = AppState.addEventListener('change', (nextState) => {
@@ -50,10 +65,9 @@ export const LocationProvider = ({ children }) => {
         });
 
         return () => {
-            isMounted = false;
             subscription.remove();
         };
-    }, []);
+    }, [refreshPermissionStatus]);
 
     // Manually track location
     const trackLocation = useCallback(async () => {
@@ -113,7 +127,6 @@ export const LocationProvider = ({ children }) => {
     // Callback to handle location updates.
     const onLocation = useCallback(
         (location) => {
-            console.log('[BackgroundGeolocation] onLocation:', location);
             setLocation(location);
         },
         [setLocation]
@@ -122,7 +135,6 @@ export const LocationProvider = ({ children }) => {
     // Callback to handle activity updates.
     const onMotionChange = useCallback(
         (event) => {
-            console.log('[BackgroundGeolocation] onMotionChange:', event);
             if (event.location) {
                 onLocation(event.location);
             }
@@ -165,9 +177,8 @@ export const LocationProvider = ({ children }) => {
         BackgroundGeolocation.ready(
             {
                 backgroundPermissionRationale: {
-                    title: 'Allow Fleetbase Navigator to access your location',
-                    message:
-                        'Fleetbase Navigator collects precise location data to enable real-time driver tracking and order progress updates for your organization’s dispatchers and operations team, even when the app is closed or not in use. Location is collected while you are online and is sent securely to Fleetbase.',
+                    title: `Allow ${appName()} to access your location`,
+                    message: `${appName()} collects precise location data to enable real-time driver tracking and order progress updates for your organization’s dispatchers and operations team, even when the app is closed or not in use. Location is collected while you are online and is sent securely to your organization.`,
                     positiveAction: 'Allow',
                     negativeAction: 'Deny',
                 },
@@ -177,6 +188,11 @@ export const LocationProvider = ({ children }) => {
                 startOnBoot: true,
                 stopTimeout: 1,
                 debug: false,
+                // A parked driver does not move, and without movement nothing is recorded. The
+                // heartbeat asks for a position once a minute anyway (see onHeartbeat), so
+                // dispatch and the order's ETA are never working from a position minutes old.
+                heartbeatInterval: 60,
+                preventSuspend: true,
                 ...getHttpConfig(),
             },
             (state) => {
@@ -193,12 +209,53 @@ export const LocationProvider = ({ children }) => {
         // Subscribe to motion and activity events.
         subscriptions.push(BackgroundGeolocation.onMotionChange(onMotionChange));
 
+        // While standing still: take a position on each heartbeat. `persist` records it, and a
+        // recorded position is uploaded to the server like any other.
+        subscriptions.push(
+            BackgroundGeolocation.onHeartbeat(() => {
+                BackgroundGeolocation.getCurrentPosition({ samples: 1, persist: true, extras: { event: 'heartbeat' } })
+                    .then((position) => {
+                        if (isActive) setLocation(position);
+                    })
+                    .catch(() => {});
+            })
+        );
+
+        /*
+         * `ready` only takes its settings the first time it is called in a launch. Signing in
+         * as someone else, switching organisation or linking another server changes where
+         * positions must be sent and with whose token, so that part is applied again here;
+         * otherwise positions keep going to the old address with the old token.
+         */
+        const http = getHttpConfig();
+        if (http.url) {
+            BackgroundGeolocation.setConfig(http).catch(() => {});
+        }
+
         // Clean up the listener when unmounting.
         return () => {
             isActive = false;
             subscriptions.forEach((subscription) => subscription?.remove?.());
         };
     }, [canTrackLocation, onLocation, onLocationError, onMotionChange, getHttpConfig, startTracking, stopTracking]);
+
+    /*
+     * With the app open and the driver online, report the position every minute. The
+     * operating system decides when background fetch runs (every fifteen minutes at best), and
+     * movement-based recording says nothing while the vehicle is parked, so on their own they
+     * leave the server's copy of a waiting driver's position many minutes old.
+     */
+    useEffect(() => {
+        if (!canTrackLocation || Platform.OS === 'web') return;
+
+        const timer = setInterval(() => {
+            if (AppState.currentState === 'active') {
+                trackLocation();
+            }
+        }, 60000);
+
+        return () => clearInterval(timer);
+    }, [canTrackLocation, trackLocation]);
 
     // Configure BackgroundFetch for periodic tasks.
     useEffect(() => {
@@ -233,8 +290,19 @@ export const LocationProvider = ({ children }) => {
 
     // Memoize the context value to prevent unnecessary re-renders.
     const value = useMemo(
-        () => ({ location, isTracking, startTracking, stopTracking, getDriverLocationAsPlace, trackLocation }),
-        [location, isTracking, startTracking, stopTracking, getDriverLocationAsPlace, trackLocation]
+        () => ({
+            location,
+            isTracking,
+            startTracking,
+            stopTracking,
+            getDriverLocationAsPlace,
+            trackLocation,
+            // Whether the location permission is granted, and a way to read it again after asking.
+            hasLocationPermission: permissionStatus === RESULTS.GRANTED || permissionStatus === RESULTS.LIMITED,
+            permissionStatus,
+            refreshPermissionStatus,
+        }),
+        [location, isTracking, startTracking, stopTracking, getDriverLocationAsPlace, trackLocation, permissionStatus, refreshPermissionStatus]
     );
 
     return <LocationContext.Provider value={value}>{children}</LocationContext.Provider>;

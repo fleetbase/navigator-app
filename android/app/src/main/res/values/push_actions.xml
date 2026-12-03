@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  English fallbacks for the buttons on Navigator's notifications. The app writes the
+  driver's own language over these when it starts (NavigatorPushActions.setLabels),
+  so these are only seen before the app has run once.
+-->
+<resources>
+    <string name="push_channel_name">Waypoints, messages and offers</string>
+    <string name="push_channel_description">Arrivals, dispatch messages and job offers you can answer from the notification.</string>
+    <string name="push_arrival_yes">Yes, I\'m here</string>
+    <string name="push_arrival_not_yet">Not yet</string>
+    <string name="push_arrival_open">Open waypoint</string>
+    <string name="push_offer_accept">Accept</string>
+    <string name="push_offer_decline">Decline</string>
+    <string name="push_offer_kind">New offer</string>
+    <string name="push_chat_reply">Reply</string>
+    <string name="push_chat_placeholder">Message</string>
+    <string name="push_chat_on_my_way">On my way</string>
+    <string name="push_chat_thanks">Thanks</string>
+    <string name="push_chat_running_late">Running late</string>
+</resources>

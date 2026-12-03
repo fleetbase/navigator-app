@@ -1,71 +1,35 @@
+/**
+ * Root selector.
+ *
+ * The redesign is built in a parallel tree, so the whole presentation layer is
+ * chosen here rather than screen by screen. The two must never share a
+ * TamaguiProvider: v2 components read tokens (`$red-600`,
+ * `$borderColorWithShadow`) that the Waypoint config does not define, and v3
+ * components read tokens (`$surfaceRaised`, `$onPrimary`, the status families)
+ * that v2 does not. Mixing them resolves to undefined rather than failing loudly.
+ *
+ * Set NAVIGATOR_V3=true to build the v3 shell.
+ *
+ * App.v3.tsx is the only place v3 touches v2. `DriverBridge` adapts the v2 auth
+ * and socket contexts into the plain props V3App takes; Phase 2 replaces the
+ * data layer and this bridge goes with it.
+ */
 import React from 'react';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { TamaguiProvider, Theme } from 'tamagui';
-import { Toasts } from '@backpackapp-io/react-native-toast';
-import { PortalProvider, PortalHost } from '@gorhom/portal';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
-import { AuthProvider } from './src/contexts/AuthContext';
-import { SocketClusterProvider } from './src/contexts/SocketClusterContext';
-import { OrderManagerProvider } from './src/contexts/OrderManagerContext';
-import { LanguageProvider } from './src/contexts/LanguageContext';
-import { TempStoreProvider } from './src/contexts/TempStoreContext';
-import AppNavigator from './src/navigation/AppNavigator';
-import { ThemeProvider, useThemeContext } from './src/contexts/ThemeContext';
-import { NotificationProvider } from './src/contexts/NotificationContext';
-import { ChatProvider } from './src/contexts/ChatContext';
-import { LocationProvider } from './src/contexts/LocationContext';
-import { ConfigProvider } from './src/contexts/ConfigContext';
-import config from './tamagui.config';
 
-function AppContent(): React.JSX.Element {
-    const { appTheme } = useThemeContext();
+import { isV3Enabled } from './src/v3/flag';
+import AppV3 from './App.v3';
 
-    return (
-        <TamaguiProvider config={config} theme={appTheme}>
-            <Theme name={appTheme}>
-                <GestureHandlerRootView style={{ flex: 1 }}>
-                    <SafeAreaProvider>
-                        <BottomSheetModalProvider>
-                            <ConfigProvider>
-                                <NotificationProvider>
-                                    <LanguageProvider>
-                                        <AuthProvider>
-                                            <SocketClusterProvider>
-                                                <LocationProvider>
-                                                    <TempStoreProvider>
-                                                        <ChatProvider>
-                                                            <OrderManagerProvider>
-                                                                <AppNavigator />
-                                                                <Toasts extraInsets={{ bottom: 80 }} />
-                                                                <PortalHost name='MainPortal' />
-                                                                <PortalHost name='BottomSheetPanelPortal' />
-                                                                <PortalHost name='LocationPickerPortal' />
-                                                            </OrderManagerProvider>
-                                                        </ChatProvider>
-                                                    </TempStoreProvider>
-                                                </LocationProvider>
-                                            </SocketClusterProvider>
-                                        </AuthProvider>
-                                    </LanguageProvider>
-                                </NotificationProvider>
-                            </ConfigProvider>
-                        </BottomSheetModalProvider>
-                    </SafeAreaProvider>
-                </GestureHandlerRootView>
-            </Theme>
-        </TamaguiProvider>
-    );
-}
-
+/*
+ * The v2 app is loaded only when it is the one running. Importing it creates the
+ * v2 Tamagui config, and Tamagui keeps a single global config, the last one
+ * created: with both loaded, a Fast Refresh that re-ran the v2 config swapped
+ * it in under the v3 app, whose themes it lacks ("No theme and no parent?").
+ */
 function App(): React.JSX.Element {
-    return (
-        <PortalProvider>
-            <ThemeProvider>
-                <AppContent />
-            </ThemeProvider>
-        </PortalProvider>
-    );
+    if (isV3Enabled()) return <AppV3 />;
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { V2App } = require('./App.v2') as typeof import('./App.v2');
+    return <V2App />;
 }
 
 export default App;

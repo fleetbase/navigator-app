@@ -1,0 +1,6019 @@
+{
+    "newOrder": {
+        "title": "新订单",
+        "saveDraft": "存草稿",
+        "stepsLabel": "步骤",
+        "backTo": "返回%{step}",
+        "skipToEnd": "跳到最后",
+        "next": "下一步：%{step}",
+        "create": "创建订单",
+        "saveOrder": "保存订单",
+        "offlineNote": "先存在手机上，有信号后发送",
+        "sync": "新订单",
+        "steps": {
+            "type": "类型",
+            "waypoints": "途经点",
+            "items": "物品",
+            "customer": "客户",
+            "when": "时间"
+        },
+        "type": {
+            "question": "是哪种订单？",
+            "loading": "正在获取贵组织的订单类型…",
+            "failed": "无法获取订单类型。请检查信号后重试。",
+            "noProof": "无需凭证",
+            "and": "和",
+            "proof": {
+                "photo": "照片",
+                "signature": "签名",
+                "scan": "扫码"
+            },
+            "atTheDoor": "到门口时：%{proof}",
+            "asks": "%{type}需要以下信息。",
+            "requiredBy": "%{label} · %{type}必填",
+            "needed": "创建前必填",
+            "proofNote": "凭证（照片、签名、扫码）由订单类型决定，在门口时收集，不在这里填。"
+        },
+        "drafts": {
+            "title": "已存草稿",
+            "untitled": "草稿",
+            "waiting": "等待信号",
+            "open": "打开"
+        },
+        "waypoints": {
+            "question": "送到哪里？",
+            "pickup": "取货",
+            "dropoff": "送货",
+            "dropoffLast": "送货 · 最后",
+            "choosePickup": "选择取货点",
+            "chooseDropoff": "选择送货点",
+            "tapToChoose": "点击选择地点",
+            "move": "移动%{name}",
+            "moveUp": "上移",
+            "moveDown": "下移",
+            "add": "添加途经点",
+            "road": "道路距离%{distance} · 约%{time}",
+            "roadNoTime": "道路距离%{distance}",
+            "straight": "直线距离约%{distance}",
+            "noDistance": "选好地点后显示距离",
+            "bestOrder": "最佳顺序"
+        },
+        "place": {
+            "title": "选择途经点",
+            "pickupTitle": "选择取货点",
+            "search": "搜索地点或地址",
+            "here": "你的位置",
+            "youAreHere": "你在这里",
+            "noPosition": "暂时还不知道你的位置",
+            "needsSignal": "搜索需要信号。“你的位置”无需信号也能用。",
+            "failed": "暂时无法搜索，请重试。",
+            "none": "没有找到。试试输入街道和门牌号。",
+            "remove": "删除此途经点",
+            "onMap": "在地图上选",
+            "onMapLine": "移动地图，让图钉对准地点",
+            "roleLabel": "在这里做什么",
+            "rolePickup": "取件（取货）",
+            "roleDropoff": "派送（送货）"
+        },
+        "items": {
+            "question": "里面有什么？",
+            "none": "选填。扫描标签或按名称添加。",
+            "namePlaceholder": "是什么？（如：大号礼篮）",
+            "add": "添加",
+            "scan": "扫码",
+            "type": "按名称添加",
+            "less": "减少一件%{name}",
+            "more": "增加一件%{name}",
+            "scanTitle": "扫描物品",
+            "scanHint": "对准条码。每扫一次添加一件物品。",
+            "scanDone": "扫完了",
+            "goesTo": "送往%{number} · %{place}",
+            "changeWhere": "%{name}送往%{where}。更改送达地点",
+            "whereTitle": "%{name}送到哪里？",
+            "lastDropoff": "送货点%{number} · 订单最后一站",
+            "dropoffNumber": "送货点%{number}"
+        },
+        "customer": {
+            "question": "给谁的？",
+            "name": "姓名",
+            "phone": "电话",
+            "textLink": "短信发送跟踪链接",
+            "codLabel": "货到付款",
+            "collect": "在送货点收款",
+            "amount": "金额（%{currency}）",
+            "upTo": "每单最多%{limit}。",
+            "recent": "最近的客户",
+            "change": "更改",
+            "atWaypoints": "各途经点",
+            "sameAsOrder": "订单客户",
+            "orderNone": "订单尚未选择客户",
+            "atTitle": "%{place}是谁？",
+            "search": "搜索联系人和供应商",
+            "contact": "联系人",
+            "vendor": "供应商",
+            "new": "新客户",
+            "newNamed": "新客户“%{name}”",
+            "newLine": "填写姓名和电话",
+            "noMatch": "没有匹配的联系人或供应商。可添加为新客户。",
+            "needsSignal": "搜索需要信号。你仍可添加新客户。",
+            "isNew": "新客户",
+            "newTitle": "新客户",
+            "email": "邮箱（选填）",
+            "newNote": "创建订单时会保存为贵组织的联系人。",
+            "add": "添加客户",
+            "addNamed": "将%{name}设为客户",
+            "atWaypointsNote": "默认都是订单客户，点击姓名即可更改。",
+            "changeAt": "%{place}：%{name}。更改此处人员",
+            "atSub": "途经点%{number}",
+            "forOrder": "整个订单"
+        },
+        "when": {
+            "question": "什么时候？",
+            "label": "时间",
+            "now": "现在",
+            "later": "今天稍后",
+            "another": "其他日期",
+            "joins": "如何加入今天的路线",
+            "best": "最合适",
+            "next": "下一个",
+            "end": "放最后",
+            "check": "核对",
+            "missing": "还需填写：%{what}",
+            "missingDropoff": "送货点",
+            "missingCash": "现金金额",
+            "waypointCount": {
+                "one": "1个途经点",
+                "other": "%{count}个途经点"
+            },
+            "itemCount": {
+                "one": "1件物品",
+                "other": "%{count}件物品"
+            },
+            "required": "必填",
+            "none": "无",
+            "cash": "现金"
+        },
+        "entry": {
+            "plus": "新订单",
+            "tile": "新订单",
+            "empty": "还没有订单。新建一个",
+            "startOne": "新订单"
+        },
+        "states": {
+            "created": {
+                "title": "订单已创建",
+                "onRoute": "在你的路线上",
+                "position": "第%{position}个途经点，共%{count}个",
+                "joining": "正在加入",
+                "customer": "客户",
+                "linkSent": "已发送跟踪链接",
+                "noLink": "未发送链接",
+                "afterReview": "调度审核后",
+                "assigned": "指派给",
+                "you": "你",
+                "reviewNote": "调度会先审核。派给你之后你就可以开始执行。",
+                "open": "打开订单",
+                "start": "开始"
+            },
+            "offline": {
+                "title": "已保存，尚未发送",
+                "body": "发送后才会加入你的路线。有信号时才会生成跟踪号，客户也会在那时收到短信。",
+                "number": "编号",
+                "notNumbered": "尚未编号",
+                "savedOn": "保存在",
+                "thisPhone": "本机",
+                "note": "它会和你的其他工作一起，按你操作的顺序发送。"
+            },
+            "sending": {
+                "title": {
+                    "one": "正在发送无信号时创建的1个订单",
+                    "other": "正在发送无信号时创建的%{count}个订单"
+                },
+                "progress": "第%{index}个，共%{total}个"
+            },
+            "cashLimit": {
+                "title": "%{amount}超出现金限额",
+                "body": "贵组织每单最多允许%{limit}现金。请拆分订单，或请客户改用其他方式付款。"
+            },
+            "anotherDay": {
+                "when": "时间",
+                "showsOn": "显示在",
+                "schedule": "任务 › 日程",
+                "note": "当天开始时会加入当天的路线。“今天稍后”同理，但带有时间：会安排在时间窗口内到达。"
+            },
+            "duplicate": {
+                "title": "%{name}今天已有一单",
+                "someone": "该客户",
+                "addToThat": "加到那一单",
+                "createAnyway": "仍然创建"
+            },
+            "notAllowed": {
+                "title": "贵组织会为你创建订单",
+                "body": "司机已无法创建订单。草稿已保留，可以作为消息发给调度。",
+                "off": "这里司机不能创建订单。订单由调度创建，会出现在“任务”中。",
+                "delete": "删除草稿",
+                "send": "发给调度"
+            },
+            "error": {
+                "title": "无法创建订单",
+                "body": "服务器没有响应。没有向客户发送任何内容，你的草稿是安全的。",
+                "retry": "重试"
+            }
+        },
+        "map": {
+            "hint": "移动地图，让图钉对准地点",
+            "locate": "回到我的位置",
+            "use": "使用此地点",
+            "pinnedPoint": "图钉位置",
+            "fromPin": "距图钉%{distance}",
+            "needsSignal": "查地址需要信号。将直接使用图钉位置。",
+            "failed": "暂时无法查询地址。将直接使用图钉位置。",
+            "noAddress": "这里没有地址。将直接使用图钉位置。"
+        }
+    },
+    "dispatchHold": {
+        "title": "等待调度",
+        "body": "调度尚未下发此订单。调度下发给你后，你才能执行它的途经点。",
+        "refused": "调度尚未下发此订单。未做任何更改。",
+        "queuedRefusedTitle": "未发送：等待调度",
+        "queuedRefusedBody": "你在%{time}存在手机上的操作被拒绝：调度尚未下发此订单。请在“同步”中丢弃。",
+        "syncReason": "已拒绝：调度尚未下发此订单。",
+        "pushTitle": "等待调度",
+        "pushBody": "%{place}：调度尚未下发此订单，因此未标记为已到达。"
+    },
+    "appUpdate": {
+        "ready": "新版本已就绪",
+        "update": "更新",
+        "updateNow": "立即更新",
+        "hideToday": "今天不再显示",
+        "later": "稍后",
+        "tomorrow": "明天",
+        "done": "完成",
+        "neededTomorrow": "明天需要更新",
+        "stopsFrom": "从%{date}起，不更新将无法使用",
+        "neededFromBefore": "需在",
+        "neededFromAfter": "前更新。在此之前由你决定。",
+        "whatsNew": "新功能",
+        "whatsNewLink": "新功能",
+        "updatedTo": "已更新到%{version}",
+        "needsSignal": "需要信号",
+        "openLink": "打开链接",
+        "inAppStore": "去 App Store 更新",
+        "inPlayStore": "去 Google Play 更新",
+        "callDispatch": "致电调度 · %{phone}",
+        "signOut": "退出登录",
+        "yourCompany": "你的公司",
+        "forced": {
+            "label": "必须更新",
+            "title": "更新%{app}才能继续使用",
+            "body": "%{organization}要求所有手机使用新版本。大约需要一分钟。",
+            "onPhone": "本机版本",
+            "needed": "需要版本",
+            "orLater": "%{version}或更高",
+            "safe": "你的工作是安全的。待发送的内容会留在本机，更新后发送。",
+            "safeWaiting": {
+                "one": "你的工作是安全的。1项待发送内容会留在本机，更新后发送。",
+                "other": "你的工作是安全的。%{count}项待发送内容会留在本机，更新后发送。"
+            }
+        },
+        "noStore": {
+            "title": "从%{organization}获取更新",
+            "body": "本机的应用不是从应用商店安装的。用公司提供的链接打开新版本。"
+        },
+        "deferred": {
+            "title": "完成此途经点后更新",
+            "body": "先完成这个途经点，再在下一个之前更新。你做的一切都已保存。"
+        }
+    },
+    "phoneCheck": {
+        "card": {
+            "title": {
+                "one": "有1项设置会中断实时定位",
+                "other": "有%{count}项设置会中断实时定位"
+            },
+            "position": "第%{index}项，共%{count}项",
+            "fold": "收起卡片",
+            "open": "展开卡片"
+        },
+        "tapOpenSettings": "点击“打开设置”",
+        "openSettings": "打开设置",
+        "next": "下一项",
+        "later": "稍后",
+        "fixNext": "修复下一项",
+        "fix": "修复",
+        "how": "怎么做",
+        "messageDispatch": "联系调度",
+        "makerSteps": "手机厂商也可能让应用休眠：请设置为永不让本应用休眠",
+        "lockedRow": "已被公司的配置文件锁定。请联系 IT 团队或告知调度。",
+        "fixedLeft": {
+            "one": "谢谢。还剩1项：%{next}。",
+            "other": "谢谢。还剩%{count}项，下一项：%{next}。"
+        },
+        "allSet": {
+            "title": "全部就绪",
+            "body": "本机没有任何设置会中断实时定位。"
+        },
+        "checking": {
+            "title": "正在检查手机…",
+            "body": "不到一秒。"
+        },
+        "locked": {
+            "title": "此设置由公司管理",
+            "body": "%{setting}已被手机的配置文件锁定。请联系 IT 团队或告知调度。"
+        },
+        "ready": {
+            "title": "手机已就绪",
+            "body": "没有任何设置会中断或拖慢实时定位。"
+        },
+        "howText": {
+            "ios": "接上电源，或在控制中心关闭低电量模式。手机充到 80 % 自动关闭后，此提示也会消失。",
+            "android": "在快捷设置中关闭省电模式。手机自动关闭后，此提示也会消失。"
+        },
+        "list": {
+            "redBody": "手机锁屏后，调度和客户就看不到你的位置。",
+            "redBodyMore": {
+                "one": "手机锁屏后，调度和客户就看不到你的位置。另有1项会拖慢定位。",
+                "other": "手机锁屏后，调度和客户就看不到你的位置。另有%{count}项会拖慢定位。"
+            },
+            "slowTitle": {
+                "one": "有1项设置会拖慢实时定位",
+                "other": "有%{count}项设置会拖慢实时定位"
+            },
+            "amberBody": "定位仍然可用，只是效果较差。",
+            "needsFixing": "需要修复",
+            "allGood": "一切正常",
+            "checked": "%{time}已检查 · 每次回到应用都会重新检查"
+        },
+        "problem": {
+            "locationAlways": {
+                "title": {
+                    "ios": "位置权限为“使用App期间”",
+                    "android": "位置权限为“仅在使用该应用时允许”"
+                },
+                "body": {
+                    "ios": "手机锁屏后，调度就看不到你。请设为“始终”，让定位持续进行。",
+                    "android": "手机锁屏后，调度就看不到你。请设为“始终允许”，让定位持续进行。"
+                }
+            },
+            "precise": {
+                "title": {
+                    "ios": "你的位置是大致位置",
+                    "android": "你的位置是大致位置"
+                },
+                "body": {
+                    "ios": "无法自动标记到达，客户看到的也只是一个大圈。",
+                    "android": "无法自动标记到达，客户看到的也只是一个大圈。"
+                }
+            },
+            "battery": {
+                "title": {
+                    "ios": "手机为省电暂停了本应用",
+                    "android": "手机为省电暂停了本应用"
+                },
+                "body": {
+                    "ios": "手机放进口袋几分钟后，定位就会停止。",
+                    "android": "手机放进口袋几分钟后，定位就会停止。"
+                }
+            },
+            "backgroundRefresh": {
+                "title": {
+                    "ios": "后台App刷新已关闭",
+                    "android": "后台应用刷新已关闭"
+                },
+                "body": {
+                    "ios": "待发送的工作可能要等你打开应用才会发送。如果开关是灰色的，说明整台手机都关闭了：通用 › 后台App刷新。",
+                    "android": "待发送的工作可能要等你打开应用才会发送。"
+                }
+            },
+            "notifications": {
+                "title": {
+                    "ios": "你将听不到派单和消息提醒",
+                    "android": "你将听不到派单和消息提醒"
+                },
+                "body": {
+                    "ios": "除非应用正开在屏幕上。",
+                    "android": "除非应用正开在屏幕上。"
+                }
+            },
+            "lowPower": {
+                "title": {
+                    "ios": "低电量模式已开启",
+                    "android": "省电模式已开启"
+                },
+                "body": {
+                    "ios": "位置更新会变少。请接上电源，或在控制中心关闭它。",
+                    "android": "位置更新会变少。请在快捷设置中关闭它。"
+                }
+            }
+        },
+        "steps": {
+            "locationAlways": {
+                "ios": "位置 | 选择**始终**",
+                "android": "权限 › 位置信息 | 选择**始终允许**"
+            },
+            "precise": {
+                "ios": "位置 | 打开**精确位置**",
+                "android": "权限 › 位置信息 | 打开**使用确切位置**"
+            },
+            "battery": {
+                "ios": "电池 | 选择**无限制**",
+                "android": "电池 | 选择**无限制**"
+            },
+            "backgroundRefresh": {
+                "ios": "打开**后台App刷新**",
+                "android": "打开**后台应用刷新**"
+            },
+            "notifications": {
+                "ios": "通知 | 打开**允许通知**和**声音**",
+                "android": "通知 | 打开**所有通知**以及“派单”频道"
+            },
+            "lowPower": {
+                "ios": "控制中心 | 关闭**低电量模式**",
+                "android": "快捷设置 | 关闭**省电模式**"
+            }
+        },
+        "short": {
+            "locationAlways": {
+                "ios": "位置：始终",
+                "android": "位置：始终允许"
+            },
+            "precise": {
+                "ios": "精确位置",
+                "android": "确切位置"
+            },
+            "battery": {
+                "ios": "电池",
+                "android": "电池无限制"
+            },
+            "backgroundRefresh": {
+                "ios": "后台App刷新",
+                "android": "后台应用刷新"
+            },
+            "notifications": {
+                "ios": "通知",
+                "android": "通知"
+            },
+            "lowPower": {
+                "ios": "低电量模式",
+                "android": "省电模式"
+            }
+        },
+        "fixed": {
+            "locationAlways": {
+                "ios": "位置：始终",
+                "android": "位置：始终允许"
+            },
+            "precise": {
+                "ios": "精确位置：已开启",
+                "android": "确切位置：已开启"
+            },
+            "battery": {
+                "ios": "电池：无限制",
+                "android": "电池：无限制"
+            },
+            "backgroundRefresh": {
+                "ios": "后台App刷新：已开启",
+                "android": "后台应用刷新：已开启"
+            },
+            "notifications": {
+                "ios": "通知：已开启",
+                "android": "通知：已开启"
+            },
+            "lowPower": {
+                "ios": "低电量模式：已关闭",
+                "android": "省电模式：已关闭"
+            }
+        },
+        "still": {
+            "locationAlways": {
+                "ios": "仍为“使用App期间”",
+                "android": "仍为“仅在使用该应用时允许”"
+            },
+            "precise": {
+                "ios": "精确位置仍未开启",
+                "android": "确切位置仍未开启"
+            },
+            "battery": {
+                "ios": "电池仍在优化中",
+                "android": "电池仍在优化中"
+            },
+            "backgroundRefresh": {
+                "ios": "后台App刷新仍未开启",
+                "android": "后台应用刷新仍未开启"
+            },
+            "notifications": {
+                "ios": "通知仍未开启",
+                "android": "通知仍未开启"
+            },
+            "lowPower": {
+                "ios": "低电量模式仍在开启",
+                "android": "省电模式仍在开启"
+            }
+        },
+        "good": {
+            "locationAlways": {
+                "ios": "位置：始终",
+                "android": "位置：始终允许"
+            },
+            "precise": {
+                "ios": "精确位置",
+                "android": "使用确切位置"
+            },
+            "battery": {
+                "ios": "电池：无限制",
+                "android": "电池：无限制"
+            },
+            "backgroundRefresh": {
+                "ios": "后台App刷新",
+                "android": "后台应用刷新"
+            },
+            "notifications": {
+                "ios": "通知（有声音）",
+                "android": "通知"
+            },
+            "lowPower": {
+                "ios": "低电量模式已关闭",
+                "android": "省电模式已关闭"
+            }
+        }
+    },
+    "signedOut": {
+        "label": "已退出登录 · %{time}",
+        "yourOrganisation": "你的组织",
+        "thisAccount": "此账号",
+        "reason": {
+            "password_changed": {
+                "title": "你的密码已更改",
+                "body": "有人更改了%{who}的密码，因此本机已退出登录。如果不是你或你的主管操作的，请告知调度。"
+            },
+            "signed_in_elsewhere": {
+                "title": "你已在另一部手机登录",
+                "body": "%{who}在另一部手机上登录了，因此本机已退出登录。"
+            },
+            "removed_from_organization": {
+                "title": "你已被移出%{organization}",
+                "body": "%{who}已不再是%{organization}的司机。如有误，请询问调度。"
+            },
+            "account_deleted": {
+                "title": "此账号已被删除",
+                "body": "%{who}的账号已不存在，因此本机已退出登录。"
+            },
+            "account_deactivated": {
+                "title": "你的登录权限已关闭",
+                "body": "%{organization}关闭了%{who}的应用登录权限。请让调度重新开启。"
+            },
+            "session_expired": {
+                "title": "登录已过期",
+                "body": "重新登录即可继续。本机上的内容都没有丢失。"
+            },
+            "none": {
+                "title": "你已退出登录",
+                "body": "服务器结束了%{who}在本机的登录。重新登录即可继续。"
+            }
+        },
+        "kept": {
+            "one": "本机保留了1项内容",
+            "other": "本机保留了%{count}项内容"
+        },
+        "nothingKept": "本机没有待发送内容",
+        "keptSend": "登录后发送",
+        "keptCantSend": "无法发送，请询问调度",
+        "youWereAt": "你之前在%{where}",
+        "locationPaused": "位置共享已暂停",
+        "youreOffline": "你已下线",
+        "signInAgain": "重新登录",
+        "chooseOrganisation": "选择组织",
+        "sameNumber": "同一账号，登录后直接回到%{where}。",
+        "differentAccount": "使用其他账号",
+        "differentConfirm": {
+            "one": "此账号的1项内容将从本机删除。",
+            "other": "此账号的%{count}项内容将从本机删除。"
+        },
+        "keep": "保留",
+        "remove": "删除并继续"
+    },
+    "openedLink": {
+        "youOpened": "你打开了",
+        "signInToContinue": "登录以继续",
+        "expiresIn": "%{time}后过期",
+        "offerClosed": "此派单已关闭。登录查看可接的派单。",
+        "kind": {
+            "order": "订单",
+            "chat": "与调度聊天",
+            "offer": "派单"
+        },
+        "signInToSee": {
+            "order": "登录后查看。登录前不会显示任何订单信息。",
+            "chat": "登录后阅读。登录前不会显示任何聊天内容。",
+            "offer": "登录后在关闭前回复。"
+        }
+    },
+    "shareTracking": {
+        "title": "分享实时位置",
+        "theCustomer": "客户",
+        "close": "关闭",
+        "cancel": "取消",
+        "sendAgain": "再次发送",
+        "copyLink": "复制链接",
+        "copied": "链接已复制",
+        "copyFailed": "无法复制链接",
+        "sendText": "短信发给%{name}",
+        "sendEmail": "邮件发给%{name}",
+        "sentSms": "已通过短信发给%{name}",
+        "sentEmail": "已通过邮件发给%{name}",
+        "sendFailed": "发送失败。请重试，或使用下方快捷方式。",
+        "text": "短信",
+        "whatsapp": "WhatsApp",
+        "email": "邮件",
+        "more": "更多",
+        "emailSubject": "你的包裹正在派送中",
+        "textFills": "短信会自动填入订单中%{name}的号码：%{phone}",
+        "loading": "正在获取跟踪链接…",
+        "line": {
+            "watching": "%{name}正在查看",
+            "seesYou": "看到你还有%{away} · 预计%{time}到达",
+            "arriving": "看到你预计%{time}到达",
+            "lookingNow": "正在查看跟踪页面",
+            "opened": "%{name}打开了跟踪页面",
+            "lastLooked": "上次查看：%{time}",
+            "notOpened": "%{name}还没打开",
+            "sentAt": "%{time}已发送",
+            "sent": "跟踪链接已发送",
+            "sentNotYet": "%{time} · 尚未打开",
+            "share": "分享实时位置",
+            "shareSub": "给%{name}发送链接，实时查看你的位置"
+        },
+        "history": {
+            "opened": "打开了跟踪页面",
+            "auto": "订单开始时发送",
+            "byItself": "自动",
+            "sms": "已发短信：“%{message}”",
+            "email": "已发邮件：“%{message}”",
+            "whatsapp": "已通过 WhatsApp 发送",
+            "text": "从你的手机发短信",
+            "share": "从你的手机分享"
+        }
+    },
+    "crash": {
+        "title": "此页面出了点问题",
+        "body": "你做的一切都没有丢失。存在本机的工作会保留，一有信号就会发送。",
+        "tryAgain": "重试",
+        "restart": "重启应用"
+    },
+    "money": {
+        "order": "订单",
+        "sync": {
+            "cashCollected": "已收现金",
+            "handIn": "现金上交"
+        },
+        "me": {
+            "cashToHandIn": "待上交现金",
+            "handIns": "现金上交记录",
+            "thisWeek": "本周%{amount}"
+        },
+        "handIn": {
+            "title": "待上交现金",
+            "holding": "你手上有",
+            "fromOrdersToday": {
+                "one": "来自今天%{count}个订单",
+                "other": "来自今天%{count}个订单"
+            },
+            "fromOrders": {
+                "one": "来自%{count}个订单",
+                "other": "来自%{count}个订单"
+            },
+            "ordersLabel": "现金支付的订单",
+            "who": "交给谁？",
+            "atDesk": "现在在收银台",
+            "change": "更改",
+            "choose": "选择",
+            "nobodyChosen": "选择收款人",
+            "pickTitle": "交给谁？",
+            "pickBody": "今天在收银台的人排在前面。",
+            "nobodyToPick": "贵组织还没有人能在应用里收现金。请询问办公室。",
+            "confirmWith": "对方确认方式",
+            "theirCode": "对方的验证码",
+            "theirSignature": "对方签名",
+            "codeLabel": "%{name}的四位验证码",
+            "codeHelp": "%{name}可在后台的现金页面看到验证码。点出的金额不一样？请对方在那里填写。",
+            "theDepot": "站点",
+            "wrongCode": "这不是%{name}的验证码。请核对对方现金页面上的验证码后重新输入。",
+            "signHere": "在此签名",
+            "signLabel": "%{name}的签名",
+            "inConsole": "%{name}将在后台确认",
+            "inConsoleNoName": "对方将在后台确认",
+            "submit": "上交%{amount}",
+            "failedTitle": "未上交",
+            "failed": "交接没有成功，请重试。",
+            "nothingTitle": "没有待上交的现金",
+            "nothingBody": "所有现金支付的订单都已上交。",
+            "seeReceipts": "查看现金上交记录"
+        },
+        "receipt": {
+            "title": "现金上交",
+            "doneTitle": "已上交%{amount}",
+            "doneBody": "%{name}已收下。此凭条保存在“我的 › 现金上交记录”。",
+            "waitingTitle": "已交出%{amount}",
+            "waitingBody": "等待站点在后台确认。",
+            "differenceBody": "点出%{amount}，与应用记录不符。差额已记录在案。",
+            "disputedTitle": "站点有疑问",
+            "disputedBody": "调度会就此次上交联系你。",
+            "when": "时间",
+            "takenBy": "收款人",
+            "how": "确认方式",
+            "amount": "金额",
+            "orders": "订单",
+            "handedAt": "%{time}交出",
+            "method": {
+                "code": "对方的验证码",
+                "signature": "对方签名",
+                "console": "后台"
+            }
+        },
+        "handIns": {
+            "title": "现金上交记录",
+            "empty": "还没有上交过现金。",
+            "savedTitle": "%{amount}已存在手机上",
+            "orders": {
+                "one": "%{count}个订单",
+                "other": "%{count}个订单"
+            },
+            "status": {
+                "waiting": "等待中",
+                "confirmed": "已确认",
+                "short": "短款",
+                "over": "长款",
+                "disputed": "有疑问"
+            }
+        },
+        "states": {
+            "countedTitle": "%{name}点出%{amount}",
+            "countedLess": "比应用记录的收款少%{amount}。请一起再点一次，或附上说明后照原样发送。",
+            "countedMore": "比应用记录的收款多%{amount}。请一起再点一次，或附上说明后照原样发送。",
+            "appSays": "应用记录",
+            "counted": "实点",
+            "difference": "差额",
+            "countAgain": "再点一次",
+            "sendWithNote": "附说明发送",
+            "noteTitle": "附说明发送",
+            "noteBody": "说明一下发生了什么。差额会记录在案；应用不会判定谁欠多少。",
+            "notePlaceholder": "Redhill 的客户少付了 $10",
+            "sendIt": "附说明发送%{amount}",
+            "waitingTitle": "等待%{name}确认",
+            "waitingTitleNoName": "等待站点确认",
+            "waitingBody": "你选择了“在后台确认”。在对方确认前，%{amount}会留在你的列表上，标为“已交出”。",
+            "useCode": "改用%{name}的验证码",
+            "useCodeNoName": "改用对方的验证码",
+            "savedTitle": "已存在手机上",
+            "savedBody": "验证码或签名无需信号；交接记录会在有信号时发送。验证码届时才会核对，如有错会作为“待处理”事项返回。",
+            "offlineNote": "无信号：交接记录已存在手机上，有信号时发送。",
+            "asOf": "截至%{time}的收入",
+            "payoutFailedTitle": "%{amount}打款失败",
+            "payoutFailedBody": "你的银行信息缺失或已过期。请联系%{organization}的办公室或在网页上更新；本应用内无法修改。",
+            "yourOrganization": "你的组织",
+            "messageDispatch": "联系调度"
+        },
+        "earnings": {
+            "title": "收入",
+            "periodLabel": "时段",
+            "period": {
+                "today": "今天",
+                "week": "本周",
+                "last_week": "上周",
+                "month": "本月"
+            },
+            "jobs": {
+                "one": "%{count}个任务",
+                "other": "%{count}个任务"
+            },
+            "jobsOnline": {
+                "one": "%{count}个任务 · 上线%{time}",
+                "other": "%{count}个任务 · 上线%{time}"
+            },
+            "jobPay": "任务报酬",
+            "tips": "小费",
+            "cashHeld": "手上现金",
+            "paidOutOn": "%{date}已打款",
+            "payoutOn": "%{date}打款",
+            "dayHeading": {
+                "one": "%{day} · %{count}个任务",
+                "other": "%{day} · %{count}个任务"
+            },
+            "cashTag": "现金%{amount}",
+            "card": "刷卡",
+            "offer": "派单",
+            "couldntDeliver": "未能送达",
+            "tip": "小费+%{amount}",
+            "onHold": "暂扣",
+            "notShown": "不显示",
+            "hiddenBody": "贵组织不在应用中显示报酬。待上交现金始终显示，因为那是公司的钱。",
+            "noJobs": "此时段没有已完成的任务。"
+        },
+        "payouts": {
+            "title": "打款",
+            "upcoming": "即将打款",
+            "paid": "已打款",
+            "failed": "失败",
+            "span": {
+                "one": "%{span} · %{count}个任务",
+                "other": "%{span} · %{count}个任务"
+            },
+            "spanSoFar": {
+                "one": "%{span} · 目前%{count}个任务",
+                "other": "%{span} · 目前%{count}个任务"
+            },
+            "bankNote": "银行信息由%{organization}的办公室保管，不在本应用中。"
+        },
+        "collect": {
+            "title": "收现金",
+            "back": "返回订单",
+            "owes": "%{name}应付",
+            "owesNoName": "应收",
+            "countFirst": "仅收现金 · 交货前先点清",
+            "howMuch": "对方给了多少？",
+            "exact": "正好",
+            "theyGave": "对方给了",
+            "giveBack": "找零",
+            "stillOwed": "还差",
+            "delete": "删除",
+            "notEnough": "金额还不够",
+            "iHave": "已收到%{amount}",
+            "cantPay": "对方付不了",
+            "collectedTitle": "已收%{amount}",
+            "collectedBody": "已记入此订单。",
+            "youGaveBack": "你找零",
+            "recorded": "已记录",
+            "recordedAt": "%{time} · 在途经点",
+            "carrying": "你手上的现金",
+            "ordersCount": {
+                "one": "%{count}个订单",
+                "other": "%{count}个订单"
+            },
+            "handItIn": "收工时交到站点。站点会在应用中确认。",
+            "carryOn": "继续处理途经点"
+        },
+        "jobPay": {
+            "title": "任务报酬",
+            "missing": "此任务的报酬已不在这里。请返回“收入”下拉刷新。",
+            "finishedAt": "%{time}完成",
+            "waypoints": {
+                "one": "%{count}个途经点",
+                "other": "%{count}个途经点"
+            },
+            "plan": "%{name}方案",
+            "held": "调度核查此任务期间暂扣。",
+            "heldBecause": "暂扣：%{reason}",
+            "howHeading": "计算方式",
+            "adjusted": "调度已调整",
+            "tip": "小费",
+            "tipDetail": "来自客户，全额归你",
+            "total": "合计",
+            "weeklyTarget": "每周目标",
+            "targetCount": "%{done}/%{goal}个任务",
+            "targetLeft": {
+                "one": "再完成%{count}个，奖励+%{bonus}",
+                "other": "再完成%{count}个，奖励+%{bonus}"
+            },
+            "targetLeftBy": {
+                "one": "%{day}前再完成%{count}个，奖励+%{bonus}",
+                "other": "%{day}前再完成%{count}个，奖励+%{bonus}"
+            },
+            "targetMet": "已达成目标：+%{bonus}",
+            "somethingWrong": "好像有问题？联系调度",
+            "openOrder": "打开订单",
+            "messageIntro": "关于%{tracking}的报酬："
+        }
+    },
+    "failedDelivery": {
+        "sync": {
+            "fail": "无法送达",
+            "returned": "已交回站点"
+        },
+        "camera": {
+            "eyebrow": "无法送达 · 途经点%{number}",
+            "safeEyebrow": "安全地点",
+            "instruction": "拍下门口和你所在的位置。",
+            "safeInstruction": "拍下包裹放置的位置。",
+            "close": "关闭相机"
+        },
+        "eyebrow": "无法送达 · 途经点%{number}",
+        "eyebrowPlain": "无法送达",
+        "items": {
+            "one": "%{count}件物品",
+            "other": "%{count}件物品"
+        },
+        "failed": "未发送",
+        "part": {
+            "why": "原因？",
+            "tried": "证明你尝试过",
+            "outcome": "包裹怎么处理？"
+        },
+        "reason": {
+            "not_home": "客户不在",
+            "refused": "拒收",
+            "damaged": "已损坏",
+            "wrong_address": "地址错误",
+            "no_access": "进不去",
+            "unsafe": "不安全",
+            "other": "其他"
+        },
+        "outcome": {
+            "try_later": "今天稍后再试",
+            "neighbour": "交给邻居",
+            "safe_place": "放在安全地点",
+            "depot": "带回站点",
+            "reschedule": "改期",
+            "tryLaterDetail": "途经点%{number}将移到路线最后，在%{last}之后",
+            "tryLaterDetailPlain": "移到路线最后",
+            "neighbourDetail": "姓名和门牌号",
+            "safePlaceDetail": "拍下放置位置",
+            "depotDetail": "添加一个退回途经点：%{depot}",
+            "depotDetailPlain": "添加一个退回途经点",
+            "rescheduleDetail": "改天；由调度确认"
+        },
+        "action": {
+            "try_later": "移到路线最后",
+            "neighbour": "交给邻居",
+            "safe_place": "放在安全地点",
+            "depot": "带回站点",
+            "reschedule": "申请改天",
+            "dispatch": "交给调度",
+            "choose": "选择处理方式"
+        },
+        "callFirst": {
+            "button": "先打电话",
+            "title": "离开前给%{name}打个电话",
+            "titlePlain": "离开前给客户打个电话",
+            "body": "贵组织要求至少拨打一次电话。电话通过应用拨出。"
+        },
+        "tried": {
+            "calls": "应用内通话：%{calls}。",
+            "sentWith": "一并发送：%{time}。",
+            "sentWithNear": "一并发送：%{time}，距门口%{metres} m。",
+            "called": {
+                "one": "已拨打 · %{count}次",
+                "other": "已拨打 · %{count}次"
+            },
+            "call": "拨打",
+            "photos": {
+                "one": "%{count}张照片",
+                "other": "%{count}张照片"
+            },
+            "photo": "拍照",
+            "noted": "已添加备注",
+            "note": "添加备注",
+            "noteLabel": "备注",
+            "notePlaceholder": "按了两次门铃，无人应答。",
+            "workOrder": "已创建工单%{id}。"
+        },
+        "here": {
+            "title": "此途经点有%{count}个订单",
+            "cant": "无法送达",
+            "anyway": "仍然送达",
+            "note": "全部勾选并使用同一原因和处理方式；还能送的请取消勾选。"
+        },
+        "dispatch": {
+            "title": "由调度决定",
+            "body": "贵组织由调度决定包裹的处理方式。如果%{minutes}分钟内没有答复，将移到路线最后。",
+            "sentTitle": "已交给调度",
+            "sentBody": "如果%{minutes}分钟内没有答复，将移到路线最后。"
+        },
+        "offline": {
+            "waits": "无信号：“带回站点”和“改期”会等到有信号后自动发送。"
+        },
+        "neighbour": {
+            "eyebrow": "无法送达 · 邻居",
+            "name": "姓名",
+            "house": "门牌号",
+            "street": "街道",
+            "sameStreet": "%{street} · 与订单相同",
+            "signature": "签名",
+            "signatureOf": "签名 · %{name}",
+            "note": "客户会收到通知，知道谁代收以及门牌号。",
+            "done": "完成 · 已交给%{house}号",
+            "needed": "需填姓名、门牌号并签名"
+        },
+        "safe": {
+            "eyebrow": "无法送达 · 安全地点",
+            "customerSaid": "客户在订单上的原话",
+            "photo": "放置位置的照片",
+            "where": "位置",
+            "wherePlaceholder": "侧门后面",
+            "note": "照片就是凭证。客户会收到放置位置的通知。",
+            "done": "完成 · 已放在安全地点",
+            "photoFirst": "请先拍照"
+        },
+        "saved": {
+            "title": "已存在手机上",
+            "body": "途经点%{number}已在本机移到路线最后。有信号时会通知调度和客户。",
+            "bodyWaits": "已存在手机上。“带回站点”和“改期”会等到有信号后自动发送。",
+            "bodyLeft": "已存在手机上。有信号时会通知调度和客户。"
+        },
+        "done": {
+            "neighbour": "已交给%{house}号的%{name}",
+            "neighbourBody": "途经点已完成。客户会收到代收人通知。",
+            "safePlace": "已放在安全地点",
+            "rescheduleTitle": "已向调度申请改天",
+            "rescheduleBody": "调度确认日期前，它会留在路线最后。",
+            "routeUpdated": "路线已更新",
+            "movedTo": "途经点%{from}现为%{to}。",
+            "moved": "该途经点已移到路线最后。",
+            "depotAdded": {
+                "one": "已在最后添加%{depot}，带%{count}个包裹。",
+                "other": "已在最后添加%{depot}，带%{count}个包裹。"
+            },
+            "next": "下一个",
+            "tryAgain": "再试",
+            "return": "退回",
+            "attempt": "第%{count}次尝试",
+            "ok": "好"
+        },
+        "thread": {
+            "back": "返回途经点",
+            "title": "等待调度",
+            "titleDecided": "调度已答复",
+            "waypoint": "途经点%{number}",
+            "calls": {
+                "one": "%{count}次通话",
+                "other": "%{count}次通话"
+            },
+            "photos": {
+                "one": "%{count}张照片",
+                "other": "%{count}张照片"
+            },
+            "sent": "%{time} · 已交给调度",
+            "dispatch": "调度",
+            "reply": "做不到，回复",
+            "do": {
+                "try_later": "今天稍后再试",
+                "neighbour": "交给邻居",
+                "safe_place": "放在安全地点",
+                "depot": "带回站点",
+                "reschedule": "改天"
+            },
+            "decided": {
+                "try_later": "稍后再试",
+                "neighbour": "交给邻居",
+                "safe_place": "放在安全地点",
+                "depot": "带回站点",
+                "reschedule": "改天"
+            },
+            "fallbackTitle": "调度未答复",
+            "fallbackBody": "途经点%{number}已移到路线最后。调度仍可更改。",
+            "changedTitle": "调度已更改为：%{what}",
+            "doneTitle": "完成：%{what}",
+            "noAnswer": "未及时答复",
+            "ifNoAnswer": "如果没有答复，剩余",
+            "timeLeft": "还剩%{time}",
+            "fallback": "…它会自动移到路线最后，你继续出发。调度仍可更改。",
+            "decideMyself": "我自己决定",
+            "driveOn": "边等边继续",
+            "decideTitle": "由你决定",
+            "decideBody": "调度会看到你的选择。"
+        },
+        "order": {
+            "cantDeliver": "无法送达",
+            "waitingTitle": "等待调度",
+            "waitingBody": "无法送达 · %{reason}。由调度决定包裹的处理方式。",
+            "rescheduleBody": "无法送达 · %{reason}。等待调度选择其他日期。",
+            "depotTitle": "带回站点",
+            "depotBody": "将包裹交到%{depot}。",
+            "againTitle": "第%{count}次尝试",
+            "againBody": "第%{number}次尝试失败 · %{reason}。此途经点已排在路线最后。",
+            "handedIn": "已交到%{depot}",
+            "openThread": "查看调度回复"
+        }
+    },
+    "notifications": {
+        "title": "通知",
+        "backHome": "返回首页",
+        "bell": "通知",
+        "bellUnread": {
+            "one": "通知，%{count}条未读",
+            "other": "通知，%{count}条未读"
+        },
+        "markAll": "全部已读",
+        "markedRead": {
+            "one": "已将%{count}条标为已读",
+            "other": "已将%{count}条标为已读"
+        },
+        "undo": "撤销",
+        "clear": "清除",
+        "unread": "未读",
+        "today": "今天",
+        "todayUnread": {
+            "one": "今天 · %{count}条未读",
+            "other": "今天 · %{count}条未读"
+        },
+        "earlier": "更早",
+        "failed": "无法加载通知。下拉重试。",
+        "empty": {
+            "title": "暂无通知",
+            "body": "新订单、路线变更、问题进展和文件审核结果会显示在这里。消息在“聊天”中。"
+        },
+        "offline": {
+            "title": "无信号 · %{time}更新",
+            "titleNoTime": "无信号",
+            "body": "恢复信号后会收到新通知。"
+        },
+        "pushOff": {
+            "title": "通知已关闭",
+            "body": "应用关闭时你会错过派单和路线变更。打开应用后仍会显示在这里。",
+            "action": "去设置开启",
+            "dismiss": "7天内不再显示"
+        },
+        "gone": {
+            "title": "已不再指派给你",
+            "body": "调度已将其转给其他司机。如果物品还在你手上，请在“聊天”中询问。",
+            "canceledTitle": "此订单已取消",
+            "canceledBody": "无需再做任何操作。如果物品还在你手上，请在“聊天”中询问。",
+            "messageDispatch": "联系调度"
+        },
+        "row": {
+            "assigned": "有新订单指派给你",
+            "waypoints": {
+                "one": "%{count}个途经点",
+                "other": "%{count}个途经点"
+            },
+            "pickupAt": "%{time}取货",
+            "routeChanged": "你的路线有变",
+            "orderChanged": "订单有变",
+            "unassigned": "订单已从你的路线移除",
+            "notYours": "已不属于你，无法打开",
+            "canceled": "订单已取消",
+            "failed": "订单失败",
+            "completed": "订单已完成",
+            "waypointCompleted": "途经点已完成",
+            "issue": "问题有更新",
+            "issueStatus": "问题：%{status}",
+            "issueNote": "问题：调度的备注",
+            "documentApproved": "文件已通过",
+            "documentRejected": "文件被退回",
+            "checkedBy": "由%{name}审核",
+            "cleared": "你可以出车了",
+            "allApproved": "你的文件已全部通过",
+            "shiftChanged": "班次有变",
+            "shiftNew": "新班次",
+            "shiftCancelled": "班次已取消",
+            "shiftMoved": "%{day}改为%{window}",
+            "shiftMovedWas": "%{day}改为%{window}（原为%{was}）",
+            "shiftNewLine": "%{day} %{window}",
+            "message": "调度发来的消息",
+            "update": "更新"
+        },
+        "kinds": {
+            "order": "订单",
+            "issue": "问题",
+            "document": "文件",
+            "shift": "班次",
+            "message": "调度",
+            "money": "钱款",
+            "vehicle": "车辆",
+            "other": "更新"
+        },
+        "chips": {
+            "order": "订单",
+            "issue": "问题",
+            "document": "文件",
+            "shift": "班次",
+            "message": "调度",
+            "money": "钱款",
+            "vehicle": "车辆",
+            "other": "其他"
+        },
+        "activity": {
+            "row": "动态",
+            "title": "动态",
+            "back": "返回“我的”",
+            "all": "全部",
+            "kindLabel": "类别",
+            "new": {
+                "one": "%{count}条新动态",
+                "other": "%{count}条新动态"
+            },
+            "assigned": "已指派给你",
+            "note": "调度添加了备注",
+            "documentApproved": "%{name}已通过",
+            "documentRejected": "%{name}被退回"
+        },
+        "sync": {
+            "read": "通知已读",
+            "clear": "已清除通知"
+        }
+    },
+    "liveActivity": {
+        "header": "%{organization} · 已上线",
+        "next": "下一个",
+        "arrivedHere": "你在这里",
+        "progress": "%{done}/%{total}个途经点",
+        "finish": "约%{time}完成",
+        "minutes": "%{count}分钟",
+        "hoursMinutes": "%{hours}小时%{minutes}分钟",
+        "updated": "%{time}更新",
+        "items": {
+            "one": "%{count}件物品",
+            "other": "%{count}件物品"
+        },
+        "collect": "收现金%{amount}",
+        "onTime": "准时",
+        "late": "迟到",
+        "arrived": "已到达",
+        "navigate": "导航",
+        "openWaypoint": "打开途经点"
+    },
+    "pushActions": {
+        "channel": "途经点、消息和派单",
+        "arrival": {
+            "title": "已到达途经点%{number}？",
+            "yes": "是，我到了",
+            "notYet": "还没到",
+            "open": "打开途经点",
+            "failed": "到达%{place}的状态未发送",
+            "failedBody": "打开 Navigator 进行标记。"
+        },
+        "chat": {
+            "reply": "回复",
+            "send": "发送",
+            "placeholder": "消息",
+            "onMyWay": "在路上了",
+            "thanks": "谢谢",
+            "runningLate": "我会晚到",
+            "failed": "你的回复未发送",
+            "failedBody": "打开对话重试。"
+        },
+        "offer": {
+            "kind": "新派单",
+            "accept": "接单",
+            "decline": "拒绝",
+            "taken": "该派单已被其他司机接走",
+            "takenBody": "别人先接了。",
+            "expired": "该派单已结束",
+            "expiredBody": "在你的回复送达前已过期。",
+            "failed": "你对派单的回复未发送",
+            "failedBody": "打开 Navigator 回复。"
+        }
+    },
+    "common": {
+        "fleetbase": "Fleetbase",
+        "navigator": "Navigator",
+        "apiKey": "API 密钥",
+        "cancel": "取消",
+        "new": "新建",
+        "create": "创建",
+        "save": "保存更改",
+        "delete": "删除",
+        "edit": "编辑",
+        "update": "更新",
+        "service": "服务",
+        "retry": "重试",
+        "loading": "加载中…",
+        "confirm": "确认",
+        "confirmation": "确认",
+        "ok": "好",
+        "done": "完成",
+        "tryAgain": "重试",
+        "search": "搜索",
+        "clear": "清除",
+        "close": "关闭",
+        "notAvailable": "不可用",
+        "saving": "正在保存…",
+        "signIn": "登录",
+        "email": "邮箱",
+        "password": "密码",
+        "back": "返回",
+        "dismiss": "关闭"
+    },
+    "orderStatuses": {
+        "active": "进行中",
+        "approved": "已批准",
+        "archived": "已归档",
+        "arrived": "已到达",
+        "assigned": "已指派",
+        "backlogged": "积压中",
+        "canceled": "已取消",
+        "cancelled": "已取消",
+        "completed": "已完成",
+        "confirmed": "已确认",
+        "created": "已创建",
+        "critical": "严重",
+        "disabled": "已停用",
+        "dispatched": "已下发",
+        "draft": "草稿",
+        "draft_manifest": "草稿",
+        "driver_assigned": "已指派",
+        "driver_enroute": "在途",
+        "duplicate": "重复",
+        "enroute": "在途",
+        "escalated": "已升级",
+        "failed": "失败",
+        "high": "高",
+        "in_progress": "进行中",
+        "in_progress_manifest": "进行中",
+        "in_review": "审核中",
+        "incomplete": "未完成",
+        "info": "信息",
+        "live": "实时",
+        "low": "低",
+        "medium": "中",
+        "on_hold": "暂停",
+        "open": "待处理",
+        "operational": "运营",
+        "operational_suggestion": "运营建议",
+        "order_canceled": "已取消",
+        "order_completed": "已完成",
+        "order_started": "已开始",
+        "pending": "待处理",
+        "pending_approval": "待批准",
+        "pending_review": "待审核",
+        "pickup_ready": "可取货",
+        "preparing": "准备中",
+        "re_opened": "已重新打开",
+        "rejected": "已拒绝",
+        "reopened": "已重新打开",
+        "requires_update": "需要更新",
+        "resolved": "已解决",
+        "revised": "已修订",
+        "scheduled_maintenance": "计划维护",
+        "skipped": "已跳过",
+        "started": "已开始",
+        "submitted": "已提交",
+        "success": "成功",
+        "unable": "无法完成",
+        "warning": "警告",
+        "waypoint_created": "已创建",
+        "booked": "已预约",
+        "provider_enroute": "正在途中",
+        "attempt_failed": "尝试失败",
+        "returning": "退回中",
+        "returned": "已退回"
+    },
+    "BootScreen": {
+        "missingRequiredConfigurationKeys": "缺少必需的配置项"
+    },
+    "AccountScreen": {
+        "changeProfilePhotoOptions": {
+            "takePhoto": "拍照",
+            "photoLibrary": "相册",
+            "deleteProfilePhoto": "删除头像"
+        },
+        "profilePhoto": "头像",
+        "email": "邮箱",
+        "phoneNumber": "手机号",
+        "name": "姓名",
+        "language": "语言",
+        "theme": "主题",
+        "deleteAccount": "删除账号",
+        "termsOfService": "服务条款",
+        "privacyPolicy": "隐私政策",
+        "tracking": "定位",
+        "account": "账号",
+        "dataProtection": "数据保护",
+        "clearCache": "清除缓存",
+        "signOut": "退出登录",
+        "signedOut": "已退出登录。",
+        "cacheCleared": "缓存已清除。",
+        "schemeChanged": "已切换到{{selectedScheme}}模式。",
+        "languageChanged": "已切换到{{selectedLanguage}}。",
+        "photoChanged": "头像已更换。",
+        "photoRemoved": "头像已删除。"
+    },
+    "ProfileScreen": {
+        "organizationChanged": "已切换到{{selectedOrganization}}组织。"
+    },
+    "AddNewLocationScreen": {
+        "addNewAddress": "添加新地址",
+        "streetName": "街道名称和门牌号",
+        "weThinkYoureAroundHere": "你应该在这附近",
+        "cantFindYourAddress": "找不到你的地址？",
+        "useMapInstead": "改用地图选择"
+    },
+    "SetupWarningScreen": {
+        "configurationMissing": "缺少配置！",
+        "unconfiguredApp": "你的应用似乎没有正确配置。",
+        "envMissing": "在环境变量中缺失！"
+    },
+    "DriverReportScreen": {},
+    "LocationPermissionScreen": {
+        "enableLocationServices": "位置数据说明",
+        "enableLocationPrompt": "Fleetbase Navigator 会收集精确位置数据，以便贵组织的调度和运营团队实时跟踪司机位置和订单进度，即使应用已关闭或未在使用。仅在你上线期间收集位置，并安全地发送到 Fleetbase。",
+        "shareAndContinue": "允许定位并继续",
+        "privacyPolicy": "隐私政策",
+        "permissionNeededTitle": "需要位置权限",
+        "enableInSettingsTitle": "在设置中开启定位",
+        "permissionDeniedPrompt": "登录前需要位置权限。现在允许吗？",
+        "locationBlockedPrompt": "位置权限已被阻止。请打开设置开启后继续。",
+        "goToSettings": "去设置"
+    },
+    "ordersScreen": {
+        "title": "订单",
+        "segmentActive": "进行中",
+        "segmentScheduled": "已排期",
+        "segmentCompleted": "已完成",
+        "searchPlaceholder": "搜索跟踪号、客户、地址",
+        "trackingNumberLabel": "跟踪号",
+        "stopProgress": "%{completed}/%{total}个途经点",
+        "itemCount": {
+            "one": "%{count}件物品",
+            "other": "%{count}件物品"
+        },
+        "waypointCount": {
+            "one": "%{count}个途经点",
+            "other": "%{count}个途经点"
+        },
+        "pickupDeparted": "取货 · %{time}已出发",
+        "pickupScheduled": "取货 · 预计%{time}",
+        "dropoffWindow": "送货 · 时间窗口%{window}",
+        "dropoff": "送货",
+        "multiStop": "多途经点送货",
+        "completedAt": "%{time}完成",
+        "proofCaptured": "已留凭证",
+        "emptyActiveTitle": "没有进行中的订单",
+        "emptyActiveBody": "指派给你的工作会显示在这里。",
+        "emptyScheduledTitle": "暂无排期",
+        "emptyScheduledBody": "调度指派后，即将进行的工作会显示在这里。",
+        "emptyCompletedTitle": "还没有已完成的订单",
+        "emptyCompletedBody": "你完成的订单会列在这里。",
+        "noSearchResultsTitle": "没有匹配结果",
+        "noSearchResultsBody": "没有与“%{query}”匹配的内容。",
+        "job": "任务",
+        "reassigned": "订单%{order}已不再指派给你",
+        "offers": "派单",
+        "unassigned": "订单%{order}已不再指派给你",
+        "unassignedMany": {
+            "one": "%{count}个订单已不再指派给你",
+            "other": "%{count}个订单已不再指派给你"
+        }
+    },
+    "jobs": {
+        "title": "任务",
+        "modeLabel": "任务显示方式",
+        "modeRoute": "路线",
+        "modeOrders": "订单",
+        "modeMap": "地图",
+        "role": {
+            "pickup": "取货",
+            "dropoff": "送货",
+            "waypoint": "途经点",
+            "waypointOf": "途经点%{number}/%{total}"
+        },
+        "state": {
+            "heading": "正在前往",
+            "here": "你在这里",
+            "done": "已完成",
+            "skipped": "已跳过"
+        },
+        "byTime": "%{time}前",
+        "collect": "收款%{amount}",
+        "unnamed": "途经点%{sequence}",
+        "openOrder": "打开订单%{order}",
+        "route": {
+            "today": "今天的路线 · %{date}",
+            "onDay": "路线 · %{date}",
+            "derivedLabel": "按订单顺序",
+            "derivedNote": "调度今天没有规划路线。这些是你订单的途经点，按订单依次排列，并非优化后的路线。",
+            "statWaypoints": {
+                "one": "途经点",
+                "other": "途经点"
+            },
+            "statOrders": {
+                "one": "订单",
+                "other": "订单"
+            },
+            "statDistance": "总计",
+            "statLast": "最后一个",
+            "doneOf": "已完成%{done}/%{total}",
+            "reorder": {
+                "one": "重排剩下的%{count}个",
+                "other": "重排剩下的%{count}个"
+            },
+            "emptyTitle": "暂时没有要去的地方",
+            "emptyBody": "调度给你路线或订单后，途经点会按行车顺序显示在这里。",
+            "draft": "调度仍在规划这条路线，途经点可能会变。",
+            "cancelled": "调度已取消这条路线。",
+            "allDone": "这条路线上的途经点已全部完成。",
+            "autoArriveTitle": "已到达途经点%{sequence}？",
+            "autoArriveBody": "你已在途经点。%{seconds}秒后将记录到达。",
+            "undo": "撤销",
+            "autoArrived": "已为你记录到达",
+            "title": "今天的途经点",
+            "lastOne": "最后一个",
+            "keyLabel": "标记说明",
+            "listLabel": {
+                "one": "今天的%{count}个途经点",
+                "other": "今天的%{count}个途经点，按行车顺序"
+            }
+        },
+        "orders": {
+            "active": "进行中",
+            "activeCount": "进行中 · %{count}",
+            "scheduled": "已排期",
+            "scheduledCount": "已排期 · %{count}",
+            "done": "已完成",
+            "search": "搜索订单",
+            "closeSearch": "关闭搜索",
+            "offers": "附近的派单",
+            "waypoints": {
+                "one": "%{count}个途经点",
+                "other": "%{count}个途经点"
+            },
+            "next": "下一个：%{name}",
+            "cash": "现金%{amount}",
+            "progress": "已完成%{done}/%{total}",
+            "nextToday": "今天下一个",
+            "today": "今天",
+            "later": "稍后",
+            "count": {
+                "one": "%{count}个订单",
+                "other": "%{count}个订单"
+            },
+            "doneAt": "%{time}完成",
+            "age": {
+                "dispatched": "%{when}下发",
+                "assigned": "%{when}指派",
+                "created": "%{when}创建",
+                "now": "刚刚",
+                "minutes": "%{count}分钟前",
+                "hours": "%{count}小时前"
+            },
+            "moreWaypoints": {
+                "one": "还有%{count}个途经点",
+                "other": "还有%{count}个途经点"
+            }
+        },
+        "map": {
+            "noPositions": "这些途经点没有坐标，无法在地图上显示。",
+            "centreOnMe": "以我为中心",
+            "showAll": "显示整条路线",
+            "legendDone": "已完成",
+            "legendNow": "当前",
+            "legendLater": "稍后",
+            "legendStraight": "非道路",
+            "title": "今天的路线",
+            "optimise": "优化路线",
+            "optimiseHint": "优化路线：把未完成的途经点排成最短行车顺序",
+            "straightNote": "虚线是直线距离，不是实际道路。"
+        },
+        "modeSchedule": "日程",
+        "searchLabel": "按跟踪号、客户或地址搜索",
+        "kind": {
+            "pickup": "取货",
+            "dropoff": "送货",
+            "waypoint": "途经点",
+            "return": "退回"
+        },
+        "pill": {
+            "inProgress": "进行中",
+            "scheduled": "已排期"
+        },
+        "current": {
+            "label": "当前任务",
+            "continue": "继续",
+            "open": "当前任务，订单%{order}",
+            "heading": {
+                "pickup": "正在前往取货点",
+                "dropoff": "正在前往送货点",
+                "waypoint": "正在前往途经点"
+            }
+        },
+        "offers": {
+            "button": "派单",
+            "buttonOpen": {
+                "one": "派单，%{count}个可接",
+                "other": "派单，%{count}个可接"
+            },
+            "nearby": {
+                "one": "附近有%{count}个派单",
+                "other": "附近有%{count}个派单"
+            },
+            "away": "距离%{distance}",
+            "nearest": "最近%{distance}",
+            "left": "还剩%{time}",
+            "opens": "打开派单"
+        },
+        "completed": {
+            "title": "已完成",
+            "yesterday": "昨天%{count}个",
+            "thisWeek": "本周%{count}个"
+        },
+        "schedule": {
+            "viewLabel": "日程显示方式",
+            "viewDates": "日期",
+            "viewDay": "日",
+            "viewWeek": "周",
+            "viewMonth": "月",
+            "today": "今天",
+            "tomorrow": "明天",
+            "yesterday": "昨天",
+            "nothing": "暂无排期",
+            "nothingBody": "排在这一天的订单会显示在这里。",
+            "completed": {
+                "one": "已完成%{count}个",
+                "other": "已完成%{count}个"
+            },
+            "noSetTime": "未定时间",
+            "now": "现在",
+            "thisWeek": "本周",
+            "nextWeek": "下周",
+            "lastWeek": "上周",
+            "weekOf": "%{date}这一周",
+            "previousDay": "前一天，%{day}",
+            "nextDay": "后一天，%{day}",
+            "previousWeek": "上一周，%{range}",
+            "nextWeekRange": "下一周，%{range}",
+            "previousMonth": "上个月，%{month}",
+            "nextMonth": "下个月，%{month}",
+            "stripLabel": "选择日期。左右滑动查看其他周。"
+        }
+    },
+    "orderDetail": {
+        "trackingNumberLabel": "跟踪号",
+        "createdDispatched": "%{created}创建 · %{dispatched}下发",
+        "created": "%{created}创建",
+        "etaLabel": "预计到达",
+        "remainingLabel": "剩余",
+        "currentDestination": "当前目的地",
+        "payloadHeading": "货物",
+        "payloadCount": {
+            "one": "%{count}件物品",
+            "other": "%{count}件物品"
+        },
+        "editableFields": "%{count}/%{total}个字段可编辑",
+        "noEditableFields": "此订单没有可编辑的内容",
+        "customerHeading": "客户",
+        "notesHeading": "配送备注",
+        "noNotes": "此订单没有备注",
+        "flowUnavailable": "此订单的作业流程不可用",
+        "advanceTo": "标记为%{activity}",
+        "terminalReached": "此订单已完成",
+        "proofRequired": "需要凭证",
+        "updating": "正在更新…",
+        "queuedOffline": "已存在本机，恢复信号后同步",
+        "updateFailed": "无法更新此订单",
+        "loadFailed": "无法加载此订单",
+        "notFound": "找不到订单",
+        "navigate": "导航",
+        "payloadEmpty": "此订单没有记录任何物品。",
+        "flowNotConfigured": "此订单没有设置作业流程，无法在应用中更新进度。请询问调度。",
+        "statusOffFlow": "此订单状态为%{status}，不在其配置的流程中。请让调度推进。",
+        "chooseWithDispatch": "此订单接下来有多种走向，取决于应用无法判断的条件。请让调度推进。",
+        "changeDestination": "更改",
+        "changed": {
+            "title": "此订单有变",
+            "noSummary": "此订单的详情已更新。",
+            "by": "由%{who}更改",
+            "reopenNavigation": "重新打开导航",
+            "dismiss": "知道了"
+        },
+        "items": {
+            "quantity": "%{count} ×",
+            "quantityName": "%{count} × %{name}",
+            "unavailable": "缺货 · 不在此订单中",
+            "substituteFor": "替代%{name}",
+            "note": "备注：%{note}",
+            "hint": "点击查看详情",
+            "scannedAt": "%{time}已扫码",
+            "scanQueued": "已扫码 · 等待信号",
+            "goesTo": "送往%{number} · %{place}"
+        },
+        "booking": {
+            "jobLabel": "任务",
+            "slot": "预约时段",
+            "bringHeading": "需带去的东西",
+            "packedCount": "已装%{count}/%{total}",
+            "packed": "已装",
+            "toPack": "待装"
+        },
+        "cod": {
+            "title": "货到付款",
+            "heading": "应收现金",
+            "toCollect": "应收",
+            "settled": "已付",
+            "confirm": "我已收到%{amount}",
+            "collected": "已收%{amount}",
+            "confirmFirst": "完成此订单前，请先确认已收到现金。",
+            "atDropoff": "在送货点",
+            "notYet": "尚未收款",
+            "collectedShort": "已收"
+        },
+        "scheduled": "已排期",
+        "instructions": "配送说明",
+        "orderNotes": "订单备注",
+        "contact": {
+            "call": "打电话",
+            "messageCustomer": "联系客户",
+            "messageDispatch": "联系调度",
+            "callWho": "打给%{name}",
+            "messageWho": "发消息给%{name}",
+            "message": "发消息",
+            "email": "邮件",
+            "emailWho": "发邮件给%{name}"
+        },
+        "reassigned": "此订单已不再指派给你。",
+        "inspection": {
+            "required": "需先车检",
+            "requiredNamed": "需先车检：%{form}",
+            "neededTitle": "此步骤需要车检",
+            "neededBody": "在%{step}之前填写车检清单。提交后订单才能继续。",
+            "neededBodyNamed": "在%{step}之前填写%{form}。提交后订单才能继续。",
+            "sending": "车检已存在本机。发送后此步骤才会继续。",
+            "notSent": "车检无法发送，此步骤正在等待。请在同步队列中重试，或重新提交。",
+            "waitingTitle": "等待车检发送",
+            "waitingBody": "车检是在无信号时提交的。车检送达调度后，%{step}才会继续。",
+            "filed": "车检已提交",
+            "blocked": "车检发现车辆不安全。%{step}已被阻止；已通知调度。",
+            "blockedTitle": "此步骤被车检阻止",
+            "blockedBody": "车检发现车辆不安全，%{step}无法继续。已通知调度。",
+            "inspectAgain": "重新车检",
+            "fileAgain": "重新提交",
+            "noForm": "此步骤需要车检，但没有设置车检表。请询问调度。"
+        },
+        "proofCaptured": "已留凭证",
+        "noNextActivity": "此订单暂无下一步。请让调度推进。",
+        "tabsLabel": "订单分区",
+        "tabOverview": "概览",
+        "tabDetails": "详情",
+        "scheduledFor": "排期%{time}",
+        "strip": {
+            "arrive": "到达",
+            "start": "预计开始",
+            "toGo": "剩余",
+            "deliverBy": "送达期限"
+        },
+        "waypointsHeading": "途经点",
+        "startsHere": "从这里出发",
+        "changeDestinationLabel": "更改你的目的地",
+        "payloadHint": "点击物品查看详情",
+        "historyHeading": "经过",
+        "fullTimeline": "完整时间线",
+        "stepsHeading": "此订单的步骤",
+        "stepsHeadingOf": "此订单的步骤 · 第%{step}步，共%{total}步",
+        "nextStep": "下一步：",
+        "details": {
+            "identifiers": "编号",
+            "trackingNumber": "跟踪号",
+            "orderId": "订单 ID",
+            "internalId": "内部 ID",
+            "copy": "复制或分享：%{what}",
+            "codes": "订单码",
+            "codesTitle": "出示此码供扫描",
+            "codesBody": "站点员工或客户扫码即可调出此订单。",
+            "qrAlt": "此订单的 QR 码",
+            "barcodeAlt": "此订单的条码",
+            "fullScreen": "全屏显示",
+            "tapToClose": "点击任意处关闭",
+            "dates": "日期和时间",
+            "created": "创建",
+            "scheduled": "排期",
+            "dispatched": "下发",
+            "started": "开始",
+            "type": "订单类型",
+            "steps": {
+                "one": "%{count}个步骤",
+                "other": "%{count}个步骤"
+            },
+            "facilitator": "协办方",
+            "facilitatorVendor": "供应商 · 安排了此订单",
+            "facilitatorContact": "联系人 · 安排了此订单",
+            "rate": "服务费率",
+            "rateLine": "费用",
+            "rateTotal": "合计",
+            "files": "文件 · %{count}",
+            "fileUnnamed": "未命名文件",
+            "fileAdded": "%{time}添加",
+            "fileOpen": "打开%{name}",
+            "comments": "评论",
+            "commentsCount": "评论 · %{count}",
+            "commentYou": "你",
+            "commentUnknown": "某人",
+            "commentPending": "等待发送",
+            "commentQueued": "已存在本机。恢复信号后会发送你的评论。",
+            "commentFailed": "评论未发布，请重试。",
+            "commentPlaceholder": "给调度添加评论",
+            "commentPost": "发布评论",
+            "customFields": "自定义字段 · %{count}",
+            "meta": "元数据 · %{count}",
+            "metaAside": "由贵组织设置",
+            "metaFields": {
+                "one": "{ %{count}个字段 }",
+                "other": "{ %{count}个字段 }"
+            },
+            "metaItems": {
+                "one": "[ %{count}项 ]",
+                "other": "[ %{count}项 ]"
+            },
+            "timeline": "时间线",
+            "timelineOpen": "打开时间线",
+            "typeShort": "类型",
+            "proofOfDelivery": "签收凭证",
+            "proofNone": "无需",
+            "proofRequired": "需要",
+            "proofsCaptured": "已留凭证 · %{count}",
+            "documents": "文件 · %{count}",
+            "commentAdd": "添加评论",
+            "notStarted": "尚未开始",
+            "reference": "参考号",
+            "documentsHeading": "文件",
+            "documentsNone": "暂无文件",
+            "commentsNone": "暂无评论"
+        },
+        "eyebrow": "订单 · %{type}",
+        "eyebrowPlain": "订单",
+        "eyebrowJob": "任务 · %{type}",
+        "chat": "与调度聊天",
+        "chatUnread": {
+            "one": "与调度聊天，%{count}条未读消息",
+            "other": "与调度聊天，%{count}条未读消息"
+        },
+        "activity": {
+            "heading": "动态",
+            "seeAll": "查看全部动态",
+            "done": "已完成",
+            "current": "当前",
+            "next": "待办",
+            "none": "暂无动态",
+            "statusOpen": "状态：%{status}。查看订单动态",
+            "refreshFailed": "无法刷新动态。显示的是最后已知的内容。"
+        },
+        "qrOpen": "订单%{number}的 QR 码。放大显示",
+        "index": {
+            "now": "当前",
+            "trip": "行程",
+            "items": "物品",
+            "people": "人员",
+            "files": "文件",
+            "activity": "动态",
+            "info": "信息"
+        },
+        "now": {
+            "label": "当前",
+            "stepOf": "当前 · 第%{step}步，共%{total}步",
+            "waypoint": "途经点%{n}/%{total}",
+            "waypointStep": "途经点%{n}/%{total} · 第%{step}步，共%{steps}步",
+            "notStarted": "未开始",
+            "orderStatus": "订单：%{status}",
+            "arrive": "%{time}到达",
+            "inWindow": "在时间窗口%{window}内",
+            "lateWindow": "超出时间窗口%{window}",
+            "onTimeBy": "准时，%{time}前到达",
+            "lateBy": "已迟到，应于%{time}前到达"
+        },
+        "startStep": "开始：%{activity}",
+        "step": {
+            "next": "下一步",
+            "final": "最后一步",
+            "nextSpoken": "下一步：%{activity}",
+            "nextSpokenWaypoint": "途经点%{n}的下一步：%{activity}",
+            "nextForWaypoint": "下一步 · 途经点%{n}",
+            "forWaypoint": "途经点%{n}",
+            "forWaypointNamed": "途经点%{n} · %{name}",
+            "confirmPromptWaypoint": "将途经点%{n}更新为%{activity}？",
+            "slideSpokenWaypoint": "确认：将途经点%{n}更新为%{activity}",
+            "updateTo": "更新为：%{activity}",
+            "confirmPrompt": "将此订单更新为%{activity}？",
+            "slide": "滑动确认",
+            "slideSpoken": "确认：将此订单更新为%{activity}",
+            "confirm": "确认"
+        },
+        "waitingDispatch": {
+            "title": "等待调度",
+            "body": "调度尚未下发此订单。下发给你后，你就可以开始。"
+        },
+        "noCustomer": "未指定客户",
+        "dropoffContact": "送货点联系人",
+        "trip": {
+            "heading": {
+                "one": "行程 · %{count}个途经点",
+                "other": "行程 · %{count}个途经点"
+            },
+            "change": "更改目的地",
+            "window": "时间窗口%{window}",
+            "then": "然后%{leg}",
+            "customer": "客户：%{name}"
+        },
+        "itemsHeading": "物品",
+        "proof": {
+            "heading": "需要的凭证",
+            "onStep": "在“%{step}”步骤",
+            "notYet": "尚未提供",
+            "captured": "已留",
+            "method": {
+                "scan": "扫码",
+                "photo": "照片",
+                "signature": "签名"
+            }
+        },
+        "adhocBadge": "临时",
+        "reportIssue": "上报问题"
+    },
+    "editPayloadItem": {
+        "title": "编辑",
+        "editableSummary": "此订单%{count}/%{total}个字段可编辑。",
+        "lockedByConfig": "其余字段被%{config}订单配置锁定。",
+        "lockedByDefault": "其余字段被此订单的配置锁定。",
+        "permissionsUnavailable": "无法加载编辑权限，字段已锁定",
+        "nothingEditable": "此订单中该物品没有可编辑的内容。",
+        "fieldEditable": "可编辑",
+        "fieldName": "名称",
+        "fieldQuantity": "数量",
+        "fieldWeight": "重量",
+        "fieldDimensions": "尺寸",
+        "fieldDeclaredValue": "申报价值",
+        "fieldSerialNumber": "序列号",
+        "fieldSku": "SKU",
+        "fieldDescription": "描述",
+        "fieldNotes": "司机备注",
+        "notesPlaceholder": "为此物品添加备注…",
+        "flagDamaged": "标记为损坏",
+        "flagDamagedHint": "下一步需要拍照",
+        "saveQueued": "已存在本机，恢复信号后同步",
+        "saveFailed": "无法保存这些更改",
+        "saved": "更改已保存",
+        "missingIdentifier": "此物品在服务器上没有编号，无法编辑。"
+    },
+    "signIn": {
+        "title": "登录",
+        "connectedTo": "%{organization} · %{host}",
+        "connectedToHost": "已连接到%{host}",
+        "emailLabel": "邮箱",
+        "emailPlaceholder": "you@company.com",
+        "passwordLabel": "密码",
+        "passwordPlaceholder": "••••••••",
+        "forgotPassword": "忘记密码？",
+        "submit": "登录",
+        "alternatesHeading": "或使用以下方式",
+        "phoneMethod": "手机号",
+        "ssoMethod": "单点登录（SAML）",
+        "qrMethod": "扫描组织 QR 码",
+        "missingFields": "请输入邮箱和密码",
+        "invalidCredentials": "账号或密码不正确",
+        "offline": "登录需要信号",
+        "signingIn": "正在登录…",
+        "changeServer": "连接其他服务器",
+        "emailTitle": "用邮箱登录",
+        "emailIntro": "使用贵组织提供的邮箱和密码。",
+        "show": "显示",
+        "hide": "隐藏",
+        "usePhone": "改用手机号"
+    },
+    "itemDetail": {
+        "title": "物品",
+        "untitled": "未命名物品",
+        "trackingNumberLabel": "跟踪号",
+        "sku": "SKU",
+        "internalId": "内部 ID",
+        "type": "类型",
+        "dimensions": "尺寸",
+        "weight": "重量",
+        "price": "价格",
+        "declaredValue": "申报价值",
+        "destination": "目的地",
+        "customer": "客户",
+        "trackingStatus": "跟踪状态",
+        "minimalMetadata": "此物品没有更多记录。",
+        "scanLabel": "扫描此物品",
+        "barcodeAlt": "此物品的条码",
+        "qrAlt": "此物品的 QR 码",
+        "scanHistory": "扫码记录",
+        "noScansTitle": "暂无扫码",
+        "noScansBody": "此物品在途经点被扫码后，记录会显示在这里。",
+        "noTrackingNumberBody": "此物品没有跟踪号，无法扫码。",
+        "historyUnavailable": "扫码记录不可用",
+        "historyUnavailableBody": "无法加载记录。上方的物品详情仍是最新的。",
+        "damagedFlagged": "已标记为损坏",
+        "damagedHint": "已通知调度。请小心搬运，并在交付时注明状况。",
+        "damagedPill": "已损坏",
+        "edit": "编辑物品详情",
+        "position": "第%{index}件，共%{total}件",
+        "scannedCount": "已扫%{scanned}/%{total}",
+        "close": "关闭并返回订单",
+        "swipeNext": "滑动查看下一件",
+        "swipeBack": "向回滑动查看上一件",
+        "photoOpen": "%{name}的照片。全屏打开",
+        "photoClose": "关闭照片",
+        "codes": "条码",
+        "status": "状态",
+        "notScanned": "未扫码",
+        "scanned": "已扫码",
+        "scannedAt": "%{time}已扫码",
+        "scanChecking": "正在核对扫码…",
+        "scanNeeded": "%{step}需要扫码",
+        "scanUnchecked": "无法核对在其他手机上的扫码",
+        "scanWaiting": "等待发送",
+        "scanNow": "立即扫码",
+        "scanAgain": "再扫一次",
+        "scanHint": "对准此物品上的标签",
+        "scanSending": "正在核对条码…",
+        "scanAccepted": "已扫码",
+        "scanRejected": "扫码未被接受。请确认是此物品的标签后重试。",
+        "scanWrongItem": "这是其他物品的标签。请扫描此物品上的标签。",
+        "scanNotOnOrder": "此物品不在此订单中，无法为此订单扫码。",
+        "scanNotSent": "扫码无法发送，请重试。",
+        "scanServerSaid": "扫码未被接受：%{reason}",
+        "scanClose": "关闭扫码",
+        "damagedTurnOn": "物品损坏时打开",
+        "yes": "是",
+        "no": "否",
+        "goingTo": "送往",
+        "goingToRole": {
+            "pickup": "取货途经点",
+            "dropoff": "送货途经点",
+            "waypoint": "途经点%{number}"
+        },
+        "note": "备注",
+        "editNote": "编辑备注",
+        "details": "详情",
+        "youCanEdit": "可编辑",
+        "editField": "编辑%{field}，%{value}",
+        "add": "添加",
+        "size": "尺寸",
+        "files": "文件 · %{count}",
+        "metadata": "元数据",
+        "trackingHistory": "跟踪记录"
+    },
+    "orderTimeline": {
+        "title": "时间线",
+        "orderLabel": "订单",
+        "current": "当前状态",
+        "emptyTitle": "暂无动态",
+        "emptyBody": "此订单的状态变化会显示在这里。",
+        "sparseNote": "目前只记录了第一个状态。",
+        "actorUnavailable": "状态变化不会记录操作人。",
+        "refreshFailed": "无法刷新时间线。显示的是最后已知的记录。",
+        "viewTimeline": "查看完整时间线"
+    },
+    "fuel": {
+        "today": "今天%{time}",
+        "yesterday": "昨天%{time}",
+        "removed": "已删除加油记录",
+        "undo": "撤销",
+        "types": {
+            "diesel": "柴油",
+            "adblue": "AdBlue",
+            "petrol": "汽油",
+            "other": "其他"
+        },
+        "units": {
+            "litre": "升",
+            "litres": "升",
+            "gallon": "加仑",
+            "gallons": "加仑"
+        },
+        "standing": {
+            "saved": "已存在手机上",
+            "failed": "未发送",
+            "sent": "已发送",
+            "checking": "审核中",
+            "verified": "已核实",
+            "rejected": "已拒绝"
+        },
+        "log": {
+            "title": "加油",
+            "add": "记录加油",
+            "allVehicles": "所有车辆",
+            "thisVehicle": "本车",
+            "vehicleMenu": "选择车辆",
+            "period": "时段",
+            "thisWeek": "本周",
+            "all": "全部",
+            "spent": "花费",
+            "fillCount": {
+                "one": "%{count}次加油",
+                "other": "%{count}次加油"
+            },
+            "per100": "L/100 %{unit}",
+            "mpg": "MPG",
+            "needsOneMore": "还需再加一次油",
+            "noVehicle": "无车辆",
+            "fillUp": "加油",
+            "emptyWeek": "本周没有加油记录",
+            "emptyMonth": "本月没有加油记录",
+            "emptyAll": "还没有加油记录",
+            "emptyBody": "在加油站记录一次，就会显示在这里。"
+        },
+        "scan": {
+            "close": "关闭，不保存任何内容",
+            "receipt": "小票",
+            "readingTitle": "正在识别小票",
+            "holdStill": "请保持不动",
+            "reading": "正在识别…",
+            "fuel": "燃油",
+            "station": "加油站",
+            "read": "已识别",
+            "notOnReceipts": "小票上没有",
+            "fromVehicle": "来自车辆",
+            "shutter": "拍摄小票并填写表单",
+            "typeItIn": "没有小票？手动输入",
+            "noReading": "本机无法识别小票。请拍照后手动输入。",
+            "cameraTrouble": "你仍可从相册选择小票，或手动输入。"
+        },
+        "form": {
+            "title": "记录加油",
+            "editTitle": "编辑加油记录",
+            "backToCamera": "返回小票拍摄",
+            "chooseVehicleLine": "无车辆 · 选择一辆",
+            "filledIn": "已根据小票填写",
+            "checkGreen": "核对绿色项后保存",
+            "receiptAdded": "已添加小票",
+            "tapToSee": "点击查看或重拍",
+            "addReceipt": "添加小票",
+            "optional": "选填",
+            "receiptPhoto": "小票照片",
+            "retake": "重拍",
+            "add": "添加",
+            "total": "实付金额",
+            "litres": "升数",
+            "gallons": "加仑数",
+            "pricePerLitre": "每升单价",
+            "pricePerGallon": "每加仑单价",
+            "odometer": "里程表",
+            "fromReceipt": "来自小票",
+            "notRead": "未识别 · 请输入",
+            "workedOut": "已算出",
+            "workedOutForYou": "已为你算出",
+            "waitsForLitres": "等待填写%{unit}",
+            "waitsForTotal": "等待填写总额",
+            "fromLastReading": "来自上次读数",
+            "sinceLastFill": "距上次加油",
+            "plusDistance": "+%{distance} %{unit}",
+            "sinceDay": "自%{day}起",
+            "lastFill": "上次加油：%{day}，%{odometer} %{unit}",
+            "fuelType": "燃油类型",
+            "stationEmpty": "在哪里加的油？",
+            "change": "更改",
+            "stationTitle": "地点和时间",
+            "stationName": "加油站",
+            "stationPlaceholder": "中石化朝阳路站",
+            "when": "时间",
+            "note": "备注",
+            "notePlaceholder": "关于这次加油，调度需要知道的事",
+            "addNote": "添加备注",
+            "save": "保存加油记录",
+            "saveChanges": "保存更改",
+            "needVehicle": "选择车辆后才能保存",
+            "needVolume": "填写%{unit}后才能保存",
+            "needOdometer": "填写里程表后才能保存",
+            "saveFailed": "加油记录未保存",
+            "sendingNow": "正在发送中，请稍后重试。"
+        },
+        "checks": {
+            "odometerTitle": "用这个里程数保存？",
+            "odometerBody": "里程倒退了%{distance} %{unit}。调度会看到此标记。",
+            "odometerLine": "小于上次读数（%{last} %{unit}）。请核对仪表盘。",
+            "tankTitle": "超过油箱容量？",
+            "tankBody": "%{volume} %{unit}超过了%{vehicle}的%{capacity} %{unit}油箱容量。调度会看到此标记。",
+            "tankLine": "超过油箱容量（%{capacity} %{unit}）",
+            "theVehicle": "车辆",
+            "priceTitle": "价格对吗？",
+            "priceBody": "每%{unit} %{price}与你最近几次（约%{usual}）相差很大。调度会看到此标记。",
+            "fixIt": "去修改",
+            "saveAnyway": "仍然保存"
+        },
+        "states": {
+            "unreadTitle": "无法识别小票",
+            "unreadBody": "太模糊了。请在光线好的地方平放，并让四角都在框内。照片无论如何都会保留。",
+            "typeItIn": "手动输入",
+            "tryAgain": "重试",
+            "noVehicleTitle": "这是哪辆车的？",
+            "noVehicleBody": "你今天没有绑定车辆。选择加油的那辆车，里程数将从该车获取。",
+            "chooseVehicle": "选择车辆",
+            "chooseVehicleBody": "加油记录会归到这辆车，不会更改你当前驾驶的车辆。",
+            "scanFirst": "请先扫描小票",
+            "noVehicles": "没有可选的车辆。",
+            "vehiclesFailed": "无法加载车辆。请检查信号后重试。",
+            "savedTitle": "已存在手机上",
+            "savedBodyRead": "小票已在手机上识别，无需等待。有信号时会连同照片发给调度。你仍可编辑或删除。",
+            "savedBody": "有信号时会发给调度。你仍可编辑或删除。",
+            "notSentTitle": "加油记录未发送",
+            "notSentPhoto": "小票照片未上传。数据已保留。",
+            "notSentBody": "调度的系统拒绝了它。数据已保留。",
+            "sendWithoutPhoto": "不带照片发送"
+        },
+        "detail": {
+            "fuel": "燃油",
+            "price": "价格",
+            "perUnit": "每%{unit} %{price}",
+            "odometer": "里程表",
+            "thisTank": "本次加油",
+            "vehicle": "车辆",
+            "receiptLabel": "小票照片。点击查看原图",
+            "edit": "编辑",
+            "remove": "删除",
+            "keep": "保留",
+            "removeTitle": "删除这条加油记录？",
+            "removeBody": "%{what}。调度将看不到它。",
+            "atStation": "在%{station}",
+            "locked": "调度已审核这条加油记录，无法在此修改。",
+            "messageDispatch": "有问题？联系调度"
+        },
+        "currency": {
+            "title": "币种",
+            "body": "加油记录默认使用%{code}。如果用其他币种付款，请另选。",
+            "search": "按名称或代码搜索",
+            "organisation": "贵组织的币种",
+            "none": "没有匹配的币种。",
+            "change": "币种%{code}。点击更改"
+        }
+    },
+    "fuelLog": {
+        "title": "加油记录",
+        "add": "记录加油",
+        "volumeAndOdometer": "%{volume} · %{odometer}",
+        "noVehicle": "无车辆",
+        "emptyTitle": "还没有加油记录",
+        "emptyBody": "你记录的加油会显示在这里；同一辆车有两次记录后会显示油耗。",
+        "economyNote": "油耗根据同一辆车上次加油以来的行驶距离计算。"
+    },
+    "fuelReport": {
+        "title": "加油记录",
+        "amount": "费用",
+        "volume": "加油量",
+        "odometer": "里程表",
+        "vehicle": "车辆",
+        "economy": "油耗",
+        "location": "地点",
+        "rejected": "此加油记录被拒绝",
+        "reasonUnavailable": "原因不会显示在司机端。请询问调度。",
+        "economyUnavailable": "需要这辆车更早的加油记录才能计算油耗。",
+        "cardMatchUnavailable": "司机端看不到油卡匹配情况。"
+    },
+    "fuelCreate": {
+        "title": "记录加油",
+        "odometer": "里程表",
+        "lastOdometer": "上次读数%{last}",
+        "odometerInvalid": "请输入数字形式的里程数。",
+        "odometerBehind": "低于你上次的读数%{last}。请核对数字。",
+        "unit": "单位",
+        "volume": "加油量",
+        "volumeInvalid": "请输入数字形式的加油量。",
+        "amount": "费用",
+        "amountOptional": "选填，不用你付款可留空。",
+        "amountInvalid": "请输入数字形式的费用。",
+        "economyPreview": "本次油耗",
+        "unsupportedFields": "服务器不保存燃油类型、加油站和小票照片，因此不需要填写。",
+        "queued": "已存在本机。恢复信号后会同步。",
+        "saveFailed": "无法保存这次加油",
+        "save": "保存加油记录"
+    },
+    "issues": {
+        "title": "问题与故障",
+        "report": "上报问题",
+        "untitled": "问题",
+        "emptyTitle": "没有上报",
+        "emptyBody": "你上报的问题会显示在这里，方便跟进处理情况。",
+        "untriaged": "尚未分类",
+        "listTitle": "问题",
+        "tabsLabel": "处理进度",
+        "group": {
+            "open": "待处理",
+            "in_progress": "处理中",
+            "resolved": "已解决",
+            "closed": "已关闭"
+        },
+        "none": {
+            "open": "没有待处理的问题。",
+            "in_progress": "没有处理中的问题。",
+            "resolved": "还没有已解决的问题。",
+            "closed": "没有已关闭的问题。"
+        },
+        "urgency": {
+            "stopNow": "立即停车",
+            "today": "今天处理",
+            "canWait": "可以等"
+        },
+        "status": {
+            "notSeen": "已上报 · 尚未查看",
+            "detail": {
+                "awaiting_parts": "等待配件",
+                "awaiting_vendor": "交给修理厂",
+                "monitoring": "已修复，观察中",
+                "wont_fix": "不予修复",
+                "duplicate": "重复",
+                "canceled": "已取消",
+                "re_opened": "已重新打开",
+                "escalated": "已升级"
+            }
+        },
+        "newReply": "新回复",
+        "needsYou": "需要你处理",
+        "needsYouBody": "调度需要你补充信息。请添加备注或照片。",
+        "reply": "回复",
+        "addPhoto": "添加照片",
+        "todayAtLower": "今天%{time}",
+        "steps": {
+            "label": "处理进度：%{step}",
+            "reported": "已上报",
+            "seen": "已查看",
+            "in_progress": "处理中",
+            "resolved": "已解决"
+        },
+        "create": {
+            "title": "上报问题",
+            "typeLabel": "类型",
+            "categoryLabel": "类别",
+            "urgencyLabel": "优先级",
+            "tile": {
+                "vehicle": "车辆",
+                "order": "订单",
+                "road": "道路",
+                "other": "其他"
+            },
+            "reportPlaceholder": "说说你看到、听到或感觉到了什么。",
+            "photosLabel": {
+                "zero": "没有照片",
+                "one": "%{count}张照片",
+                "other": "%{count}张照片"
+            },
+            "upTo": "最多%{count}张",
+            "fromWhereYouAre": "来自你的位置",
+            "noFix": "发送时需要",
+            "waitingForFix": "等待获取位置",
+            "unlink": "取消关联",
+            "link": "关联",
+            "send": "发给调度",
+            "cameraEyebrow": "问题 · 照片",
+            "cameraInstruction": "近距离拍下问题所在。",
+            "cameraClose": "关闭相机，照片会保留"
+        },
+        "saved": {
+            "title": "已存在手机上",
+            "body": "有信号时调度会收到。如有危险，请立即致电调度。",
+            "bodyPhotos": {
+                "one": "有信号时调度会收到，附%{count}张照片。如有危险，请立即致电调度。",
+                "other": "有信号时调度会收到，附%{count}张照片。如有危险，请立即致电调度。"
+            },
+            "call": "致电调度",
+            "message": "联系调度"
+        },
+        "thread": {
+            "fromDispatch": "%{name}，调度",
+            "dispatch": "调度",
+            "youReported": "你上报了此问题",
+            "reportedBy": "由%{name}上报",
+            "movedTo": "已改为%{status}",
+            "movedItTo": "将其改为",
+            "nowStatus": "现为",
+            "youMoved": "你将其改为",
+            "youReopened": "你重新打开了它",
+            "youClosed": "你关闭了它",
+            "changedUrgency": "更改了紧急程度：",
+            "youChangedUrgency": "你更改了紧急程度：",
+            "addedPhotos": {
+                "one": "添加了一张照片",
+                "other": "添加了%{count}张照片"
+            },
+            "youAddedPhotos": {
+                "one": "你添加了一张照片",
+                "other": "你添加了%{count}张照片"
+            },
+            "removedPhoto": "删除了一张照片",
+            "youRemovedPhoto": "你删除了一张照片",
+            "photos": {
+                "one": "%{count}张照片",
+                "other": "%{count}张照片"
+            },
+            "sent": "已发送",
+            "sending": "正在发送…",
+            "savedOnPhone": "已存在手机上 · 有信号时发送",
+            "notePlaceholder": "给调度添加备注",
+            "send": "发送",
+            "notSent": "没有发出去",
+            "notFound": "无法打开此问题。",
+            "cameraEyebrow": "%{id}的照片"
+        },
+        "photos": {
+            "sending": "正在发送照片",
+            "canLeave": "你可以离开此页面。",
+            "failedTitle": {
+                "one": "%{count}张照片未发送",
+                "other": "%{count}张照片未发送"
+            },
+            "failedBody": "问题已送达调度。请重新发送照片。",
+            "tryAgain": "重试"
+        },
+        "menu": {
+            "label": "更多：标记为已修复、关闭",
+            "fixed": "已修好",
+            "close": "关闭",
+            "reopen": "仍有问题？重新打开",
+            "nothing": "这里无需操作：调度正在处理。"
+        },
+        "fixed": {
+            "title": "告诉调度已修好",
+            "label": "做了什么？",
+            "placeholder": "09:40 在修理厂更换了轮胎。",
+            "caption": "以备注形式发送；在调度标记为已解决前，问题状态不变。",
+            "action": "告诉调度已修好",
+            "note": "已修好：%{text}",
+            "noteBare": "已修好。"
+        },
+        "reopen": {
+            "title": "仍有问题？",
+            "label": "还有什么问题？",
+            "caption": "会以“已重新打开”退回到待处理，并附上你的备注。",
+            "action": "重新打开问题"
+        },
+        "stillHappening": "仍有问题？",
+        "closeIt": "关闭",
+        "dispatchCloses": "已解决的问题由调度关闭。",
+        "closedByYou": "你已关闭 · %{when}",
+        "closedBy": "%{name}已关闭 · %{when}",
+        "closedBody": "不能再添加备注或照片。如果问题再次出现，“再次上报”会新建一个关联此问题的问题。",
+        "reportAgain": "再次上报",
+        "reportThis": "作为问题上报",
+        "notificationsOff": {
+            "title": "你不会马上收到回复提醒",
+            "body": "开启通知，调度答复时就能知道。在此之前，请查看“问题”。",
+            "turnOn": "开启通知"
+        },
+        "update": {
+            "title": "问题更新 · %{status}",
+            "now": "现在",
+            "nowIn": "现为%{status}。",
+            "onMyWay": "好的，马上去",
+            "cantMake": "去不了",
+            "cantMakeAt": "%{time}去不了",
+            "photo": "照片",
+            "open": "打开问题",
+            "sent": "已发送：“%{text}”"
+        }
+    },
+    "issueDetail": {
+        "title": "问题",
+        "report": "你上报的内容",
+        "type": "类型",
+        "category": "类别",
+        "vehicle": "车辆",
+        "reporter": "上报人",
+        "assignee": "负责人",
+        "location": "坐标",
+        "history": "记录",
+        "filed": "%{when}上报",
+        "filedUnknown": "未记录上报日期。",
+        "resolved": "%{when}解决",
+        "timelineUnavailable": "司机端无法查看完整的状态记录。"
+    },
+    "issueCreate": {
+        "title": "上报问题",
+        "type": "类型",
+        "typePlaceholder": "哪种问题？",
+        "category": "类别",
+        "categoryPlaceholder": "进一步细分",
+        "priority": "优先级",
+        "report": "发生了什么",
+        "reportPlaceholder": "用你自己的话描述问题。",
+        "reportHint": "调度会看这段内容，请写清他们处理所需的一切信息。",
+        "needsLocation": "上报问题需要你的位置",
+        "needsLocationHint": "服务器会记录问题的上报地点。请开启定位，或等待定位成功。",
+        "locationAttached": "上报位置：%{latitude}, %{longitude}",
+        "noLocationAttached": "暂无位置。",
+        "offlineNotice": "无信号，恢复信号后会发送。",
+        "queued": "已存在本机。恢复信号后会发送。",
+        "saveFailed": "无法上报此问题",
+        "save": "上报问题"
+    },
+    "inbox": {
+        "title": "收件箱",
+        "untitled": "对话",
+        "newConversation": "新对话",
+        "noMessagesYet": "暂无消息",
+        "peopleCount": {
+            "one": "%{count}人",
+            "other": "%{count}人"
+        },
+        "emptyTitle": "暂无对话",
+        "emptyBody": "调度和团队发来的消息会显示在这里。",
+        "aboutOrder": "订单%{order}"
+    },
+    "conversation": {
+        "participants": {
+            "one": "另外%{count}人",
+            "other": "另外%{count}人"
+        },
+        "someoneOnline": "当前在线",
+        "composerPlaceholder": "输入消息",
+        "send": "发送",
+        "readBy": {
+            "one": "已读",
+            "other": "%{count}人已读"
+        },
+        "emptyBody": "暂无消息。说点什么开始吧。",
+        "offlineNotice": "无信号，恢复信号后会发送你的消息。",
+        "queued": "已存在本机。恢复信号后会发送。",
+        "sendFailed": "消息无法发送",
+        "notAParticipant": "你不是此对话的成员，无法发言。",
+        "quick": {
+            "onMyWay": "在路上了",
+            "runningLate": "会晚到10分钟",
+            "arrived": "已到达"
+        },
+        "attachPhoto": "照片",
+        "attachedCount": {
+            "one": "已附%{count}张照片",
+            "other": "已附%{count}张照片"
+        },
+        "removeAttachment": "移除",
+        "attachmentsNeedConnection": "照片需要信号才能发送。文字会在恢复信号后发送。",
+        "attachmentFailed": "照片无法上传。",
+        "attachment": "附件",
+        "uploading": "正在上传…",
+        "role": {
+            "you": "你",
+            "store": "商家",
+            "customer": "客户",
+            "driver": "司机"
+        },
+        "aboutOrder": "订单%{order}"
+    },
+    "newConversation": {
+        "title": "新对话",
+        "searchPlaceholder": "按姓名或邮箱搜索",
+        "selected": {
+            "zero": "还没有选择任何人",
+            "one": "已选择%{count}人",
+            "other": "已选择%{count}人"
+        },
+        "online": "在线",
+        "start": "开始对话",
+        "untitledName": "新对话",
+        "noMatchesTitle": "没有匹配结果",
+        "noMatchesBody": "没有人与“%{query}”匹配。",
+        "noneTitle": "没有可选的人",
+        "noneBody": "贵组织中没有可以对话的人。",
+        "createFailed": "无法开始对话"
+    },
+    "newChat": {
+        "title": "新聊天",
+        "search": "搜索联系人",
+        "addSomeone": "添加成员",
+        "newGroup": "新建群聊",
+        "newGroupHint": "选择两人或以上",
+        "groupName": "群名称（选填）",
+        "startGroup": "开始群聊",
+        "back": "返回联系人",
+        "remove": "移除%{name}",
+        "role": {
+            "dispatch": "调度",
+            "driver": "司机",
+            "customer": "客户"
+        },
+        "section": {
+            "dispatch": "调度",
+            "driver": "司机",
+            "customer": "客户",
+            "customersOnOrders": "你订单上的客户"
+        }
+    },
+    "chatPeople": {
+        "title": "聊天成员",
+        "openHint": "查看此聊天的成员，并可添加成员",
+        "you": "你",
+        "startedIt": "发起了此聊天",
+        "add": "添加成员",
+        "addHint": "对方能看到之前的消息",
+        "addTitle": "添加成员",
+        "addCount": {
+            "one": "添加%{count}人",
+            "other": "添加%{count}人"
+        },
+        "addFailed": "无法添加。请检查信号后重试。",
+        "alreadyIn": "%{name}，已在此聊天中",
+        "alreadyInHint": "已在此聊天中的人不会列出。",
+        "newGroup": "新建群聊",
+        "newGroupHint": "与这些人及你添加的人开始新的聊天",
+        "remove": "移除",
+        "removeHint": "此聊天由你发起，你可以移除成员：向左滑动某人即可。",
+        "removeTitle": "移除%{name}？",
+        "removeBody": "对方将不再收到此聊天的消息。",
+        "removeFailed": "无法移除，请重试。",
+        "leave": "退出聊天",
+        "leaveTitle": "退出此聊天？",
+        "leaveBody": "你将不再收到此聊天的消息。聊天中的人可以把你加回来。",
+        "leaveFailed": "无法退出聊天，请重试。"
+    },
+    "chat": {
+        "title": "聊天",
+        "newChat": "发起新聊天",
+        "back": "返回聊天列表",
+        "call": "打给%{name}",
+        "closed": "此聊天已结束。",
+        "orderPrefix": "订单",
+        "orderLine": "订单%{order}",
+        "aboutOrder": "关于某个订单",
+        "aboutPlace": "关于送往%{place}的配送",
+        "unreadCount": {
+            "one": "%{count}条未读消息",
+            "other": "%{count}条未读消息"
+        },
+        "search": {
+            "open": "搜索聊天",
+            "close": "关闭搜索",
+            "placeholder": "搜索聊天"
+        },
+        "filters": {
+            "all": "全部",
+            "unread": "未读",
+            "waypoints": "途经点",
+            "groups": "群聊",
+            "ended": "已结束 · %{count}"
+        },
+        "shelf": {
+            "finished": "已完成订单",
+            "hidden": "已隐藏的聊天",
+            "finishedHint": "已完成订单的聊天。收到新消息时会重新出现。",
+            "hiddenHint": "你滑走的聊天。收到新消息时会重新出现。",
+            "thisWeek": "本周",
+            "earlier": "更早",
+            "clearAll": "清除所有已完成的聊天",
+            "hide": "隐藏",
+            "show": "显示",
+            "hiddenOne": "已隐藏聊天",
+            "hiddenMany": "已隐藏%{count}个聊天",
+            "shownOne": "聊天已回到列表",
+            "undo": "撤销",
+            "back": "聊天",
+            "emptyFinished": "没有已完成的聊天",
+            "emptyHidden": "没有已隐藏的聊天"
+        },
+        "empty": {
+            "title": "暂无聊天",
+            "body": "与团队以及订单客户的聊天会显示在这里。",
+            "noMatchesTitle": "这里没有内容",
+            "noMatchesBody": "没有符合所选条件的聊天。",
+            "showAll": "显示全部聊天"
+        },
+        "preview": {
+            "you": "你",
+            "voice": "语音消息",
+            "photo": {
+                "one": "照片",
+                "other": "%{count}张照片"
+            },
+            "file": "文件",
+            "location": "位置"
+        },
+        "day": {
+            "today": "今天",
+            "yesterday": "昨天"
+        },
+        "state": {
+            "sent": "已发送",
+            "read": "已读",
+            "queued": "恢复信号后发送"
+        },
+        "composer": {
+            "placeholder": "消息"
+        },
+        "voice": {
+            "label": "语音消息",
+            "play": "播放语音消息",
+            "pause": "暂停语音消息",
+            "cannotPlay": "此语音消息无法在这里播放",
+            "openInstead": "点击打开文件"
+        },
+        "photo": {
+            "open": "打开照片",
+            "close": "关闭照片"
+        },
+        "file": {
+            "open": "点击打开"
+        },
+        "location": {
+            "mine": "我的位置",
+            "theirs": "位置",
+            "open": "在地图中打开"
+        },
+        "attach": {
+            "open": "添加照片或你的位置",
+            "title": "发送",
+            "titleTo": "发送给%{name}",
+            "camera": "相机",
+            "photos": "相册",
+            "location": "位置",
+            "locationNote": "仅发送一次你此刻的位置。",
+            "noCamera": "相机不可用。请在设置中检查相机权限。"
+        },
+        "record": {
+            "hold": "按住录制语音消息",
+            "recording": "正在录音",
+            "delete": "删除",
+            "lock": "锁定",
+            "send": "发送",
+            "holdHint": "松开发送。左滑删除。右滑锁定，解放双手。",
+            "lockedHint": "正在录音。录完后发送，或删除。",
+            "noMicrophone": "Navigator 无法使用麦克风。请在设置中允许后再发送语音消息。",
+            "cannotRecord": "无法开始录音，请重试。",
+            "needsConnection": "语音消息需要信号才能发送。有信号后请重新录制。",
+            "notSent": "语音消息无法发送。"
+        },
+        "delete": {
+            "title": "删除此消息？",
+            "body": "会为聊天中的所有人删除。",
+            "failed": "此消息无法删除。"
+        }
+    },
+    "account": {
+        "title": "账号",
+        "unnamed": "司机",
+        "driverId": "司机 ID",
+        "organization": "组织",
+        "unknownOrganization": "未知",
+        "switch": "切换",
+        "assignedVehicle": "指派车辆",
+        "noVehicle": "未指派车辆",
+        "licence": "驾照",
+        "licenceExpires": "%{date}到期",
+        "fuelLog": "加油记录",
+        "issues": "问题与故障",
+        "myVehicle": "我的车辆",
+        "inspection": "车检",
+        "documents": "我的文件",
+        "syncQueue": "同步队列",
+        "settings": "设置",
+        "laterPhase": "即将推出",
+        "signOut": "退出登录",
+        "profile": "个人信息",
+        "permissions": "权限",
+        "signOutTitle": "退出登录？",
+        "signOutBody": "重新登录需要密码或一次性验证码。",
+        "signOutWithQueued": {
+            "one": "你有%{count}项操作尚未送达调度。它会留在本机，且只能由你发送：请在本机重新登录以完成发送。",
+            "other": "你有%{count}项操作尚未送达调度。它们会留在本机，且只能由你发送：请在本机重新登录以完成发送。"
+        },
+        "signOutConfirm": "退出登录",
+        "help": "帮助与支持",
+        "earnings": "收入",
+        "notEnabled": "未开启",
+        "deleteAccount": "删除账号",
+        "deleteAccountHint": "删除你的司机账号并退出登录",
+        "deleteTitle": "删除你的账号？",
+        "deleteBody": "这会从%{organization}删除你的司机资料，并将你移出该组织。如果你不属于其他组织，你的登录账号也会被删除。你会在所有手机上退出登录，本机尚未发送的内容将被丢弃。",
+        "deleteBodyNoOrg": "这会删除你的司机资料，并将你移出所在组织。如果你不属于其他组织，你的登录账号也会被删除。你会在所有手机上退出登录，本机尚未发送的内容将被丢弃。",
+        "deleteKept": "你已完成的订单会保留在贵组织的记录中。",
+        "deleteCannotUndo": "此操作无法撤销。",
+        "deleteTypeLabel": "输入%{word}以确认",
+        "deleteWord": "删除",
+        "deleteConfirm": "删除账号",
+        "deleteOffline": "删除账号需要信号。",
+        "deleteFailed": "无法删除你的账号。请重试，或请贵组织删除。"
+    },
+    "orgSwitcher": {
+        "title": "组织",
+        "pick": "选择要工作的组织。",
+        "onlyOne": "你只属于一个组织。",
+        "current": "当前",
+        "switch": "切换",
+        "warning": "切换后会重新登录到新组织。尚未同步的内容会先发送。",
+        "noneTitle": "没有组织",
+        "noneBody": "此司机未加入任何组织。请让调度把你加入组织。",
+        "switchFailed": "无法切换组织",
+        "loadFailed": "无法加载你的组织。",
+        "tapToSwitch": "点击切换到此组织"
+    },
+    "profile": {
+        "title": "个人信息",
+        "name": "姓名",
+        "nameRequired": "姓名不能为空。",
+        "email": "邮箱",
+        "emailInvalid": "这看起来不是邮箱地址。",
+        "phone": "电话",
+        "city": "城市",
+        "country": "国家/地区",
+        "countryHint": "两位字母的国家代码，如 CN。",
+        "countryInvalid": "请使用两位字母代码，如 CN。",
+        "dispatchOwned": "你的上线状态、指派车辆和当前任务由调度设置，不在这里修改。",
+        "noPasswordChange": "如需修改密码，请联系调度。目前无法在应用中修改。",
+        "offlineNotice": "无信号，恢复信号后会发送你的更改。",
+        "queued": "已存在本机。恢复信号后会同步。",
+        "saveFailed": "无法保存你的信息",
+        "save": "保存更改"
+    },
+    "handoff": {
+        "title": "导航到",
+        "destination": "目的地",
+        "apple": "Apple Maps",
+        "google": "Google Maps",
+        "waze": "Waze",
+        "uber": "Uber",
+        "open": "打开",
+        "openInBrowser": "在浏览器中打开",
+        "notInstalled": "未安装",
+        "yourDefault": "你的默认",
+        "remember": "记住此选择",
+        "usedBrowser": "未安装该应用，已在浏览器中打开。",
+        "failed": "本机没有能打开导航的应用。",
+        "noneInstalledTitle": "未安装导航应用",
+        "noneInstalledBody": "请安装 Google Maps 或 Waze，或在浏览器中打开导航。",
+        "noDestinationTitle": "没有目的地",
+        "noDestinationBody": "此途经点没有记录位置，无法导航。"
+    },
+    "permissions": {
+        "title": "开始前需要几项权限",
+        "intro": "手机会针对每一项询问一次。以下是各项权限的用途。",
+        "locationTitle": "位置（包括后台）",
+        "locationBody": "调度能看到你的位置，从而把附近的工作派给你，途经点也会随你的行驶而更新。后台权限能让应用未打开时也保持定位。",
+        "locationPartial": "你只允许在应用打开时使用位置。切换到其他应用后定位将停止，你可以在设置中更改。",
+        "notificationsTitle": "通知",
+        "notificationsBody": "新工作、调度消息和路线变更。没有通知的话，你得一直查看应用。",
+        "cameraTitle": "相机",
+        "cameraBody": "拍照作为签收凭证，以及扫描包裹条码。仅在完成途经点时使用。",
+        "granted": "已允许",
+        "required": "必需",
+        "optional": "可选",
+        "allow": "允许",
+        "blocked": "你之前拒绝过此权限，只能在设置中更改。",
+        "openSettings": "打开设置",
+        "unavailable": "此设备不支持。",
+        "allSet": "一切就绪。",
+        "outstanding": "不开启也能开始，但允许之前有些功能无法使用。",
+        "later": "暂不",
+        "continue": "继续"
+    },
+    "connect": {
+        "title": "连接你的 Fleetbase",
+        "intro": "输入公司提供的地址。下一步用你自己的账号登录。",
+        "hostLabel": "服务器地址",
+        "hostHint": "例如 fleetbase.yourcompany.com。默认使用 https。",
+        "noKeyNeeded": "无需 API 密钥。应用会自行检查地址，之后你用自己的账号登录。",
+        "check": "检查地址",
+        "checkFailed": "无法使用该地址",
+        "invalidUrl": "这看起来不是网址，请检查是否有拼写错误。",
+        "insecure": "该地址不安全（非 https）。你的密码会以明文发送，因此不允许使用。",
+        "unreachable": "该地址没有响应。请检查拼写，并确认你所在的网络能访问它。",
+        "notFleetbase": "有响应，但不是 Fleetbase 服务器。",
+        "verified": "已找到 Fleetbase 服务器",
+        "version": "版本%{version}",
+        "use": "使用此服务器",
+        "signInNext": "接下来用你自己的邮箱和密码登录。"
+    },
+    "dispatchMessage": {
+        "title": "调度发来的消息",
+        "from": "来自%{name}",
+        "now": "刚刚",
+        "gotIt": "知道了"
+    },
+    "sync": {
+        "title": "同步队列",
+        "summary": "%{pending}项等待，%{failed}项失败",
+        "waiting": "等待中",
+        "sending": "发送中",
+        "sendingNow": "正在发送…",
+        "failed": "失败",
+        "attempts": {
+            "one": "尝试%{count}次",
+            "other": "尝试%{count}次"
+        },
+        "rejected": "被服务器拒绝（%{status}）：%{message}",
+        "justNow": "刚刚",
+        "minutesAgo": {
+            "one": "%{count}分钟前",
+            "other": "%{count}分钟前"
+        },
+        "hoursAgo": {
+            "one": "%{count}小时前",
+            "other": "%{count}小时前"
+        },
+        "daysAgo": {
+            "one": "%{count}天前",
+            "other": "%{count}天前"
+        },
+        "retryAll": "立即重试",
+        "discard": "丢弃",
+        "discardTitle": "丢弃这项工作？",
+        "discardBody": "“%{label}”将从本机删除，永远不会送达调度。此操作无法撤销。",
+        "discardConfirm": "丢弃",
+        "emptyTitle": "已全部同步",
+        "emptyBody": "无信号时做的工作会在这里等待，直到送达调度。",
+        "offlineNotice": "无信号，恢复信号后会自动发送。",
+        "explainer": "这里的内容都存在本机上。有信号时会自动发送。",
+        "work": {
+            "advanceOrder": "订单进度",
+            "scan": "扫码",
+            "editItem": "物品详情",
+            "fuelReport": "加油记录",
+            "editFuelReport": "加油记录修改",
+            "removeFuelReport": "删除的加油记录",
+            "issue": "上报的问题",
+            "editIssue": "问题修改",
+            "message": "消息",
+            "addParticipant": "将某人加入对话",
+            "removeParticipant": "将某人移出对话",
+            "newConversation": "新对话",
+            "profile": "个人信息",
+            "other": "已保存的工作",
+            "note": "备注",
+            "photo": "照片"
+        }
+    },
+    "failure": {
+        "offline": {
+            "title": "尚未加载",
+            "body": "这需要信号。一有信号就会加载，你做的一切都没有丢失。"
+        },
+        "unreachable": {
+            "title": "无法连接服务器",
+            "body": "手机有信号，但服务器没有响应。它可能正忙或暂时宕机。"
+        },
+        "sessionExpired": {
+            "title": "你已退出登录",
+            "body": "登录已过期。重新登录即可继续，你做的一切都没有丢失。"
+        },
+        "notPermitted": {
+            "title": "你没有访问权限",
+            "body": "你的账号无权查看此内容。重试也不会改变。"
+        },
+        "notFound": {
+            "title": "此内容已不存在",
+            "body": "自你上次查看后，它可能已被转派或删除。"
+        },
+        "rejected": {
+            "title": "服务器不接受此操作",
+            "body": "请求中有内容无效。请检查你输入的内容后重试。"
+        },
+        "rateLimited": {
+            "title": "请求过多",
+            "body": "服务器要求应用放慢速度。请稍等片刻后重试。"
+        },
+        "server": {
+            "title": "服务器出错了",
+            "body": "不是你的手机或网络的问题。请稍后重试。"
+        },
+        "outdated": {
+            "title": "应用版本过旧",
+            "body": "服务器已不再支持此版本。请更新应用后继续。"
+        },
+        "unknown": {
+            "title": "出错了",
+            "body": "操作没有成功，应用也不确定原因。"
+        },
+        "action": {
+            "retry": "重试",
+            "signIn": "登录",
+            "update": "更新应用",
+            "contactDispatch": "请让调度为你开通权限。"
+        }
+    },
+    "home": {
+        "map": {
+            "recentre": "地图回到原位"
+        },
+        "trip": {
+            "eyebrow": {
+                "one": "你的订单 · %{count}个途经点",
+                "other": "你的订单 · %{count}个途经点"
+            },
+            "heading": {
+                "pickup": "正在前往取货点",
+                "dropoff": "正在前往送货点",
+                "waypoint": "正在前往途经点"
+            },
+            "navigateTo": {
+                "pickup": "导航到取货点",
+                "dropoff": "导航到送货点",
+                "waypoint": "导航到途经点"
+            },
+            "away": "还有%{duration}",
+            "straightLine": "直线距离%{distance}",
+            "you": "你",
+            "youIn": "你 · %{vehicle}",
+            "arrive": "%{time}到达",
+            "dueBy": "%{time}前送达",
+            "planned": "计划%{time}",
+            "then": "然后%{distance}",
+            "customer": "客户",
+            "message": "发消息",
+            "call": "打电话",
+            "noteAt": {
+                "pickup": "取货点备注",
+                "dropoff": "送货点备注",
+                "waypoint": "此途经点备注"
+            }
+        },
+        "week": {
+            "title": "本周 · 已完成途经点",
+            "today": "今天",
+            "waypoints": {
+                "one": "途经点",
+                "other": "途经点"
+            },
+            "driven": "已行驶",
+            "online": "本周上线时长",
+            "onlineDay": "上线"
+        },
+        "idle": {
+            "comingUp": "即将开始",
+            "lastJob": "上个任务",
+            "completedOn": "%{when}完成",
+            "yesterday": "昨天"
+        },
+        "shortcuts": {
+            "issue": "上报问题",
+            "fuel": "记录加油",
+            "inspection": "车检"
+        },
+        "facts": {
+            "items": {
+                "one": "%{count}件物品",
+                "other": "%{count}件物品"
+            },
+            "collect": "收款%{amount}",
+            "signature": "需要签名",
+            "photo": "需要拍照",
+            "scan": "需要扫码",
+            "proof": "需要凭证",
+            "note": "有备注"
+        },
+        "peek": {
+            "arrive": "%{time}到达"
+        },
+        "greeting": {
+            "morning": "早上好，%{name}",
+            "afternoon": "下午好，%{name}",
+            "evening": "晚上好，%{name}"
+        },
+        "greetingNoName": {
+            "morning": "早上好",
+            "afternoon": "下午好",
+            "evening": "晚上好"
+        },
+        "duty": {
+            "on": "已上线",
+            "off": "已下线",
+            "break": "休息中",
+            "change": "状态：%{status}。点击更改",
+            "failed": "状态未更改，请重试。",
+            "since": "自%{time}起"
+        },
+        "kind": {
+            "pickup": "取货",
+            "dropoff": "送货",
+            "waypoint": "途经点"
+        },
+        "stat": {
+            "orders": {
+                "one": "订单",
+                "other": "订单"
+            },
+            "toDrive": "计划路线",
+            "waypoints": {
+                "one": "途经点",
+                "other": "途经点"
+            },
+            "waypointsLeft": {
+                "one": "剩余途经点",
+                "other": "剩余途经点"
+            },
+            "inOrders": {
+                "one": "%{count}个订单",
+                "other": "%{count}个订单"
+            },
+            "firstWaypoint": "第一个途经点"
+        },
+        "before": {
+            "today": "今天",
+            "route": "今天的路线",
+            "work": "今天的工作",
+            "waypoints": {
+                "one": "%{count}个途经点",
+                "other": "%{count}个途经点"
+            },
+            "waypointsLeft": {
+                "one": "剩余%{count}个途经点",
+                "other": "剩余%{count}个途经点"
+            },
+            "startsAt": "开始于",
+            "draft": "调度仍在规划这条路线，途经点可能会变。",
+            "nothingTitle": "暂未指派工作",
+            "nothingBody": "调度给你指派工作后会显示在这里。你现在就可以上线，让调度知道你可以接单。",
+            "section": "出发前",
+            "goOnDuty": "上线",
+            "locationNote": "仅在你上线期间与%{organization}共享位置。",
+            "locationNoteNoOrg": "仅在你上线期间与调度共享位置。"
+        },
+        "vehicle": {
+            "yours": "你的车辆",
+            "assigned": "已指派给你",
+            "checked": "%{time}已检查",
+            "checkedClean": "%{time}已检查 · 无故障",
+            "checkedDefects": {
+                "one": "%{time}已检查 · %{count}处故障",
+                "other": "%{time}已检查 · %{count}处故障"
+            }
+        },
+        "hero": {
+            "next": "下一个途经点",
+            "first": "第一个途经点",
+            "arrived": "你在这里",
+            "arrive": "到达",
+            "start": "预计开始",
+            "planned": "计划到达",
+            "away": "还有%{duration}",
+            "byRoad": "道路距离",
+            "straightLine": "直线距离",
+            "onTime": "准时",
+            "late": "迟到",
+            "dueBy": "%{time}前送达",
+            "deliverBy": "送达期限",
+            "openWaypoint": "打开途经点"
+        },
+        "progress": {
+            "done": "已完成%{done}/%{total}个途经点",
+            "finish": "约%{time}完成"
+        },
+        "upcoming": {
+            "section": "之后",
+            "by": "%{time}前"
+        },
+        "offers": {
+            "title": {
+                "one": "有%{count}个任务可接",
+                "other": "有%{count}个任务可接"
+            },
+            "pickupAt": "在%{place}取货",
+            "body": "打开查看送往哪里"
+        },
+        "attention": {
+            "section": "需要处理",
+            "unsent": {
+                "one": "%{count}条更新等待发送",
+                "other": "%{count}条更新等待发送"
+            },
+            "unsentOnline": "已存在本机。打开立即发送。",
+            "unsentOffline": "已存在本机。恢复信号后发送。",
+            "inspection": "检查你的车辆",
+            "unread": {
+                "one": "%{count}条未读消息",
+                "other": "%{count}条未读消息"
+            },
+            "unreadBody": "打开聊天阅读并回复"
+        },
+        "empty": {
+            "eyebrow": "你已上线",
+            "title": "暂未指派工作",
+            "body": "你已上线，调度能看到你可以接单。新工作一指派就会显示在这里。",
+            "bodyOffers": "你已上线，附近有可接的工作。",
+            "onlineFor": "已上线%{duration}",
+            "headline": "你已上线",
+            "waiting": "等待工作",
+            "offersNearby": "附近有可接的工作"
+        },
+        "end": {
+            "finished": "所有途经点已完成",
+            "finishedAt": "路线已完成 · %{time}",
+            "title": "%{name}，今天的工作完成了",
+            "titleNoName": "今天的工作完成了",
+            "ofTotal": "%{done}/%{total}",
+            "waypoints": "已完成途经点",
+            "orders": {
+                "one": "订单",
+                "other": "订单"
+            },
+            "ordersCompleted": {
+                "one": "已完成订单",
+                "other": "已完成订单"
+            },
+            "plannedRoute": "计划路线",
+            "driven": "已行驶",
+            "onDuty": "上线时长",
+            "routeTime": "路线用时",
+            "cash": "待上交现金",
+            "cashBody": {
+                "one": "%{count}个订单以现金支付",
+                "other": "%{count}个订单以现金支付"
+            },
+            "skipped": "已跳过的途经点",
+            "skippedBody": "调度能看到是哪些",
+            "allSent": "已全部发送",
+            "allSentBody": "本机没有待发送内容",
+            "goOffDuty": "下线",
+            "logFuel": "先记录加油",
+            "logFuelOnly": "记录加油"
+        }
+    },
+    "today": {
+        "title": "今天",
+        "nextPickup": "下一个取货点",
+        "nextDropoff": "下一个送货点",
+        "noStopRecorded": "未记录途经点地址",
+        "arrivingIn": "预计到达",
+        "startingIn": "距开始",
+        "noEta": "暂无到达时间。任务开始后会显示。",
+        "staleLocation": "根据你最后已知的位置估算，该位置已过时。开启定位可获得实时估算。",
+        "delayed": "落后%{duration}",
+        "offRoute": "你似乎偏离了计划路线。",
+        "remaining": "剩余%{distance}",
+        "openOrder": "打开订单",
+        "navigate": "导航",
+        "moreWork": {
+            "one": "今天还有%{count}个任务",
+            "other": "今天还有%{count}个任务"
+        },
+        "trackerUnavailable": "此任务暂时无法显示实时进度。",
+        "emptyTitle": "暂未指派",
+        "emptyBody": "调度给你指派工作后会显示在这里。",
+        "notEnabledTitle": "尚未开启",
+        "notEnabledBody": "需要贵组织在服务器上开启司机班次和工时管理。",
+        "notEnabled": "未开启",
+        "hos": "工时",
+        "driveTime": "剩余驾驶时间",
+        "break": "计划休息",
+        "inspection": "车检"
+    },
+    "otp": {
+        "title": "你的手机号是？",
+        "intro": "我们会发送短信验证码供你登录，无需密码。",
+        "introWithOrg": "请使用%{organization}登记的号码。我们会发送短信验证码供你登录。",
+        "phoneLabel": "手机号",
+        "phoneInvalid": "这看起来不是手机号。",
+        "send": "发送验证码",
+        "sentSms": "验证码已发送至%{phone}。",
+        "sentEmail": "无法发送短信，验证码已发到你的邮箱。",
+        "codeLabel": "6位验证码",
+        "verify": "登录",
+        "resend": "重新发送",
+        "changeNumber": "更换号码",
+        "failed": "没有成功",
+        "usePassword": "改用邮箱和密码",
+        "note": "验证码几分钟后失效。如果你的号码已更换，请让贵组织更新。",
+        "offlineNotice": "接收验证码需要信号。",
+        "codeTitle": "输入验证码",
+        "resendIn": "%{time}后可重新发送"
+    },
+    "ui": {
+        "offline": "无信号，你的工作已存在本机",
+        "offlineQueued": {
+            "one": "%{count}项待发送",
+            "other": "%{count}项待发送"
+        },
+        "backOnline": {
+            "one": "信号已恢复，已同步%{count}项操作",
+            "other": "信号已恢复，已同步%{count}项操作"
+        },
+        "trackingNumber": "跟踪号",
+        "newOfferNearby": "附近有新派单",
+        "payout": "报酬",
+        "decline": "拒绝",
+        "accept": "接单",
+        "hosNotRequired": "此司机无需工时管理",
+        "driveLeft": "剩余驾驶",
+        "shift": "班次",
+        "week": "本周",
+        "manualEntry": "手动输入",
+        "stopPickup": "取货",
+        "stopDropoff": "送货",
+        "stopReturn": "退回",
+        "itemCount": {
+            "one": "%{count}件物品",
+            "other": "%{count}件物品"
+        },
+        "stopsComplete": "已完成%{completed}/%{total}个途经点",
+        "onTime": "准时",
+        "behind": "落后",
+        "manifestId": "路线单",
+        "stopsOfTotal": "%{completed}/%{total}个途经点",
+        "phone": {
+            "changeCountry": "国家代码，%{country}。点击更改。",
+            "countryTitle": "国家代码",
+            "countrySearch": "搜索国家/地区"
+        }
+    },
+    "settings": {
+        "legal": "隐私与条款",
+        "unitsSetByOrganisation": "由贵组织设置",
+        "alerts": {
+            "title": "通知我",
+            "new_work": "新工作",
+            "new_workHint": "有订单指派或下发给你",
+            "order_changes": "我的订单变更",
+            "order_changesHint": "订单被更改、取消或从你这里移走",
+            "messages": "消息",
+            "messagesHint": "有人在聊天中给你发消息",
+            "offers": "可接的任务",
+            "offersHint": "附近有任务派给你",
+            "note": "关闭某项后不再推送通知。应用打开时仍会更新。",
+            "failed": "未保存。请检查信号后重试。"
+        },
+        "appearance": "外观",
+        "notifications": "通知",
+        "storage": "存储与诊断",
+        "theme": "主题",
+        "themeSystem": "跟随系统",
+        "themeLight": "浅色",
+        "themeDark": "深色",
+        "themeNight": "夜间",
+        "themeSunlight": "强光",
+        "language": "语言",
+        "units": "单位",
+        "unitsMetric": "公制",
+        "unitsImperial": "英制",
+        "navigationApp": "导航应用",
+        "trackingOff": "后台定位已关闭",
+        "trackingOffHint": "调度看不到你的进度。上线期间必须开启。",
+        "turnOn": "开启",
+        "notifyNewWork": "新工作指派",
+        "notifyDispatch": "调度消息",
+        "notifyOffers": "附近派单",
+        "notifyOffersHint": "勿扰模式下也会提醒",
+        "offlineCache": "本机存储",
+        "manage": "管理",
+        "sendDiagnostics": "发送诊断信息",
+        "languageSystem": "跟随手机",
+        "languageHint": "语言名称以各语言自身的写法显示。",
+        "restartTitle": "重启以更改布局方向",
+        "restartBody": "从右到左布局会在下次启动应用时生效。请完全关闭后重新打开。",
+        "pseudoNote": "测试语言，仅限开发版本"
+    },
+    "nav": {
+        "stopDetail": "途经点",
+        "stopExecution": "在途经点",
+        "optimisePreview": "优化路线",
+        "orderDetail": "订单",
+        "itemDetail": "物品",
+        "orderTimeline": "时间线",
+        "navigationHandoff": "导航",
+        "conversation": "对话",
+        "newConversation": "新消息",
+        "fuelLog": "加油记录",
+        "fuelReport": "加油",
+        "fuelReportCreate": "记录加油",
+        "issues": "问题",
+        "issueDetail": "问题",
+        "issueCreate": "上报问题",
+        "myVehicle": "我的车辆",
+        "inspection": "车检",
+        "documents": "我的文件",
+        "profileEdit": "个人信息",
+        "permissions": "权限",
+        "orgSwitcher": "组织",
+        "settings": "设置",
+        "syncQueue": "等待发送",
+        "editItem": "编辑物品",
+        "help": "帮助",
+        "proofCapture": "签收凭证",
+        "destination": "更改目的地",
+        "changeVehicle": "选择车辆",
+        "offers": "派单",
+        "routeHome": "路线",
+        "tabs": {
+            "today": "首页",
+            "route": "路线",
+            "orders": "任务",
+            "inbox": "聊天",
+            "account": "我的"
+        },
+        "trailerDetail": "挂车",
+        "earnings": "收入",
+        "inspectionChecklist": "车检",
+        "inspectionReview": "核对",
+        "inspectionResult": "车检",
+        "inspectionDetail": "车检"
+    },
+    "help": {
+        "messageDispatch": "联系调度",
+        "messageDispatchBody": "在收件箱中发起对话。",
+        "faq": "常见问题",
+        "faqUnavailable": "暂不可用：贵组织尚未设置帮助内容。",
+        "reportTitle": "报告应用问题",
+        "reportLabel": "出了什么问题？",
+        "reportPlaceholder": "你当时在做什么，结果发生了什么。",
+        "diagnostics": "随报告一起发送",
+        "diagnosticsNote": "只附上方列出的内容。不含位置，不含订单详情。",
+        "send": "发送报告",
+        "reportSent": "谢谢，报告已发送。",
+        "reportQueued": "已存在本机。恢复信号后会发送。",
+        "reportFailed": "无法发送报告"
+    },
+    "proof": {
+        "forActivity": "需要凭证：",
+        "method": {
+            "scan": "扫描每件物品上的条码。",
+            "photo": "拍照作为凭证。",
+            "signature": "请对方签名。"
+        },
+        "submitScan": {
+            "one": "发送%{count}条扫码",
+            "other": "发送%{count}条扫码"
+        },
+        "submitPhoto": "发送照片",
+        "submitSignature": "发送签名",
+        "photoCount": {
+            "zero": "还没有照片",
+            "one": "%{count}张照片已就绪",
+            "other": "%{count}张照片已就绪"
+        },
+        "signHere": "在上方签名",
+        "clear": "清除",
+        "confirm": "完成",
+        "failed": "凭证未发送，请重试。",
+        "queued": "已存在本机。恢复信号后会发送。",
+        "signature": {
+            "close": "关闭并返回订单，不发送任何内容。",
+            "pad": "签名板。用手指在签名线上签名。",
+            "signHere": "在此签名",
+            "signed": "已签名。请把手机还给司机。",
+            "signToContinue": "签名后继续",
+            "complete": "完成步骤",
+            "done": "完成",
+            "continue": "继续",
+            "tryAgain": "重试",
+            "wideHint": "用手指在签名线上签名，然后点“完成”。",
+            "turn": "横屏签名",
+            "turnLabel": "横屏签名：把手机横过来，签名线更长",
+            "turnBack": "竖屏",
+            "turnBackLabel": "回到竖屏签名",
+            "tooSmall": "请沿签名线签名",
+            "sending": "正在发送签名…",
+            "sentCaption": "签名已发送 · %{time}",
+            "sentTitle": "谢谢",
+            "sentBody": "正在返回订单以完成此步骤。",
+            "savedTitle": "已存在本机",
+            "savedBody": "有信号时会发送。",
+            "savedNext": "你可以继续。1个签名等待发送。",
+            "failedTitle": "签名未发送",
+            "serverSaid": "服务器返回：",
+            "serverQuote": "“%{reason}”",
+            "kept": "签名仍在签名板上，无需重签。",
+            "failure": {
+                "noSignal": "无信号，且签名无法保存以便稍后发送。",
+                "unknown": "发送时出了问题。",
+                "unreadable": "无法从签名板读取签名。"
+            }
+        },
+        "scan": {
+            "hint": "对准每个标签上的 QR 码或条码",
+            "accepted": "已扫码",
+            "duplicate": "已扫过",
+            "notAnItem": "不是此订单的物品",
+            "orderLabel": "这是订单标签。请扫描每件物品上的标签。",
+            "unreadable": "无法识别此码。试试标签上的另一个码。",
+            "waiting": "等待发送",
+            "notAccepted": "未被接受",
+            "notSent": "未发送",
+            "continue": "继续",
+            "kept": "扫码记录会保留在此页面，无需重扫。",
+            "proofFor": "凭证用于：%{step}",
+            "close": "关闭并返回订单，扫码记录会保留。",
+            "torchOn": "打开手电筒",
+            "torchOff": "关闭手电筒",
+            "read": "已识别",
+            "progress": "已扫%{scanned}/%{total}",
+            "progressLabel": "已扫%{scanned}/%{total}件物品",
+            "progressCount": {
+                "zero": "还没有扫码",
+                "one": "已扫%{count}件",
+                "other": "已扫%{count}件"
+            },
+            "left": {
+                "one": "还剩%{count}件。对准它的条码或 QR 码。",
+                "other": "还剩%{count}件。对准条码或 QR 码。"
+            },
+            "pointAny": "对准每个标签上的条码或 QR 码。",
+            "allDone": "所有物品都已扫码。",
+            "sending": "正在发送扫码记录…",
+            "typeCode": "标签损坏？手动输入",
+            "complete": "完成步骤",
+            "tryAgain": "重试",
+            "scanAgain": "再扫一次",
+            "sendSome": "发送%{scanned}/%{total}条扫码",
+            "card": {
+                "scannedAt": "已扫码 · %{time}",
+                "notAnItemTitle": "不是此订单的物品",
+                "readCode": "识别结果：%{code}",
+                "notCounted": "未计入。请核对标签后重扫。",
+                "orderLabelTitle": "这是订单标签",
+                "orderLabelBody": "未计入。请扫描每件物品上的标签。",
+                "unreadableTitle": "无法识别此码",
+                "unreadableBody": "未计入。试试标签上的另一个码，或手动输入。",
+                "duplicateTitle": "已扫过",
+                "duplicateBody": "%{name}，已于%{time}扫码。请扫下一件。",
+                "duplicateBodyNoName": "已于%{time}扫码。请扫下一件。",
+                "allScanned": {
+                    "one": "物品已扫码",
+                    "other": "%{count}件物品已全部扫码"
+                },
+                "last": "上一件：%{name}",
+                "savedTitle": "已存在本机",
+                "savedBody": {
+                    "one": "有信号时会发送。",
+                    "other": "有信号时会发送。"
+                },
+                "savedNext": "你可以继续。发送后此步骤即完成。",
+                "notSentTitle": "扫码记录未发送",
+                "notAcceptedTitle": "有一条扫码未被接受",
+                "serverSaid": "服务器返回：",
+                "serverQuote": "“%{reason}”",
+                "kept": {
+                    "one": "你的%{count}条扫码仍保存在本机。",
+                    "other": "你的%{count}条扫码仍保存在本机。"
+                }
+            },
+            "drawer": {
+                "open": "上拉查看列表",
+                "close": "下拉隐藏列表",
+                "left": {
+                    "one": "还剩%{count}件",
+                    "other": "还剩%{count}件"
+                },
+                "oneLeft": "还剩1件：%{name}",
+                "still": "仍是已扫%{scanned}/%{total}",
+                "allScanned": "已全部扫码",
+                "waiting": {
+                    "one": "%{count}条扫码等待发送",
+                    "other": "%{count}条扫码等待发送"
+                },
+                "codes": {
+                    "zero": "还没有扫码",
+                    "one": "已扫%{count}个码",
+                    "other": "已扫%{count}个码"
+                },
+                "empty": "你扫的码会列在这里。"
+            },
+            "row": {
+                "scanned": "%{time}已扫码",
+                "toScan": "待扫码"
+            },
+            "manual": {
+                "title": "输入条码",
+                "hint": "输入条码下方印的跟踪号。",
+                "placeholder": "跟踪号",
+                "submit": "核对条码"
+            },
+            "camera": {
+                "deniedTitle": "此应用的相机权限已关闭",
+                "deniedBody": "请在手机设置中允许相机以扫描标签。在此之前，你可以手动输入每个标签上的码。",
+                "openSettings": "打开设置",
+                "unavailableTitle": "无法启动相机",
+                "unavailableBody": "你可以改为输入每个标签上印的码。",
+                "typeCode": "输入条码",
+                "starting": "正在启动相机…",
+                "slowTitle": "相机启动较慢",
+                "slowBody": "请重试，或输入每个标签上印的码。",
+                "slowRetry": "重试"
+            },
+            "failure": {
+                "mismatch": "服务器不接受%{code}：它不是此订单物品的标签。",
+                "notOnOrder": "%{code}不是此订单的物品，扫码未被接受。",
+                "unreadable": "服务器无法识别%{code}。请重扫。",
+                "orderMissing": "服务器上找不到此订单，扫码记录未发送。",
+                "noSignal": "无信号，且%{code}无法保存以便稍后发送。请重试。",
+                "other": "服务器未接受%{code}：%{reason}",
+                "otherUnknown": "服务器未接受%{code}。请重试。"
+            }
+        }
+    },
+    "vehicle": {
+        "unnamed": "车辆",
+        "plate": "车牌",
+        "vin": "VIN",
+        "internalId": "车队编号",
+        "colour": "颜色",
+        "fuelType": "燃油",
+        "fuelCapacity": "油箱",
+        "seats": "座位",
+        "payload": "载重",
+        "odometer": "里程表",
+        "odometerRecorded": "最后记录的读数。",
+        "odometerFromTelematics": "来自车载定位器的实时数据，%{when}。",
+        "recently": "最近",
+        "noneAssigned": "还没有给你指派车辆。",
+        "sparse": "此车辆没有其他记录。",
+        "readOnly": "暂时无法在应用中录入里程读数。",
+        "change": "更换车辆",
+        "pick": "选择车辆"
+    },
+    "destination": {
+        "current": "正在前往",
+        "done": "已完成",
+        "stop": "途经点",
+        "unnamed": "未命名途经点",
+        "type": {
+            "pickup": "取货",
+            "dropoff": "送货",
+            "waypoint": "途经点"
+        },
+        "queued": "已存在本机。恢复信号后调度会看到。",
+        "failed": "无法更改目的地",
+        "emptyTitle": "此订单没有途经点",
+        "emptyBody": "暂时没有要去的地方。",
+        "note": "只能前往此订单上已有的途经点。要去其他地方，请联系调度。"
+    },
+    "changeVehicle": {
+        "current": "你的",
+        "queued": "已存在本机。恢复信号后调度会看到。",
+        "failed": "无法更换车辆",
+        "emptyTitle": "没有车辆",
+        "emptyBody": "贵组织还没有设置车辆。",
+        "note": "停用的车辆会显示，但不能选择。",
+        "assignAndInspect": "指派并开始车检"
+    },
+    "myVehicle": {
+        "report": "上报问题",
+        "changeShort": "更换",
+        "todayAt": "今天%{time}",
+        "engineHours": "发动机工时",
+        "fuelLevel": "油量",
+        "fuelAt": "油量 · %{time}",
+        "status": {
+            "yours": "使用中 · 你",
+            "offRoad": "停用 · %{status}"
+        },
+        "rows": {
+            "checks": "检查",
+            "issues": "问题",
+            "repairs": "维修",
+            "fuel": "加油",
+            "papers": "证件",
+            "trailer": "挂车",
+            "history": "记录"
+        },
+        "none": {
+            "title": "你没有绑定车辆",
+            "body": "选择你正在驾驶的车辆。加油和车辆问题都需要它。",
+            "choose": "选择车辆"
+        },
+        "offRoad": {
+            "title": "不要驾驶此车",
+            "bodyCall": "调度已将%{plate}标为%{status}。请另选一辆或致电调度。",
+            "bodyMessage": "调度已将%{plate}标为%{status}。请另选一辆或联系调度。",
+            "call": "致电调度",
+            "message": "联系调度"
+        },
+        "checkDue": {
+            "title": "出车前请检查",
+            "last": "上次检查：%{when}。",
+            "lastBy": "上次检查：%{when}，由%{name}完成。",
+            "never": "此车辆还没有检查记录。",
+            "start": "开始检查"
+        },
+        "offline": {
+            "title": "显示的是%{time}的数据",
+            "titleNoTime": "显示的是最后一次的数据",
+            "body": "现在添加的检查、加油和问题会存在手机上，有信号时发送。更换车辆需要信号。"
+        },
+        "odometer": {
+            "none": "暂无读数",
+            "noReading": "暂无读数",
+            "fromTracker": "来自定位器的实时数据 %{when}",
+            "fromFill": "来自你%{when}的加油记录",
+            "fromCheck": "来自%{when}的检查",
+            "recorded": "最后填写的读数",
+            "correct": "更正",
+            "correctTitle": "更正里程表",
+            "correctNow": "当前为%{reading}。请输入仪表现在显示的读数。",
+            "correctFirst": "请输入仪表现在显示的读数。",
+            "field": "当前里程"
+        },
+        "checks": {
+            "passed": "通过",
+            "failed": "未通过",
+            "due": "需要检查",
+            "none": "暂无检查",
+            "nextTomorrow": "下次在明天",
+            "last": "· 上次%{when}",
+            "toFix": {
+                "one": "%{count}项待修",
+                "other": "%{count}项待修"
+            }
+        },
+        "issues": {
+            "noneOpen": "无待处理",
+            "open": {
+                "one": "%{count}个待处理",
+                "other": "%{count}个待处理"
+            },
+            "more": {
+                "one": "另有%{count}个待处理",
+                "other": "另有%{count}个待处理"
+            }
+        },
+        "repairs": {
+            "booked": "已预约",
+            "bookedFor": "已预约%{when}",
+            "nothing": "未预约",
+            "openIssues": "此车辆的待处理问题",
+            "bookedWork": "已预约的维修",
+            "service": "保养",
+            "noIssues": "此车辆没有待处理的问题。",
+            "issuesFailed": "无法读取此车辆的问题。",
+            "noWork": "此车辆没有预约维修。",
+            "workFailed": "无法读取此车辆的预约维修。",
+            "noService": "此车辆没有保养计划。",
+            "workOrder": "工单",
+            "byYou": "由你上报",
+            "by": "由%{name}上报",
+            "fromCheck": "来自%{date}的检查",
+            "fromIssue": "来自：%{title}",
+            "reportOn": "上报问题："
+        },
+        "service": {
+            "default": "保养",
+            "dueNow": "%{name}现已到期",
+            "dueIn": "%{name}还有%{distance}到期",
+            "dueOn": "%{name}于%{date}到期",
+            "atReading": "%{reading} %{unit}",
+            "at": "于%{when}",
+            "whicheverFirst": "%{first}或%{second}，以先到者为准"
+        },
+        "fuel": {
+            "spentIn": "%{month}花费%{amount}",
+            "fillsIn": {
+                "one": "%{month}加油%{count}次",
+                "other": "%{month}加油%{count}次"
+            },
+            "none": "此车辆还没有加油记录"
+        },
+        "papers": {
+            "title": "车辆证件",
+            "show": "出示给检查人员",
+            "allValid": "全部有效",
+            "none": "无存档",
+            "ends": "%{paper}于%{date}到期",
+            "ended": "%{paper}已于%{date}到期",
+            "endsIn": {
+                "one": "%{paper}%{count}天后到期",
+                "other": "%{paper}%{count}天后到期"
+            },
+            "endsToday": "%{paper}今天到期",
+            "endsBody": "调度已知悉。新证件会显示在这里。",
+            "endedTitle": "%{paper}已于%{date}到期",
+            "endedBody": "驾驶%{plate}前请告知调度。",
+            "missingTitle": "没有%{paper}存档",
+            "missingCount": {
+                "one": "%{count}份证件未存档",
+                "other": "%{count}份证件未存档"
+            },
+            "missing": "缺失",
+            "needed": "此车辆必需",
+            "messageDispatch": "联系调度",
+            "endsOn": "%{date}到期",
+            "endedOn": "%{date}已到期",
+            "validTo": "有效期至%{date}",
+            "noEnd": "无到期日",
+            "holder": "持有人：%{name}",
+            "keptAt": "无信号。这些是%{when}读取的证件。",
+            "emptyTitle": "此车辆没有证件",
+            "emptyBody": "车辆证件由贵组织保管。添加后会显示在这里，并保存在手机上，无信号时也能查看。",
+            "noFile": "此证件的文件还没有保存到本机。请在有信号时打开一次此页面。",
+            "openDocument": "打开文件",
+            "pageOf": "%{index}/%{count}",
+            "short": {
+                "insurance": "保险",
+                "registration": "行驶证",
+                "roadworthiness": "年检",
+                "operator_licence": "运营许可",
+                "permit": "通行证",
+                "tax": "车船税"
+            },
+            "numberLabel": {
+                "insurance": "保单号",
+                "registration": "证号",
+                "roadworthiness": "检验号",
+                "operator_licence": "许可证号",
+                "permit": "通行证号",
+                "tax": "编号",
+                "other": "编号"
+            }
+        },
+        "trailer": {
+            "title": "挂车",
+            "attached": "已挂接",
+            "attachedWord": "已挂接",
+            "since": "自%{when}起",
+            "more": {
+                "one": "另有%{count}辆",
+                "other": "另有%{count}辆"
+            },
+            "none": "未挂接",
+            "noneLong": "此车辆未挂接挂车。",
+            "detach": "摘挂",
+            "attach": "挂接挂车",
+            "attachAnother": "再挂一辆",
+            "attachTitle": "挂接挂车",
+            "attachPlate": "挂接%{plate}",
+            "free": "空闲",
+            "behind": "挂在%{name}后",
+            "noMatch": "没有匹配的挂车。",
+            "listFailed": "无法读取挂车。",
+            "refused": "该挂车无法挂接到这里。",
+            "failed": "无法更改挂车，请重试。",
+            "detachFirst": "摘挂会摘下车列中的第一辆挂车。",
+            "offline": "无信号时，更改会存在手机上，恢复信号后发送。"
+        },
+        "history": {
+            "summary": "所有检查、加油、问题和维修",
+            "today": "今天",
+            "add": "添加到日志",
+            "addCheck": "开始检查",
+            "addFill": "记录加油",
+            "addIssue": "上报问题",
+            "byYou": "由你",
+            "byDispatch": "由调度",
+            "by": "由%{name}",
+            "checkPassed": "检查通过",
+            "checkFailed": "检查未通过",
+            "checkPassedNoted": {
+                "one": "检查通过 · 记录%{count}项",
+                "other": "检查通过 · 记录%{count}项"
+            },
+            "checkPassedShort": "检查通过",
+            "checkFailedShort": "检查未通过",
+            "openIssues": {
+                "one": "%{count}个待处理问题",
+                "other": "%{count}个待处理问题"
+            },
+            "fillUp": "加油",
+            "issue": "问题 · %{title}",
+            "nowStatus": "现为%{status}",
+            "repairBooked": "已预约维修",
+            "repairDone": "维修完成",
+            "trailerAttached": "已挂接挂车",
+            "trailerDetached": "已摘下挂车",
+            "emptyTitle": "日志中还没有内容",
+            "emptyBody": "此车辆的检查、加油、问题、维修和挂车变更会显示在这里。",
+            "emptyFiltered": "暂无此类记录",
+            "filter": {
+                "all": "全部",
+                "check": "检查",
+                "issue": "问题",
+                "fuel": "加油",
+                "repair": "维修"
+            }
+        },
+        "change": {
+            "search": "车牌或名称",
+            "available": "可用",
+            "yours": "你的",
+            "inUseBy": "%{name}使用中",
+            "takenBy": "此车辆已指派给%{name}。请让调度转给你。",
+            "taken": "此车辆已指派给其他司机。请让调度转给你。",
+            "offRoad": "停用",
+            "drive": "驾驶",
+            "confirmTitle": "换到%{name}？",
+            "trailerWord": {
+                "one": "挂车",
+                "other": "挂车"
+            },
+            "detachedFrom": {
+                "one": "将摘离",
+                "other": "将摘离"
+            },
+            "yourVehicle": "你的车辆",
+            "issuesStay": {
+                "one": "你在%{name}上的待处理问题会留在%{name}上。",
+                "other": "你在%{name}上的%{count}个待处理问题会留在%{name}上。"
+            },
+            "checkDue": "出车前需要检查。",
+            "odometerOn": "%{name}的里程表",
+            "switchAndCheck": "更换并检查",
+            "detachFailed": "无法摘下%{trailer}。请先摘挂，或询问调度。",
+            "needsSignal": "更换车辆需要信号",
+            "needsSignalBody": "现在先选好，有信号后再更换。"
+        }
+    },
+    "offers": {
+        "available": "派给你的",
+        "accept": "接单",
+        "view": "详情",
+        "taken": "已被别人接走。",
+        "emptyTitle": "暂无派单",
+        "emptyBody": "附近需要司机的任务会显示在这里。",
+        "note": "先接先得。带倒计时的任务在倒计时结束前只派给你。",
+        "decline": "拒绝",
+        "timeLeft": "还剩%{time}",
+        "overlay": {
+            "title": "新派单",
+            "fromYou": "距你约%{distance}",
+            "notNow": "暂不",
+            "others": {
+                "one": "另有%{count}个派单可接",
+                "other": "另有%{count}个派单可接"
+            },
+            "seeAll": "查看全部派单",
+            "expired": "此派单已过期。",
+            "withdrawn": "此派单已失效。",
+            "acceptFailed": "无法接单。请检查信号后重试。",
+            "declineFailed": "无法拒绝此派单。请检查信号后重试。"
+        },
+        "deck": {
+            "count": "派单%{number}/%{total}",
+            "next": "下一个 · 派单%{number}/%{total}",
+            "open": {
+                "one": "%{count}个派单可接",
+                "other": "%{count}个派单可接"
+            },
+            "leftToDecide": "剩余决定时间",
+            "timeToDecide": "还剩%{time}决定",
+            "toPickup": "到取货点",
+            "trip": "行程",
+            "waypoints": {
+                "one": "途经点",
+                "other": "途经点"
+            },
+            "items": {
+                "one": "物品",
+                "other": "物品"
+            },
+            "itemCount": {
+                "one": "%{count}件物品",
+                "other": "%{count}件物品"
+            },
+            "waypointCount": {
+                "one": "%{count}个途经点",
+                "other": "%{count}个途经点"
+            },
+            "collect": "收款%{amount}",
+            "firstWins": "先接先得",
+            "swipeHint": "滑动卡片，或使用按钮",
+            "accepted": "接单成功",
+            "opening": "正在打开订单…",
+            "takenTitle": "已被其他司机接走",
+            "expiredTitle": "派单已过期",
+            "expiredBody": "未接受任何派单。",
+            "nextOffer": "下一个",
+            "tagTaken": "已被接",
+            "tagYours": "你的",
+            "pin": "派单%{number}。%{place}。将此派单移到最上面",
+            "pinTop": "派单%{number}，在最上面。%{place}",
+            "fromYou": "距你%{distance}",
+            "tripLength": "行程%{distance}",
+            "noTimeLimit": "无时间限制"
+        }
+    },
+    "route": {
+        "title": "路线",
+        "segmentToday": "今天",
+        "segmentUpcoming": "即将",
+        "segmentPast": "过往",
+        "viewList": "列表",
+        "viewMap": "地图",
+        "manifestLabel": "路线单",
+        "todayLabel": "今天，%{date}",
+        "tomorrowLabel": "明天，%{date}",
+        "noVehicle": "尚未指派车辆",
+        "stopsMetric": "途经点",
+        "distanceMetric": "距离",
+        "durationMetric": "时长",
+        "startedMetric": "已开始",
+        "startsMetric": "开始",
+        "stopsOf": "%{completed} / %{total}",
+        "draftNotice": "调度仍在规划此路线单，途经点可能会变。",
+        "pastSummary": "%{date} · %{completed}/%{total}个途经点 · %{distance}",
+        "stopsLeft": {
+            "one": "剩余%{count}个途经点",
+            "other": "剩余%{count}个途经点"
+        },
+        "finishAround": "约%{time}完成",
+        "completedCount": {
+            "one": "已完成%{count}个",
+            "other": "已完成%{count}个"
+        },
+        "show": "显示",
+        "hide": "隐藏",
+        "optimise": "优化剩余途经点",
+        "openToday": "打开今天的路线单",
+        "navigate": "导航",
+        "recenter": "重新居中",
+        "etaDistance": "预计到达 · %{distance}",
+        "eta": "预计到达",
+        "unnamedStop": "途经点%{sequence}",
+        "emptyTodayTitle": "今天没有路线",
+        "emptyTodayBody": "调度为你安排路线单后，会按行车顺序显示所有途经点。",
+        "emptyUpcomingTitle": "暂无排期",
+        "emptyUpcomingBody": "调度为之后日期安排的路线单会显示在这里。",
+        "emptyPastTitle": "没有过往路线",
+        "emptyPastBody": "已完成和已取消的路线单会保存在这里。",
+        "allDone": "这条路线上的途经点已全部完成。",
+        "noStops": "此路线单还没有途经点。",
+        "noPositions": "此路线上的途经点没有坐标，无法在地图上显示。",
+        "backToManifests": "所有路线单",
+        "routeCancelled": "调度已取消此路线单。",
+        "autoArriveTitle": "已到达途经点%{sequence}？",
+        "autoArriveBody": "你已进入途经点的地理围栏。%{seconds}秒后记录到达。",
+        "undo": "撤销",
+        "autoArrived": "已自动记录到达"
+    },
+    "waypointScreen": {
+        "back": "返回路线",
+        "share": "分享地址",
+        "fullMap": "打开完整地图",
+        "role": {
+            "pickup": "取货",
+            "dropoff": "送货",
+            "waypoint": "途经点",
+            "return": "退回"
+        },
+        "eyebrow": {
+            "pending": "%{role} · 途经点%{sequence}/%{total}",
+            "plain": "途经点%{sequence}/%{total}",
+            "here": "%{time}起在此 · %{sequence}/%{total}",
+            "delivered": "%{time}已送达 · 停留%{minutes}分钟",
+            "collected": "%{time}已取货 · 停留%{minutes}分钟",
+            "done": "%{time}已完成 · 停留%{minutes}分钟",
+            "deliveredAt": "%{time}已送达",
+            "collectedAt": "%{time}已取货",
+            "doneAt": "%{time}已完成",
+            "skipped": "%{time}已跳过",
+            "own": "%{kind} · 你添加的 · %{sequence}/%{total}",
+            "ownDispatch": "%{kind} · %{sequence}/%{total}",
+            "orders": "%{count}个订单 · %{sequence}/%{total}"
+        },
+        "metric": {
+            "eta": "预计到达",
+            "window": "时间窗口",
+            "fromYou": "距你",
+            "onTime": "准时",
+            "late": "迟到%{minutes}分钟",
+            "spare": {
+                "one": "富余%{count}分钟",
+                "other": "富余%{count}分钟"
+            },
+            "asOf": "截至%{time}",
+            "none": "—"
+        },
+        "own": {
+            "etaAbout": "预计到达 · 约",
+            "etaValue": "%{time} · %{duration}",
+            "breakFor": "休息 · %{minutes}分钟"
+        },
+        "order": {
+            "items": {
+                "zero": "无物品",
+                "one": "%{count}件物品",
+                "other": "%{count}件物品"
+            },
+            "needed": "需要%{methods}",
+            "spoken": "订单%{number}，%{line}",
+            "aside": "%{role} · %{items}"
+        },
+        "method": {
+            "scan": "扫码",
+            "cash": "现金",
+            "photo": "照片",
+            "signature": "签名"
+        },
+        "contact": {
+            "message": "发消息给%{name}",
+            "call": "打给%{name}"
+        },
+        "note": {
+            "gateCode": "门禁码",
+            "building": "%{building}号楼。"
+        },
+        "chip": {
+            "collect": "收现金%{amount}",
+            "serviceTime": "在此约%{minutes}分钟"
+        },
+        "items": {
+            "collect": "待取 · %{count}",
+            "deliver": "待送 · %{count}",
+            "return": "待带回 · %{count}",
+            "hint": "点击查看详情",
+            "loading": "正在加载物品",
+            "none": "订单没有列出此途经点的物品。"
+        },
+        "action": {
+            "navigate": "导航",
+            "here": "我到了",
+            "doNext": "下一个去这里",
+            "unpin": "取消置顶",
+            "skip": "跳过",
+            "withdraw": "撤回",
+            "start": "开始 · 订单%{index}/%{total}",
+            "complete": "完成途经点",
+            "scan": {
+                "one": "扫描%{count}件物品",
+                "other": "扫描%{count}件物品"
+            },
+            "photo": "拍照",
+            "signature": "获取签名",
+            "next": "下一步：%{step}",
+            "openOrder": "打开订单"
+        },
+        "steps": "%{done}/%{total}",
+        "done": {
+            "scanned": {
+                "one": "已扫%{count}件物品",
+                "other": "已扫%{count}件物品"
+            },
+            "cash": "已收现金%{amount}",
+            "photo": "照片",
+            "signature": "签名",
+            "skipped": "已跳过 · %{reason}",
+            "skippedPlain": "已跳过",
+            "completed": "已完成"
+        },
+        "geofence": {
+            "title": "你距途经点%{sequence}还有%{distance}",
+            "body": "现在标记到达会记录你的位置，调度能看到距离。",
+            "radius": "到达范围",
+            "coordinates": "你 · 途经点",
+            "arriveAnyway": "仍然到达",
+            "keepDriving": "继续行驶",
+            "noFixTitle": "无法确定你的位置",
+            "noFixBody": "“仍然到达”会记录为“位置未知”，调度会知道。"
+        },
+        "skip": {
+            "title": "为什么跳过途经点%{sequence}？",
+            "placeholder": "已关门，无人交接",
+            "confirm": "跳过途经点%{sequence}"
+        },
+        "remove": {
+            "title": "删除%{kind}途经点？",
+            "body": "你的路线会自动衔接。",
+            "confirm": "删除"
+        },
+        "locked": {
+            "title": "已被调度锁定",
+            "body": "途经点%{sequence}保持在%{ordinal}。优化和拖动都不会移动它。"
+        },
+        "pinned": {
+            "title": "下一个 · 你已置顶",
+            "body": "已从%{from}移到下一个。优化不会移动它。",
+            "bodyPlain": "优化不会移动它。"
+        },
+        "waiting": {
+            "title": "等待调度",
+            "body": "你在%{time}申请下一个去这里。调度同意前，它保持在%{ordinal}。",
+            "bodyNoTime": "你申请下一个去这里。调度同意前，它保持在%{ordinal}。",
+            "withdrawn": "已撤回。路线保持不变。",
+            "withdrawFailed": "无法撤回，请重试。"
+        },
+        "offline": {
+            "arrivalTitle": "到达已存在手机上",
+            "arrivalBody": "%{time}，距门口%{distance}。有信号时调度会看到。",
+            "arrivalBodyPlain": "%{time}。有信号时调度会看到。",
+            "sendsWithSignal": "有信号时发送"
+        },
+        "workOrder": {
+            "step": "第%{number}步 · 创建工单",
+            "stepPlain": "创建工单",
+            "open": "打开",
+            "after": "之后",
+            "raised": "工单"
+        },
+        "ordinal": {
+            "one": "第%{n}个",
+            "two": "第%{n}个",
+            "few": "第%{n}个",
+            "other": "第%{n}个"
+        }
+    },
+    "stopDetail": {
+        "stopOf": "途经点%{sequence}/%{total}",
+        "expandMap": "打开地图",
+        "coordinates": "坐标",
+        "copy": "复制",
+        "copied": "已复制",
+        "share": "分享",
+        "call": "打电话",
+        "window": "时间窗口",
+        "eta": "预计到达",
+        "fromPrev": "距上一个",
+        "arrivedAt": "到达时间",
+        "noEta": "—",
+        "entryTitle": "入口",
+        "accessCode": "门禁码%{code}",
+        "building": "楼栋：%{building}",
+        "orderTitle": "此途经点的订单",
+        "openOrder": "打开订单",
+        "itemsTitle": "此途经点的物品 · %{count}",
+        "noItems": "此订单没有列出物品。",
+        "proofRequired": "此处需要凭证",
+        "proofRequiredBody": "此订单需要签收凭证，在订单页面中收集。",
+        "noOrder": "此途经点未关联订单，是调度直接加到路线上的。",
+        "navigateTo": "导航到途经点%{sequence}",
+        "arrive": "我已到达",
+        "complete": "完成途经点",
+        "skip": "跳过此途经点",
+        "skipConfirmTitle": "跳过途经点%{sequence}？",
+        "skipConfirmBody": "它会以“已跳过”保留在路线单上，并通知调度。",
+        "skipReasonPlaceholder": "为什么跳过？（选填）",
+        "skipConfirm": "跳过途经点",
+        "arrivedQueued": "到达已存在本机，恢复信号后发送。",
+        "arrivedSent": "已记录到达",
+        "skippedQueued": "跳过已存在本机，恢复信号后发送。",
+        "updateFailed": "未保存，请重试。",
+        "completedNotice": "%{time}已完成",
+        "skippedNotice": "已跳过",
+        "geofence": {
+            "title": "你距途经点%{sequence}还有%{distance}",
+            "body": "在这里标记到达会把你当前的位置记为到达点，调度会看到距离。",
+            "radius": "途经点地理围栏",
+            "radiusValue": "半径%{radius}",
+            "you": "你",
+            "stop": "途经点",
+            "arriveAnyway": "仍在此标记到达",
+            "keepDriving": "继续开往途经点",
+            "noPositionTitle": "你的位置未知",
+            "noPositionBody": "没有 GPS 定位时，到达会记录为“位置未知”。调度会看到。",
+            "noPositionConfirm": "仍然到达",
+            "noStopLocation": "此途经点没有坐标，无法核对距离。"
+        }
+    },
+    "stopExecution": {
+        "title": "完成前核对",
+        "stopRef": "途经点%{sequence}",
+        "blockedTitle": "需要凭证，且订单尚未完成。",
+        "blockedBody": "打开订单收集所需内容，然后回来完成途经点。",
+        "orderTitle": "订单",
+        "orderDone": "订单已完成",
+        "orderOpen": "订单进行中",
+        "noOrder": "此途经点未关联订单。",
+        "recordedAt": "完成时记录",
+        "gps": "GPS",
+        "time": "时间",
+        "positionUnknown": "位置未知",
+        "final": "完成后不可更改，记录会发送给调度。之后如需更正，需要调度处理。",
+        "complete": "完成途经点",
+        "completeBlocked": "完成途经点 · 受阻",
+        "openOrder": "打开订单",
+        "queued": "已存在本机，恢复信号后发送。",
+        "doneTitle": "途经点%{sequence}已完成",
+        "nextStop": "下一个：途经点%{sequence} · %{name}",
+        "navigateNext": "导航到途经点%{sequence}",
+        "routeDone": "这是最后一个途经点。路线已完成。",
+        "backToRoute": "返回路线",
+        "failed": "未保存，请重试。"
+    },
+    "optimise": {
+        "title": "优化后的顺序",
+        "subtitle": {
+            "one": "剩余%{count}个途经点 · 已完成的途经点不会移动",
+            "other": "剩余%{count}个途经点 · 已完成的途经点不会移动"
+        },
+        "timeSaved": "节省时间",
+        "distanceSaved": "节省距离",
+        "moved": "已移动",
+        "estimate": "按直线距离估算。应用路线后会按实际道路距离更新。",
+        "current": "当前",
+        "proposed": "优化后",
+        "discard": "放弃",
+        "apply": "应用新顺序",
+        "applying": "正在应用…",
+        "unchangedTitle": "无需调整",
+        "unchangedBody": "剩余途经点已按就近顺序排列。",
+        "tooFewTitle": "无需优化",
+        "tooFewBody": "至少要有三个未完成的途经点才能优化。",
+        "offlineTitle": "优化需要信号",
+        "offlineBody": "新顺序要在服务器上应用。有信号时请重试。",
+        "noPositionNote": "从第一个剩余途经点开始计算。开启定位可从你当前的位置开始。",
+        "worse": "这个顺序比当前顺序更长。",
+        "failed": "无法重排路线。当前顺序保持不变。"
+    },
+    "routeStops": {
+        "entry": "添加途经点",
+        "entryHint": "在今天的路线上添加你自己的途经点：加油、休息、站点或其他地方",
+        "kind": {
+            "fuel": "加油",
+            "break": "休息",
+            "depot": "站点",
+            "custom": "其他"
+        },
+        "savedOnPhone": "已存在手机上，有信号时发送。",
+        "savedOnPhoneShort": "已存在手机上",
+        "sentForApproval": "已发给调度审批",
+        "markDone": "标记完成",
+        "add": {
+            "title": "添加途经点",
+            "body": "会放在增加时间最少的位置。客户的订单不受影响。",
+            "kindLabel": "途经点类型",
+            "where": "地点",
+            "searchPlaceholder": "搜索地点或地址",
+            "here": "这里",
+            "noPosition": "暂无位置",
+            "searchNeedsSignal": "搜索需要信号。暂时用“这里”。",
+            "searchFailed": "无法搜索。请重试，或用“这里”。",
+            "noResults": "没有找到。试试其他名称或地址。",
+            "labelPlaceholder": "名称（选填）",
+            "howLong": "时长",
+            "minutes": {
+                "one": "%{count}分钟",
+                "other": "%{count}分钟"
+            },
+            "offlineNote": "无信号：已存在手机上，有信号时发送。",
+            "choosePlace": "选择地点",
+            "fitsAfter": "添加，最适合放在%{name}之后",
+            "fitsFirst": "添加，最适合作为下一个",
+            "add": "添加",
+            "addedAfter": "已添加在%{name}之后",
+            "added": "已添加到你的路线",
+            "notAllowed": "贵组织不允许司机添加途经点。",
+            "noLocation": "该地点在地图上没有位置，请另选。",
+            "notToday": "只能更改今天的路线。",
+            "failed": "无法添加，请重试。"
+        },
+        "remove": {
+            "action": "删除",
+            "title": "从路线中删除%{name}？",
+            "body": "这是你添加的，可以删除。其他途经点顺序不变。",
+            "confirm": "删除",
+            "removed": "已从路线中删除",
+            "refused": "现在无法删除。已重新读取你的路线。",
+            "failed": "无法删除，请重试。"
+        },
+        "fuel": {
+            "logFillUp": "记录加油"
+        },
+        "break": {
+            "start": "开始休息",
+            "onBreak": "休息中，点击打开"
+        },
+        "detail": {
+            "yours": "这是你添加到路线的途经点，只有你和调度能看到。",
+            "doneQueued": "已在手机上标记完成，有信号时发送。",
+            "doneSent": "已标记完成"
+        },
+        "request": {
+            "action": "申请添加途经点",
+            "title": "申请添加途经点",
+            "body": "由调度决定。获批前订单不会改变。",
+            "where": "地点",
+            "notePlaceholder": "原因？（给调度看）",
+            "send": "发给调度",
+            "sentTitle": "已发给调度",
+            "sentBody": "调度批准后，你会在订单上看到这个途经点。",
+            "queuedBody": "有信号时会发给调度。",
+            "refused": "调度不接受此订单的途经点申请。",
+            "failed": "无法发送，请重试。"
+        },
+        "sync": {
+            "add": "已添加途经点",
+            "remove": "已删除途经点",
+            "request": "途经点申请"
+        }
+    },
+    "routeReorder": {
+        "hint": "按住途经点可移动。左滑可设为“下一个去这里”。",
+        "doNext": "下一个去这里",
+        "unpin": "取消置顶",
+        "pinned": "已置顶",
+        "lockedByDispatch": "已被调度锁定",
+        "moveUp": "上移",
+        "moveDown": "下移",
+        "pickupFirst": "取货必须在送货之前",
+        "mustComeFirst": "%{name}必须排在前面",
+        "pinnedNext": "下一个是%{name}",
+        "pinnedNextShort": "下一个是此途经点",
+        "unpinned": "已取消置顶，位置保持不变。",
+        "savedOnPhone": "已存在手机上，有信号时发送。",
+        "sentForApproval": "已发给调度审批",
+        "notAllowed": "你的路线由调度规划",
+        "failed": "无法保存。路线保持不变。",
+        "syncPin": "已置顶途经点"
+    },
+    "routeOptimise": {
+        "entry": "优化",
+        "entryHint": "为未完成的途经点算出更好的顺序",
+        "planning": "正在按道路计算更好的顺序…",
+        "unnamed": "途经点%{sequence}",
+        "here": "你在这里",
+        "locked": "已锁定",
+        "late": "错过时间窗口",
+        "finish": "约%{time}完成",
+        "windowsAtRisk": {
+            "one": "%{count}个时间窗口可能错过",
+            "other": "%{count}个时间窗口可能错过"
+        },
+        "windowsMet": "所有时间窗口都能赶上",
+        "keepMine": "保留原顺序",
+        "useThisRoute": "使用此路线",
+        "unchangedBody": "你的途经点已是我们找到的最佳顺序。",
+        "notAllowedTitle": "你的路线由调度规划",
+        "notAllowedBody": "贵组织已关闭在应用中优化路线的功能。",
+        "engineVroom": "由贵组织的路线优化器根据道路距离和时间计算。",
+        "engineBuiltin": "根据道路距离和时间计算。",
+        "vroomFallback": "贵组织的优化器不可用，已改用 Navigator 自带的规划器。",
+        "straightLine": "按直线距离估算。无法获取道路距离，实际行驶可能不同。",
+        "offlineEstimate": "在手机上按直线距离估算。有信号后才能使用新顺序。",
+        "needsSignal": "无信号。这只是估算，使用需要信号。",
+        "lateWarning": {
+            "one": "%{count}个途经点会在时间窗口之后到达。",
+            "other": "%{count}个途经点会在时间窗口之后到达。"
+        },
+        "shiftEnd": "此路线会在你的班次%{time}结束后才完成。",
+        "noLocation": {
+            "one": "%{count}个途经点没有位置，保留在最后。",
+            "other": "%{count}个途经点没有位置，保留在最后。"
+        },
+        "overLimit": {
+            "one": "%{count}个途经点超出可优化的50个上限，保留在最后。",
+            "other": "%{count}个途经点超出可优化的50个上限，保留在最后。"
+        },
+        "dispatchChanged": "调度更改了你的路线",
+        "planAgain": "重新优化",
+        "sentForApproval": "已发给调度审批。批准前你的路线保持不变。",
+        "sync": "新的途经点顺序"
+    },
+    "notEnabled": {
+        "title": "贵组织尚未开启此功能",
+        "askDispatch": "如果你本应在这里看到它，请询问调度。",
+        "documents": {
+            "title": "我的文件",
+            "body": "你与调度共享的驾照、许可证和证书，以及到期日期。",
+            "why": "司机端 API 还没有文件接口，因此这里无法如实显示任何内容。"
+        },
+        "inspection": {
+            "title": "车检",
+            "body": "出车前和收车后检查，故障直接报给维修部门。",
+            "why": "车检功能正在加入司机端 API。上线前请在纸上或后台完成检查。"
+        },
+        "earnings": {
+            "title": "收入",
+            "body": "你的余额以及每个任务的报酬，来自贵组织的账本。",
+            "why": "目前还没有任何款项记入司机钱包，这里显示的余额只会是毫无意义的零。"
+        }
+    },
+    "trailer": {
+        "title": "挂车",
+        "attached": "已挂接的挂车",
+        "none": "此车辆未挂接挂车。",
+        "loadFailed": "无法读取此车辆的挂车。",
+        "unnamed": "挂车",
+        "identity": "身份信息",
+        "towing": "牵引",
+        "sizeAndWeight": "尺寸与重量",
+        "runningGear": "行走机构",
+        "refrigeration": "冷藏",
+        "telematics": "车载数据",
+        "plate": "车牌",
+        "vin": "VIN",
+        "serial": "序列号",
+        "code": "车队编号",
+        "towedBy": "牵引车",
+        "position": "车列位置",
+        "positionValue": "%{position}",
+        "attachedAt": "挂接时间",
+        "couplingType": "连接方式",
+        "length": "长度",
+        "width": "宽度",
+        "height": "高度",
+        "tareWeight": "自重",
+        "gvwr": "最大总质量",
+        "payloadCapacity": "载重",
+        "cargoVolume": "货厢容积",
+        "axles": "车轴",
+        "tyres": "轮胎",
+        "doors": "车门",
+        "brakeType": "制动",
+        "abs": "ABS",
+        "ebs": "EBS",
+        "yes": "是",
+        "no": "否",
+        "refrigerated": "冷藏",
+        "temperatureRange": "设定温度范围",
+        "reeferHours": "冷机工时",
+        "online": "定位器",
+        "onlineNow": "在线",
+        "offline": "离线",
+        "lastOnline": "最后在线",
+        "odometer": "里程表",
+        "engineHours": "发动机工时",
+        "sparse": "此挂车没有其他记录。",
+        "couplingByDispatch": "挂接和摘挂由调度记录。连接故障请作为问题上报。",
+        "positionBadge": "%{position}"
+    },
+    "earnings": {
+        "balance": "余额",
+        "payoutNote": "打款由贵组织进行。此余额是已入账但尚未打款的金额。",
+        "frozen": "你的钱包已冻结。贵组织解冻前无法打款。",
+        "periodWeek": "本周",
+        "periodMonth": "本月",
+        "periodAll": "全部",
+        "periodTotal": "此时段内",
+        "emptyTitle": "此时段没有记录",
+        "emptyBody": "完成工作的入账和打款会显示在这里。",
+        "type": {
+            "credit": "入账",
+            "debit": "扣款",
+            "payout": "打款",
+            "transfer": "转账",
+            "topup": "充值",
+            "refund": "退款",
+            "fee": "费用",
+            "adjustment": "调整",
+            "earning": "收入",
+            "other": "交易"
+        }
+    },
+    "inspection": {
+        "title": "车检",
+        "noVehicle": "没有给你指派车辆，无需车检。",
+        "noForms": "贵组织还没有为此车辆发布车检清单。",
+        "begin": {
+            "beforeDriving": "驾驶此车前",
+            "walkRound": "绕车走一圈。",
+            "howLong": {
+                "one": "%{count}项快速检查，约%{minutes}分钟。",
+                "other": "%{count}项快速检查，约%{minutes}分钟。"
+            },
+            "noSignal": "无信号也能完成。",
+            "notThisVehicle": "不是这辆车",
+            "odometer": "当前里程",
+            "lastRecorded": "上次记录%{reading} %{unit}",
+            "checkCount": {
+                "one": "%{count}项检查",
+                "other": "%{count}项检查"
+            },
+            "partProgress": "%{answered}/%{total}",
+            "generalPart": "常规检查",
+            "cta": "开始检查",
+            "carryOn": "继续 · 已完成%{answered}/%{total}",
+            "whichCheck": "哪项检查",
+            "noVehicleTitle": "没有要检查的车辆",
+            "chooseVehicle": "选择车辆"
+        },
+        "notEnabledBody": "贵组织尚未开启车检功能。请在纸上或后台完成检查。",
+        "frequency": {
+            "daily": "每天",
+            "weekly": "每周",
+            "monthly": "每月",
+            "pre_trip": "出车前",
+            "post_trip": "收车后",
+            "ad_hoc": "按需"
+        },
+        "type": {
+            "dvir": "DVIR",
+            "safety": "安全",
+            "compliance": "合规",
+            "maintenance": "维护",
+            "pre_trip": "出车前",
+            "post_trip": "收车后"
+        },
+        "historyCount": {
+            "one": "%{count}条记录",
+            "other": "%{count}条记录"
+        },
+        "segmentAll": "全部",
+        "segmentPreTrip": "出车前",
+        "segmentPostTrip": "收车后",
+        "segmentDefects": "故障",
+        "unsafeShort": "车辆已标记为停用",
+        "historyEmptyBody": "你提交的车检及其结果会保存在这里。",
+        "checklist": {
+            "notApplicable": "不适用于此车辆",
+            "naRecorded": "不适用",
+            "photoCount": {
+                "one": "%{count}张照片",
+                "other": "%{count}张照片"
+            },
+            "empty": "此清单没有检查项。请让调度检查表单。",
+            "partOf": "第%{index}部分，共%{total}部分",
+            "partLabel": "第%{index}部分：%{name}",
+            "savedOnPhone": "已存在手机上",
+            "savedNoSignal": "无信号 · 已保存",
+            "ok": "正常",
+            "problem": "有问题",
+            "optional": "选填",
+            "naMarked": "已标记为此车没有",
+            "edit": "编辑",
+            "answered": "%{answered}/%{total}",
+            "answerEach": "每项都作答后才能继续",
+            "nextPart": "下一部分：%{name}",
+            "nextReview": "下一步：核对并签名",
+            "goToPart": "前往第%{index}部分",
+            "backToPart": "返回第%{index}部分",
+            "leave": "离开检查，进度已保存"
+        },
+        "defect": {
+            "addPhoto": "添加照片",
+            "notesPlaceholder": "在哪里，看起来怎么样。",
+            "eyebrow": "发现问题",
+            "back": "返回清单",
+            "howBad": "有多严重？",
+            "level": {
+                "minor": {
+                    "name": "轻微",
+                    "what": "可以驾驶。方便时修理。",
+                    "button": "轻微",
+                    "line": "有空再修"
+                },
+                "repair": {
+                    "name": "需要维修",
+                    "what": "今天可以开。必须尽快修理。",
+                    "button": "需维修",
+                    "line": "今天能开"
+                },
+                "unsafe": {
+                    "name": "不能驾驶",
+                    "what": "修好前车辆不得出车。",
+                    "button": "不安全",
+                    "line": "车辆停用"
+                }
+            },
+            "alwaysUnsafe": "此项检查出现问题时，车辆一律视为不能驾驶。",
+            "photosRequired": "照片 · 至少1张",
+            "photosOptional": "照片 · 选填",
+            "photo": "照片%{index}",
+            "whatDidYouSee": "你看到了什么？",
+            "whatOptional": "你看到了什么？· 选填",
+            "saveAndCarryOn": "保存并继续",
+            "needLevel": "选择严重程度后才能保存",
+            "needPhoto": "添加照片后才能保存",
+            "needNote": "说明看到了什么后才能保存",
+            "cameraClose": "关闭相机",
+            "eyebrowPart": "问题 · 第%{index}部分，共%{total}部分",
+            "saveAndBack": "保存并返回%{name}",
+            "photoOf": "照片%{index}/%{total}",
+            "photoNeeded": "（必需）",
+            "add": "添加"
+        },
+        "review": {
+            "title": "核对并签名",
+            "odometerInvalid": "请输入数字形式的里程数。",
+            "clearSignature": "清除",
+            "submit": "提交检查",
+            "offlineNote": "无信号：检查会保存在本机，一有信号就发送。",
+            "failed": "检查无法发送，仍保存在本机。",
+            "ok": "正常",
+            "problem": "有问题",
+            "skipped": "已跳过",
+            "vehicle": "车辆",
+            "odometerLabel": "里程表",
+            "checked": "检查时间",
+            "today": "今天",
+            "checkedAt": "%{day} %{time} · 用时%{minutes}分钟",
+            "signWithFinger": "用手指签名",
+            "padLabel": "%{name}的签名板。用手指签名。",
+            "confirm": "签名即确认：我亲自检查了这辆车，所记录的内容属实。%{name}。",
+            "confirmNoName": "签名即确认：我亲自检查了这辆车，所记录的内容属实。",
+            "signedOnChecklist": "已在清单上签名",
+            "signOnChecklist": "请先在清单上签名",
+            "answerFirst": "请先完成每项检查",
+            "enterOdometer": "填写里程后才能提交",
+            "signToSend": "签名后提交检查",
+            "confirmToSend": "勾选确认后提交",
+            "noDriver": "请重新登录后提交"
+        },
+        "forOrder": {
+            "banner": "用于订单%{order} · %{step}",
+            "offlineNote": "无信号：车检已保存在本机。发送后订单才会继续。",
+            "blocked": "车辆安全前，订单停在%{step}之前。已通知调度。",
+            "waitsToSend": "此车检发送后，订单将继续到%{step}。",
+            "goesOn": "你回到订单后，它将继续到%{step}。",
+            "backToOrder": "返回订单",
+            "eyebrow": "用于订单 · %{step}",
+            "heldTitle": "订单暂停",
+            "waitingTitle": "发送后订单继续",
+            "goesOnTitle": "返回订单"
+        },
+        "result": {
+            "unsafeTitle": "不要驾驶此车",
+            "unsafeBody": "你将某项检查标记为不安全。修好之前不要驾驶%{vehicle}。",
+            "defectsTitle": {
+                "one": "检查完成，%{count}个问题",
+                "other": "检查完成，%{count}个问题"
+            },
+            "defectsBody": "调度能看到你发现的问题。除非调度另有通知，你可以出车。",
+            "passedTitle": "可以出发",
+            "passedBody": "未发现问题。你可以出车。",
+            "record": "检查记录",
+            "defectRecord": "故障记录",
+            "whatNow": "接下来",
+            "chooseVehicle": "另选车辆",
+            "done": "完成",
+            "unsafeEyebrow": "不能驾驶",
+            "unsafeBodyItems": "你将%{items}标记为不安全。修好之前不要驾驶%{vehicle}。",
+            "defectsEyebrow": "已记录问题",
+            "passedEyebrow": "已通过",
+            "sentTitle": "检查已发送",
+            "sentBody": "调度能看到检查和你的照片。",
+            "keptTitle": "检查已保存在本机",
+            "keptBody": "一有信号就会发送，无需其他操作。",
+            "repairOpenTitle": "已开维修单",
+            "repairOpenBody": "修理厂现在能看到。",
+            "defectOpenTitle": "已开故障记录",
+            "defectOpenBody": "调度现在能看到。",
+            "pickTitle": "另选一辆车",
+            "pickBody": "或等待指派车辆。",
+            "repairOpened": "已开维修单",
+            "withPhotos": {
+                "one": "附你的照片",
+                "other": "附你的%{count}张照片"
+            },
+            "waypointsStay": "你的途经点仍归你。另选车辆后会随你转过去。",
+            "openChat": "打开聊天"
+        },
+        "detail": {
+            "itemsTitle": "检查项",
+            "defectsTitle": "故障",
+            "odometer": "里程表",
+            "submitted": "提交时间",
+            "started": "开始时间",
+            "source": "来源",
+            "linkedIssue": "故障记录",
+            "linkedWorkOrder": "工单",
+            "photos": {
+                "one": "%{count}张照片",
+                "other": "%{count}张照片"
+            },
+            "noItems": "此记录不包含检查项结果。",
+            "valuesTitle": "回答",
+            "files": "文件"
+        },
+        "field": {
+            "yes": "是",
+            "no": "否",
+            "clear": "清除",
+            "numberPlaceholder": "输入数字",
+            "textPlaceholder": "输入你的回答",
+            "datePlaceholder": "YYYY-MM-DD",
+            "dateTimePlaceholder": "YYYY-MM-DD HH:MM",
+            "invalidNumber": "请输入数字。",
+            "invalidDate": "请使用 YYYY-MM-DD 格式。",
+            "invalidDateTime": "请使用 YYYY-MM-DD HH:MM 格式",
+            "takePhoto": "拍照",
+            "retakePhoto": "重拍",
+            "photoTaken": "已拍照",
+            "signed": "已签名",
+            "signHere": "在此签名",
+            "signAgain": "重新签名",
+            "padLabel": "签名板。用手指签名。",
+            "done": "完成",
+            "pickDate": "打开日历选择日期。",
+            "pickDateTime": "打开日期和时间选择器。",
+            "impossibleDate": "该日期不存在。请检查日和月。",
+            "optionalParen": "（选填）"
+        },
+        "photo": {
+            "remove": "删除照片",
+            "removeNumber": "删除照片%{index}",
+            "noCamera": "应用无法使用相机。请在设置中允许后添加照片。",
+            "openSettings": "打开设置",
+            "failed": "无法拍照，请重试。"
+        },
+        "history": {
+            "title": "过往检查",
+            "passed": "通过",
+            "problems": {
+                "one": "%{count}个问题",
+                "other": "%{count}个问题"
+            },
+            "unsafe": "不安全",
+            "waiting": "等待发送",
+            "noneOfThese": "没有此类过往检查。"
+        },
+        "photos": {
+            "waitingTitle": {
+                "one": "%{count}张照片已存在本机",
+                "other": "%{count}张照片已存在本机"
+            },
+            "waitingBody": {
+                "one": "有信号时会发送。",
+                "other": "有信号时会发送。"
+            },
+            "waitingNext": "继续检查，照常签名。"
+        }
+    },
+    "extensions": {
+        "loadError": {
+            "title": "无法显示此页面",
+            "body": "加载时出了问题。请返回重试；如果一直这样，请告知调度。"
+        }
+    },
+    "camera": {
+        "unavailable": "相机不可用。请允许此网站使用相机，或从本设备选择照片。",
+        "removePhoto": "删除照片",
+        "gallery": "相册",
+        "snap": "拍照",
+        "done": "完成",
+        "scanUnavailable": "请允许此网站使用相机以扫码。"
+    },
+    "welcome": {
+        "title": "你的一整天，\n一个途经点接一个。",
+        "body": "路线、订单和签收凭证都在一处。没信号也能照常工作。",
+        "bodyWithOrg": "%{organization}的路线、订单和签收凭证都在一处。没信号也能照常工作。",
+        "signIn": "登录",
+        "link": "连接公司服务器",
+        "changeServer": "更换服务器",
+        "connectedTo": "已连接到%{host}",
+        "getStarted": "开始使用",
+        "alreadyDrive": "我已经在用 Navigator",
+        "ownServer": "你的公司有自己的服务器？",
+        "scan": "扫描它的 QR 码"
+    },
+    "reset": {
+        "title": "忘记密码？",
+        "intro": "告诉我们你的邮箱或手机号，我们会发送验证码帮你重置。",
+        "identityLabel": "邮箱或手机号",
+        "identityPlaceholder": "you@company.com",
+        "send": "发送验证码",
+        "newTitle": "设置新密码",
+        "sentTo": "如果%{identity}有账号，6位验证码正在发送中。",
+        "codeLabel": "收到的验证码",
+        "passwordLabel": "新密码",
+        "ruleLength": {
+            "one": "至少%{count}个字符",
+            "other": "至少%{count}个字符"
+        },
+        "codeMissing": {
+            "one": "请输入最后1位",
+            "other": "请输入最后%{count}位"
+        },
+        "passwordTooShort": {
+            "one": "密码还需%{count}个字符",
+            "other": "密码还需%{count}个字符"
+        },
+        "save": "保存新密码",
+        "done": "密码已更改。请用新密码登录。"
+    },
+    "link": {
+        "scanTitle": "连接你的公司",
+        "scanHint": "扫描贵组织出示的二维码",
+        "byHand": "手动输入",
+        "cancel": "取消",
+        "codeRead": "已识别",
+        "linkOpened": "你打开了一个链接",
+        "confirmTitle": "将 Navigator 连接到%{name}？",
+        "server": "服务器",
+        "liveUpdates": "实时更新",
+        "accessKey": "访问密钥",
+        "keyIncluded": "已包含",
+        "keyMissing": "缺失",
+        "connect": "连接并登录",
+        "edit": "核对或编辑详情",
+        "warning": "仅在贵组织提供时才连接。你将退出当前服务器的登录。",
+        "checking": "正在检查服务器…",
+        "found": "已找到服务器",
+        "version": "Fleetbase %{version}",
+        "checkAgain": "重新检查",
+        "failed": {
+            "invalid-url": "这不是网址",
+            "insecure": "地址必须以 https:// 开头",
+            "unreachable": "无法连接该服务器",
+            "not-fleetbase": "该地址不是 Fleetbase 服务器"
+        },
+        "cameraDenied": "Navigator 的相机权限已关闭。请改为手动输入。",
+        "notALink": "这不是 Navigator 链接。",
+        "manualTitle": "手动连接",
+        "manualIntro": "粘贴贵组织发来的链接，或自己填写详情。",
+        "pasteLabel": "贵组织发来的链接",
+        "pasteRead": "已识别链接，下方详情已填好。",
+        "advanced": "高级：编辑详情",
+        "serverAddress": "服务器地址",
+        "socketAddress": "实时更新地址",
+        "port": "端口",
+        "secure": "安全实时更新",
+        "secureHint": "除非另有说明，请保持开启",
+        "needsKey": "添加访问密钥",
+        "reset": "恢复默认服务器"
+    },
+    "onboarding": {
+        "organizationTitle": "今天为哪家开车？",
+        "organizationBody": {
+            "one": "你为%{count}个组织开车。之后可在“我的”中切换。",
+            "other": "你为%{count}个组织开车。之后可在“我的”中切换。"
+        },
+        "continueWith": "继续使用%{organization}",
+        "lastUsed": "上次在此登录",
+        "openSettings": "打开设置",
+        "blocked": "手机设置中已为 Navigator 关闭此项。请到那里开启。",
+        "location": {
+            "eyebrow": "上线之前",
+            "title": "工作时共享你的位置",
+            "allow": "允许定位",
+            "skip": "暂不",
+            "dutyTitle": "仅在你上线期间",
+            "dutyBody": "你一下线，共享就会停止。",
+            "etaTitle": "客户能看到准确的到达时间",
+            "etaBody": "贵组织和客户能看到配送到了哪里。",
+            "arriveTitle": "自动标记到达",
+            "arriveBody": "应用知道你何时到达途经点，减少点击操作。",
+            "always": "手机询问时，请选择“始终允许”，这样锁屏后也能继续工作。"
+        },
+        "notifications": {
+            "eyebrow": "还有一件事",
+            "title": "工作一有变化立刻知道",
+            "allow": "允许通知",
+            "skip": "暂不",
+            "offersTitle": "新派单",
+            "offersBody": "派单先接先得，你需要第一时间看到。",
+            "changesTitle": "路线变更",
+            "changesBody": "途经点调整、订单增加或移走。",
+            "messagesTitle": "消息",
+            "messagesBody": "来自客户和同事。"
+        }
+    },
+    "join": {
+        "title": "加入你的组织",
+        "body": "贵组织会给新司机一个加入码。扫描二维码或输入加入码。",
+        "scan": "扫描二维码",
+        "scanHint": "最快的方式，还会自动帮你连接应用",
+        "codeLabel": "加入码",
+        "codeHint": "8位字母和数字，如 ABCD-2345。",
+        "codeUnknown": "该加入码未在使用中。请向贵组织核实。",
+        "continue": "继续",
+        "haveAccount": "我已有账号",
+        "detailsTitle": "告诉我们你是谁",
+        "detailsBody": "这会在%{organization}为你创建司机账号。",
+        "nameLabel": "你的姓名",
+        "namePlaceholder": "姓名",
+        "documents": "%{organization}会要求你提供：%{documents}。",
+        "create": "创建我的账号",
+        "consent": "继续即表示你同意服务条款并接受隐私政策。隐私政策说明了收集哪些信息及其用途，包括你上线期间的位置。",
+        "consentNoTerms": "继续即表示你接受隐私政策。隐私政策说明了收集哪些信息及其用途，包括你上线期间的位置。"
+    },
+    "legal": {
+        "privacyPolicy": "隐私政策",
+        "terms": "服务条款"
+    },
+    "documents": {
+        "status": {
+            "missing": "未提交",
+            "submitted": "等待审核",
+            "approved": "已通过",
+            "rejected": "被退回"
+        },
+        "row": {
+            "approved": "已通过",
+            "inReview": "审核中",
+            "toSend": {
+                "one": "%{count}份待提交",
+                "other": "%{count}份待提交"
+            }
+        },
+        "notice": {
+            "neededTitle": "需要你提交文件",
+            "inReviewTitle": "你的文件正在审核"
+        },
+        "needed": "%{organization}要求司机提供这些文件。请提交还缺的部分。",
+        "neededHeld": "%{organization}需要这些文件后你才能上线。请提交还缺的部分。",
+        "inReview": "%{organization}已收到你的文件，正在审核。",
+        "inReviewHeld": "%{organization}已收到你的文件，正在审核。通过后你就可以上线。",
+        "allApproved": "你的文件已全部通过。",
+        "sentBackBecause": "退回原因",
+        "waitingBody": "已提交。审核完成后会通知你。",
+        "add": "添加文件",
+        "replace": "重新提交",
+        "view": "查看",
+        "sending": "正在提交",
+        "sent": "文件已提交。",
+        "sendFailed": "文件无法提交，请重试。",
+        "tooLarge": "文件太大。请提交小于 10 MB 的文件。",
+        "needsSignal": "无信号。请在有信号时提交文件。",
+        "noCamera": "请在手机设置中允许相机以拍照。",
+        "sourceHint": "确保整份文件都在照片内，且每个字都清晰可读。",
+        "takePhoto": "拍照",
+        "choosePhoto": "选择照片",
+        "chooseFile": "选择文件",
+        "privacy": "只有%{organization}能看到你提交的文件。",
+        "noneTitle": "无需提交文件",
+        "noneBody": "%{organization}不要求司机提供任何文件。",
+        "loadFailedTitle": "无法加载你的文件",
+        "loadFailedBody": "请检查信号后重试。"
+    },
+    "me": {
+        "title": "我的",
+        "issues": "问题",
+        "inspection": "检查车辆",
+        "waitingToSend": "等待发送",
+        "permissions": "定位与提醒",
+        "help": "帮助",
+        "allSent": "已全部发送",
+        "waitingCount": {
+            "one": "%{count}项等待中",
+            "other": "%{count}项等待中"
+        },
+        "openCount": {
+            "one": "%{count}个待处理",
+            "other": "%{count}个待处理"
+        },
+        "drivingFor": "服务于",
+        "version": "Navigator %{version}",
+        "connectedTo": "已连接到%{host}",
+        "versionLabel": "版本",
+        "look": "外观",
+        "followPhone": "跟随手机",
+        "followPhoneHint": "与手机设置一致，深色或浅色",
+        "languageAndUnits": "语言与单位",
+        "distance": "距离",
+        "unitKm": "公里",
+        "unitMiles": "英里",
+        "openDirectionsIn": "导航方式",
+        "helpSection": "帮助",
+        "sendDiagnostics": "发送诊断报告",
+        "offlineWillSend": "无信号。已存在本机，有信号时自动发送。",
+        "savedOnPhone": "已存在本机，有信号时自动发送。",
+        "todayAt": "今天%{time}",
+        "vehicle": {
+            "choose": "选择车辆",
+            "take": "使用%{name}",
+            "checkBeforeSetOff": "出发前你需要检查一遍。",
+            "searchPlaceholder": "名称或车牌",
+            "searchLabel": "按名称或车牌搜索",
+            "freeCount": {
+                "one": "%{count}辆空闲",
+                "other": "%{count}辆空闲"
+            },
+            "free": "空闲",
+            "inUse": "其他司机使用中",
+            "offRoad": "停用 · %{reason}",
+            "noMatch": "没有匹配的车辆。",
+            "photoOf": "%{name}的照片",
+            "lastCheckPassed": "上次检查通过",
+            "lastCheckFailed": "上次检查未通过",
+            "checkedToday": "今天%{time}已检查",
+            "checkedOn": "%{date}已检查",
+            "toFix": {
+                "one": "%{count}项待修",
+                "other": "%{count}项待修"
+            },
+            "onTheClock": "仪表读数",
+            "yourLast30Days": "你最近30天",
+            "noReading": "还没有记录读数。",
+            "updateReading": "更新",
+            "newReading": "当前读数",
+            "saveReading": "保存读数",
+            "readingIgnored": "服务器没有保存该读数。请把数字告诉调度。",
+            "readingFailed": "无法保存该读数。",
+            "check": "检查车辆",
+            "lastFill": "上次：%{date}",
+            "details": "详情",
+            "trailers": "挂车",
+            "serial": "序列号",
+            "callSign": "呼号",
+            "fuelCard": "油卡",
+            "transmission": "变速箱"
+        },
+        "fuel": {
+            "log": "记录加油",
+            "save": "保存加油记录",
+            "fillUps": "加油记录",
+            "fillCount": {
+                "one": "%{count}次加油",
+                "other": "%{count}次加油"
+            },
+            "barsLabel": "本月每次加油量",
+            "averageThisMonth": "本月平均",
+            "averagePrice": "平均价格",
+            "workedOutNote": "总计和平均值是在本机根据你自己的加油记录计算的。油耗按同一辆车上次加油以来的距离计算。",
+            "fuel": "燃油",
+            "totalPaid": "实付金额",
+            "paidOptional": "如果不是你付的款，可留空。",
+            "sinceLast": "距%{date}上次加油%{distance} %{unit}",
+            "locationSaved": "你所在的位置会一并保存",
+            "thisTank": "本次加油",
+            "perUnit": "每%{unit}，已为你算出",
+            "station": "加油站",
+            "stationPlaceholder": "在哪里加的油",
+            "fuelType": "燃油类型",
+            "fuelTypePlaceholder": "柴油、95号汽油…",
+            "note": "备注",
+            "noteHint": "关于这次加油，调度需要知道的事。",
+            "receipt": "小票",
+            "addReceipt": "拍摄小票",
+            "receiptCount": {
+                "one": "%{count}张小票照片",
+                "other": "%{count}张小票照片"
+            },
+            "removeReceipt": "删除",
+            "receiptNeedsSignal": "小票照片需要信号。",
+            "saved": "加油记录已保存。",
+            "receiptFailed": {
+                "one": "%{count}张小票照片未上传。请通过消息发给调度。",
+                "other": "%{count}张小票照片未上传。请通过消息发给调度。"
+            },
+            "queuedWithoutReceipt": "已存在本机，有信号时自动发送，但不含小票：请通过消息把小票发给调度。"
+        },
+        "issue": {
+            "about": "关于什么？",
+            "aboutOrder": "关于订单",
+            "photos": "照片",
+            "other": "其他",
+            "whichPart": "哪个部位？",
+            "howUrgent": "有多紧急？",
+            "whatHappened": "发生了什么？",
+            "addPhoto": "添加照片",
+            "photoCount": {
+                "one": "%{count}张照片",
+                "other": "%{count}张照片"
+            },
+            "removePhotos": "删除照片",
+            "sentWithIt": "一并发送",
+            "photosNeedSignal": "照片需要信号。",
+            "send": "发送上报",
+            "sent": "上报已发送。",
+            "photosFailed": {
+                "one": "%{count}张照片未上传。请通过消息发给调度。",
+                "other": "%{count}张照片未上传。请通过消息发给调度。"
+            },
+            "queuedWithoutPhotos": "已存在本机，有信号时自动发送，但不含照片：请通过消息把照片发给调度。",
+            "filterOpen": "待处理",
+            "filterOpenCount": "待处理 · %{count}",
+            "filterResolved": "已解决",
+            "filterAll": "全部",
+            "noneOpen": "没有待处理的问题。",
+            "noneResolved": "还没有已解决的问题。",
+            "priorityIs": "优先级：%{priority}",
+            "priority": {
+                "low": "低",
+                "medium": "中",
+                "high": "高",
+                "critical": "紧急"
+            },
+            "type": {
+                "vehicle": "车辆",
+                "payload-cargo": "货物",
+                "route": "路线",
+                "customer": "客户",
+                "driver": "司机",
+                "operational": "运营",
+                "software-technical": "应用或设备",
+                "security": "安全",
+                "environmental-sustainability": "环境"
+            },
+            "status": {
+                "pending": "新上报",
+                "open": "待处理",
+                "triage": "评估中",
+                "in_progress": "处理中",
+                "awaiting_parts": "等待配件",
+                "resolved": "已解决",
+                "completed": "已完成",
+                "closed": "已关闭",
+                "canceled": "已取消",
+                "wont_fix": "不予修复"
+            }
+        },
+        "sync": {
+            "offlineTitle": "无信号",
+            "offlineBody": "照常工作即可。所有内容都存在本机，有信号时自动发送。",
+            "waitingTitle": "等待发送",
+            "needsYouTitle": "有内容未发送",
+            "needsYouBody": "标有 ! 的内容被拒绝，不会自动发送。请重试或丢弃。",
+            "waiting": "等待中",
+            "needsYou": "需要处理",
+            "onThisPhone": "本机",
+            "sendNow": "立即发送",
+            "sendNowNoSignal": "立即发送 · 无信号"
+        },
+        "org": {
+            "title": "你为哪家开车？",
+            "body": {
+                "one": "你为%{count}个组织开车。",
+                "other": "你为%{count}个组织开车。"
+            },
+            "choose": "选择组织",
+            "switchTo": "切换到%{name}",
+            "drivingNow": "当前服务中",
+            "needsSignal": "切换需要信号。"
+        },
+        "profile": {
+            "changePhoto": "更换照片",
+            "photoNeedsSignal": "更换照片需要信号。",
+            "photoFailed": "无法保存该照片。",
+            "security": "登录",
+            "changePassword": "修改密码",
+            "currentPassword": "当前密码",
+            "newPassword": "新密码",
+            "passwordHint": "至少%{count}个字符。",
+            "passwordFailed": "无法修改密码。",
+            "passwordSignsOthersOut": "修改后你会在其他所有手机上退出登录，本机保持登录。",
+            "dispatchOwned": "你的上线状态和当前任务由调度设置，不在这里修改。"
+        }
+    },
+    "photoCamera": {
+        "taken": {
+            "zero": "已拍%{count}张",
+            "one": "已拍%{count}张",
+            "other": "已拍%{count}张"
+        },
+        "needed": "· 需要%{count}张",
+        "countLabel": "已拍照片：%{taken}。需要：%{needed}",
+        "countLabelNoNeed": "已拍照片：%{taken}",
+        "tapToView": "点击照片查看原图",
+        "savedOnPhone": "已存在手机上",
+        "trayLabel": "已拍%{count}张，最多%{max}张",
+        "photoLabel": "照片%{index}。查看原图",
+        "removeLabel": "删除照片%{index}",
+        "removed": "照片已删除",
+        "undo": "撤销",
+        "library": "相册",
+        "libraryLabel": "从相册选择照片",
+        "shutterLabel": "拍照。%{count}/%{max}",
+        "zoom": "%{zoom}×",
+        "zoomLabel": "缩放，当前%{zoom}倍",
+        "use": {
+            "one": "使用%{count}张照片",
+            "other": "使用%{count}张照片"
+        },
+        "takeToFinish": {
+            "one": "拍%{count}张照片即可完成",
+            "other": "拍%{count}张照片即可完成"
+        },
+        "takeMoreToFinish": {
+            "one": "再拍%{count}张即可完成",
+            "other": "再拍%{count}张即可完成"
+        },
+        "takeFirst": "请先拍照",
+        "announceTaken": "已拍照。%{count}/%{max}",
+        "starting": "正在启动相机…",
+        "shotFailed": "无法拍照，请重试。",
+        "retaking": "正在重拍第%{index}张",
+        "countOf": "%{count}/%{total}",
+        "waiting": "等待信号",
+        "denied": {
+            "title": "Navigator 无法使用相机",
+            "body": "请在设置中为 Navigator 开启相机，然后回到这里。你的进度会保留。",
+            "openSettings": "打开设置",
+            "useLibrary": "使用相册"
+        },
+        "unavailable": {
+            "title": "未找到相机",
+            "body": "请选择已有的照片。如果此步骤需要新照片，请询问调度。",
+            "chooseLibrary": "从相册选择"
+        },
+        "stalled": {
+            "title": "相机启动较慢",
+            "body": "请重试，或选择已有的照片。",
+            "retry": "重试"
+        },
+        "full": {
+            "step": "此步骤最多%{count}张。删除一张才能再拍。",
+            "problem": "每个问题最多%{count}张。删除一张才能再拍。",
+            "field": {
+                "one": "此项检查只需%{count}张照片。删除后才能再拍。",
+                "other": "此项检查最多%{count}张。删除一张才能再拍。"
+            },
+            "retake": "这张照片会替换旧照片。删除后才能再拍。"
+        },
+        "review": {
+            "back": "返回相机",
+            "backToCheck": "返回检查",
+            "of": "照片%{index}/%{total}",
+            "retake": "重拍",
+            "remove": "删除"
+        },
+        "proof": {
+            "waypoint": "途经点%{index}/%{total}",
+            "instruction": "拍下包裹和门口。",
+            "close": "关闭并返回订单，照片会保留",
+            "savedTitle": {
+                "one": "%{count}张照片已存在本机",
+                "other": "%{count}张照片已存在本机"
+            },
+            "savedBody": {
+                "one": "有信号时会发送。",
+                "other": "有信号时会发送。"
+            },
+            "stepDone": "已在本机完成此步骤",
+            "failedTitle": {
+                "one": "%{count}张照片未发送",
+                "other": "%{count}张照片未发送"
+            },
+            "serverSaid": "服务器返回：",
+            "serverQuote": "“%{reason}”",
+            "kept": {
+                "one": "已保留在本机，无需重拍。",
+                "other": "已保留在本机，无需重拍。"
+            },
+            "failure": {
+                "noSignal": "无信号，且照片无法保存以便稍后发送。",
+                "unknown": "发送时出了问题。"
+            },
+            "tryAgain": "重试",
+            "continue": "继续"
+        },
+        "inspection": {
+            "problemFor": "问题 · 第%{index}部分，共%{total}部分",
+            "fieldFor": "照片 · 第%{index}部分，共%{total}部分",
+            "problemInstruction": "近距离拍下问题。",
+            "fieldInstruction": "拍一张清晰的照片。",
+            "close": "关闭相机"
+        }
+    },
+    "workOrderStep": {
+        "title": "创建工单",
+        "waypoint": "途经点%{number} · %{name}",
+        "waypointOf": "%{number}/%{total}",
+        "backToOrder": "返回订单",
+        "backToWaypoint": "返回途经点",
+        "today": "今天%{time}",
+        "now": "当前 · 创建工单",
+        "nowFixed": "当前 · 现场修复",
+        "untitled": "需要修什么？",
+        "filledIn": "已根据未通过的检查填写。有误请修改。",
+        "notFilledIn": "说明需要修什么、多快修好，并添加照片。",
+        "fixedBody": "说明你做了什么，并添加修复后的照片。不创建工单。",
+        "failedCount": {
+            "one": "%{count}项未通过",
+            "other": "%{count}项未通过"
+        },
+        "change": "更改",
+        "neededBy": "需在%{date}前完成",
+        "neededByLabel": "截止日期",
+        "whatNeedsDoing": "需要做什么？",
+        "whatNeedsDoingPlaceholder": "什么问题，在哪里",
+        "whatDidYouDo": "你做了什么？",
+        "whatDidYouDoPlaceholder": "修了什么，怎么修的",
+        "priority": "紧急程度",
+        "urgency": {
+            "urgent": "紧急",
+            "thisWeek": "本周",
+            "canWait": "可以等"
+        },
+        "photosLabel": {
+            "one": "%{count}张照片",
+            "other": "%{count}张照片"
+        },
+        "checkPhoto": "检查中的照片%{index}",
+        "checkPhotoCount": {
+            "one": "%{count}张照片",
+            "other": "%{count}张照片"
+        },
+        "fromCheck": "来自检查",
+        "addMore": "再添加",
+        "addPhoto": "添加照片",
+        "addAfterPhoto": "添加修复后照片",
+        "afterPhotos": {
+            "one": "%{count}张修复后照片",
+            "other": "%{count}张修复后照片"
+        },
+        "cameraEyebrow": "工单",
+        "cameraFixed": "现场修复",
+        "cameraInstruction": "拍下需要修理的地方。",
+        "cameraFixedInstruction": "拍下修好的样子。",
+        "cameraClose": "返回工单",
+        "raise": "创建工单",
+        "raiseAndCarryOn": "创建并继续",
+        "raiseAndStop": "创建并停在这里",
+        "sendFixed": "发送",
+        "notSent": "未发送",
+        "skip": {
+            "button": "无需修理 · 说明原因后跳过",
+            "title": "为什么不创建工单？",
+            "body": "调度会在订单中看到原因。",
+            "reason": {
+                "already_reported": "已经上报过",
+                "fixed_on_site": "已现场修复",
+                "nothing_wrong": "无需修理",
+                "other": "其他原因"
+            },
+            "fixedNote": "已在途经点现场修复。"
+        },
+        "order": {
+            "required": "请创建工单，或说明原因后跳过",
+            "saved": "工单已存在手机上，有信号时发送。",
+            "skipped": "未创建工单：调度已收到原因。",
+            "fixedOnSite": "已现场修复：调度已收到你的说明。",
+            "raised": "已创建工单%{code}",
+            "waiting": "等待工单%{code}修复",
+            "open": "打开"
+        },
+        "sync": "工单"
+    },
+    "workOrderChoice": {
+        "eyebrow": {
+            "one": "检查未通过 · %{count}项",
+            "other": "检查未通过 · %{count}项"
+        },
+        "title": "%{asset}怎么处理？",
+        "titlePlain": "接下来怎么办？",
+        "photos": {
+            "one": "%{count}张照片",
+            "other": "%{count}张照片"
+        },
+        "label": "接下来",
+        "carry_on": {
+            "title": "创建工单，继续配送",
+            "body": "所有项目归入一张工单。配送继续进行。",
+            "bodyOne": "归入一张工单。配送继续进行。"
+        },
+        "stop": {
+            "title": "创建工单并停在这里",
+            "body": "配送无法继续。途经点将转为“无法送达”，原因为“不安全”。"
+        },
+        "fixed_on_site": {
+            "title": "已现场修复",
+            "body": "说明你做了什么，并添加修复后的照片。不创建工单。"
+        },
+        "goCarryOn": "创建并继续",
+        "goStop": "创建并停在这里",
+        "goFixed": "说明你做了什么",
+        "note": "调度会在订单中看到。可在下一页添加备注。"
+    },
+    "workOrder": {
+        "title": "工单",
+        "onOrder": {
+            "one": "工单",
+            "other": "工单"
+        },
+        "track": "工单进度",
+        "raisedByYou": "由你创建",
+        "assigned": "已指派",
+        "assignedTo": "已指派给%{name}",
+        "notAssigned": "尚未指派",
+        "inProgress": "处理中",
+        "notStarted": "尚未开始",
+        "fixed": "已修复",
+        "canceled": "已取消",
+        "due": "%{date}到期",
+        "fromCheck": "来自%{check}",
+        "stage": {
+            "raised": "已创建",
+            "assigned": "已指派",
+            "in_progress": "处理中",
+            "fixed": "已修复",
+            "canceled": "已取消"
+        },
+        "status": {
+            "in_progress": "",
+            "awaiting_parts": "等待配件",
+            "awaiting_vendor": "等待维修方",
+            "on_hold": "暂停",
+            "quality_check": "验收中"
+        },
+        "savedOnPhone": "已存在手机上",
+        "codeComing": "有信号后生成编号",
+        "codeComingShort": "有信号后",
+        "queuedTitle": "已存在手机上",
+        "queuedBody": "有信号时发送，届时会生成编号。在此期间此步骤视为已完成。",
+        "canFinishTitle": "此途经点现在可以完成",
+        "canFinishRaised": "订单只要求创建工单，不要求修好。进度有变时会通知你。",
+        "canFinishFixed": "工单已修复。",
+        "waitingTitle": "等待修复",
+        "waitingBody": "订单要求修好后，此途经点才能完成。",
+        "waitingBodyDue": "订单要求修好后，此途经点才能完成。%{date}到期。",
+        "leaveAndComeBack": "先离开，稍后回来",
+        "cantDeliver": "无法送达",
+        "canceledTitle": "工单已取消",
+        "canceledBody": "调度取消了工单。如果仍需修理，请联系调度。",
+        "raisedAt": "%{when}创建",
+        "message": "发消息",
+        "next": "下一步：%{step}",
+        "backToOrder": "返回订单"
+    },
+    "shifts": {
+        "takeBreak": "休息一下",
+        "startBreak": "开始休息",
+        "onBreak": "休息中",
+        "home": {
+            "onShift": "当班 %{hours}",
+            "shiftToday": "今天班次 %{hours}",
+            "left": "还剩%{time}",
+            "startsIn": "%{time}后开始",
+            "breakPlanned": "计划%{time}休息",
+            "untilBreak": "距休息的驾驶时间",
+            "leftToday": "今天剩余驾驶时间",
+            "dueIn": "%{minutes}分钟后需要休息",
+            "dueAfter": "过了%{place}后，你还剩%{minutes}分钟驾驶时间。在那里停下休息？",
+            "duePlan": "计划在下一个途经点休息%{minutes}分钟。安全时停车。",
+            "later": "稍后",
+            "afterWaypoint": "此途经点后休息",
+            "limitBreak": "已连续驾驶%{hours}未休息",
+            "limitDay": "今天已驾驶%{hours}",
+            "limitDuty": "今天已在岗%{hours}",
+            "limitBreakBody": "安全时停车，休息%{minutes}分钟。已通知调度。",
+            "limitDayBody": "已达今天上限。安全时收工。已通知调度。",
+            "ended": "班次已于%{time}结束",
+            "over": "+ %{time}",
+            "waypointsLeft": {
+                "one": "剩余%{count}个途经点",
+                "other": "剩余%{count}个途经点"
+            },
+            "about": "约%{time}",
+            "offline": "已下线",
+            "startsAt": "你的班次%{time}开始",
+            "waypoints": {
+                "one": "%{count}个途经点",
+                "other": "%{count}个途经点"
+            },
+            "noShift": "今天没有班次",
+            "noShiftBody": "下一班：%{day}，%{hours}。你仍可上线接派单。"
+        },
+        "mine": {
+            "row": "我的班次",
+            "title": "我的班次",
+            "today": "今天",
+            "off": "休息日",
+            "onShift": "当班",
+            "startsAt": "%{time}开始",
+            "done": "已完成 · %{time}",
+            "doneNoTime": "已完成",
+            "changed": "调度已更改",
+            "started": "%{time}开始",
+            "breakAbout": "休息%{minutes}分钟，约%{time}",
+            "breakMinutes": "休息%{minutes}分钟",
+            "work": {
+                "one": "%{count}个订单，%{waypoints}个途经点",
+                "other": "%{count}个订单，%{waypoints}个途经点"
+            },
+            "thisWeek": {
+                "one": "本周：%{count}个班次",
+                "other": "本周：%{count}个班次"
+            },
+            "thatWeek": {
+                "one": "%{count}个班次",
+                "other": "%{count}个班次"
+            },
+            "planned": "计划%{time}",
+            "worked": "目前已工作%{time}",
+            "asOf": "截至%{time}",
+            "whenICanWork": "我可以工作的时间",
+            "weekdays": {
+                "1": "每周一",
+                "2": "每周二",
+                "3": "每周三",
+                "4": "每周四",
+                "5": "每周五",
+                "6": "每周六",
+                "7": "每周日"
+            },
+            "daysOff": "%{days}休息",
+            "sameHours": "与现在相同的时间",
+            "sent": "已发送",
+            "sentToday": "今天%{time}已发送",
+            "sentOn": "%{date}已发送",
+            "waitingToSend": "已存在手机上，有信号时发送",
+            "approvedBy": "%{name}已批准",
+            "declinedBy": "%{name}已拒绝",
+            "declined": "已拒绝",
+            "pillWaiting": "等待调度",
+            "pillApproved": "已批准",
+            "pillDeclined": "已拒绝",
+            "messageDispatch": "联系调度",
+            "away": "请假 %{range}",
+            "addAway": "添加请假",
+            "awayTitle": "请假",
+            "awayBody": "由调度批准或拒绝。在此之前你的班次不变。",
+            "editTitle": "我可以工作的时间",
+            "editBody": "每天可以工作的时间段，或休息。由调度批准或拒绝；在调度排班前，你的班次不变。",
+            "canWork": "可以工作",
+            "from": "从",
+            "to": "到",
+            "earlier": "提前",
+            "later": "推后",
+            "dayBefore": "前一天",
+            "dayAfter": "后一天",
+            "sendToDispatch": "发给调度",
+            "withdrawTitle": "撤回此申请？",
+            "withdrawBody": "调度还没有答复。撤回后一切保持不变。",
+            "keep": "保留",
+            "withdraw": "撤回",
+            "changedTitle": "调度更改了班次",
+            "cancelledTitle": "调度取消了班次",
+            "depot": "站点",
+            "changedBy": "更改人",
+            "gotIt": "知道了"
+        },
+        "hours": {
+            "row": "我的工时",
+            "title": "今天的工时",
+            "since": "%{since}起在岗 · 现在%{now}",
+            "offDuty": "离岗",
+            "dueBy": "需在%{time}前休息",
+            "dueSplit": "%{minutes}分钟，或现在%{first}、稍后%{second}。",
+            "dueWhole": "%{minutes}分钟，一次休完。",
+            "beforeBreak": "休息前驾驶",
+            "today": "今天驾驶",
+            "duty": "今天在岗",
+            "week": "本周驾驶",
+            "eightDays": "最近8天在岗",
+            "leftOf": "剩余，上限%{limit}",
+            "sinceBreak": "自%{at}休息%{minutes}分钟后已过%{time}",
+            "sinceFullBreak": "自%{at}休息结束后已过%{time}",
+            "sinceDuty": "自上岗后已过%{time}",
+            "extended": {
+                "one": "每周可有一次延长至%{hours} · 已用%{used}",
+                "other": "每周可有两次延长至%{hours} · 已用%{used}"
+            },
+            "used": {
+                "0": "0次",
+                "1": "1次",
+                "2": "2次",
+                "3": "超过2次"
+            },
+            "shiftEnds": "班次%{end}结束 · 从那时起至少休息到%{until}",
+            "restAfter": "收工后至少休息%{hours}",
+            "fortnight": "两周：%{used}/%{limit}",
+            "restEnough": "上次休息%{time} · 今天足够",
+            "restShort": "上次休息%{time} · 少于%{required}",
+            "legend": {
+                "driving": "驾驶",
+                "work": "其他工作",
+                "break": "休息"
+            },
+            "guide": "驾驶时间根据你上线期间手机的移动推算，仅供规划参考，不是行驶记录仪记录。",
+            "backToBreak": "回到休息",
+            "noRulesTitle": "无需计算工时",
+            "noRulesBody": "贵组织没有在应用中对司机执行工时规定。",
+            "unavailableTitle": "工时尚未加载",
+            "unavailableBody": "有信号时会加载。下拉重试。"
+        },
+        "break": {
+            "started": "%{time}开始",
+            "of": "共%{minutes}分钟",
+            "endsAt": "%{time}结束",
+            "ended": "休息结束",
+            "splitNote": "黄色标记为%{minutes}分钟：在那里停止，可算作分段休息的第一段。",
+            "timerLabel": "已休息%{elapsed}，共%{minutes}分钟",
+            "dispatchSees": "调度看到你在休息。新派单会等待。",
+            "savedOnPhone": "休息已存在手机上。有信号时调度会看到；你的工时无论如何都会在这里计算。",
+            "messages": "仍可收到消息。",
+            "newMessages": {
+                "one": "%{count}条新消息",
+                "other": "%{count}条新消息"
+            },
+            "next": "下一个：%{place}",
+            "nextDue": "下一个：%{place}，%{time}前到达",
+            "backEarly": "提前回去工作",
+            "backToWork": "回去工作",
+            "goOffline": "改为下线",
+            "earlyTitle": "现在就回去工作？",
+            "earlyBody": "这次休息不算数：你需要休息%{needed}分钟。",
+            "earlyBodySplit": "这次休息不算数：你需要休息%{needed}分钟，或现在%{first}分钟、稍后%{second}分钟。",
+            "keepResting": "继续休息",
+            "backAnyway": "回去工作"
+        },
+        "sync": {
+            "breakStart": "开始休息",
+            "breakEnd": "结束休息",
+            "availability": "可工作时间",
+            "timeAway": "请假",
+            "withdraw": "已撤回申请",
+            "seen": "已查看班次变更"
+        }
+    },
+    "routePlan": {
+        "kind": {
+            "fuel": "加油",
+            "break": "休息",
+            "depot": "站点",
+            "custom": "途经点"
+        }
+    },
+    "addWaypoint": {
+        "entry": "添加途经点",
+        "back": "返回上一步",
+        "close": "关闭，不添加",
+        "findBy": "查找地点方式",
+        "tab": {
+            "search": "搜索",
+            "here": "这里",
+            "pin": "图钉",
+            "contact": "联系人"
+        },
+        "step": {
+            "what": "内容",
+            "details": "详情",
+            "where": "位置"
+        },
+        "stepOf": "第%{n}步，共%{of}步 · %{name}",
+        "whatTitle": "你要添加什么？",
+        "ownGroup": "你自己的途经点",
+        "orderGroup": "订单上的途经点",
+        "left": {
+            "one": "剩余%{count}个途经点",
+            "other": "剩余%{count}个途经点"
+        },
+        "locked": "已锁定",
+        "lockedNote": "调度锁定了此订单的途经点。请让调度添加。",
+        "newOrder": "新订单",
+        "addTitle": "添加途经点",
+        "ownLine": "你自己的途经点 · 不属于订单",
+        "whereYouAre": "你的位置",
+        "role": {
+            "pickup": "取货",
+            "dropoff": "送货",
+            "pickupCap": "取货",
+            "dropoffCap": "送货"
+        },
+        "itemsCount": {
+            "one": "%{count}件物品",
+            "other": "%{count}件物品"
+        },
+        "about": "约%{value}",
+        "plusMin": {
+            "one": "+%{count}分钟",
+            "other": "+%{count}分钟"
+        },
+        "gap": {
+            "first": "在%{name}之前",
+            "before": "在%{name}之前",
+            "after": "在%{name}之后",
+            "afterShort": "%{name}之后",
+            "bestFit": "最合适",
+            "becomes": "成为第%{n}个",
+            "bestTag": "最合适",
+            "reasonPickup": "不可以：%{what}在那里取货",
+            "theItems": "物品",
+            "theOrder": "订单",
+            "reasonEnds": "不可以：订单在那里结束",
+            "reasonLocked": "不可以：调度锁定了它之后的途经点"
+        },
+        "finish": "%{time}完成，原为%{was}",
+        "finishLower": "%{time}完成，原为%{was}",
+        "toast": {
+            "ownAdded": "已在%{where}添加%{kind} · +%{minutes}分钟",
+            "ownAddedPlain": "已在%{where}添加%{kind}",
+            "added": "已添加到%{where} · +%{minutes}分钟",
+            "addedPlain": "已添加到%{where}",
+            "waypoint": "途经点%{n}",
+            "asked": "已申请调度 · %{where}",
+            "askedLine": "调度答复前不会有任何变化"
+        },
+        "savedLine": "已加入你的路线，有信号时发送。",
+        "failed": "无法添加途经点，请重试。",
+        "off": "贵组织不允许司机在订单中添加途经点。",
+        "broken": {
+            "pickupFirst": "取货必须在送货之前",
+            "pickupLine": "它在途经点%{n}取货。请放在那之后，或返回改为取货。",
+            "endsTitle": "订单在那里结束",
+            "endsLine": "订单的送货点是%{name}。请放在它之前。",
+            "lockedTitle": "调度锁定了它之后的途经点",
+            "lockedLine": "新途经点不能排在调度锁定的途经点之前。",
+            "makePickup": "改为取货",
+            "afterN": "在途经点%{n}之后"
+        },
+        "cameraEyebrow": "新物品",
+        "newItem": "新物品",
+        "fromNearest": "%{name}附近",
+        "change": "更改",
+        "outside": "%{place}在%{area}之外",
+        "yourArea": "你的服务区域",
+        "outsideLine": "调度仍可添加。“下一步”和“添加到最合适位置”将变为“申请调度”。",
+        "whatHappens": "在这里做什么",
+        "itemsCollected": "在此取的物品 · 选填",
+        "itemsLeft": "在此留下的物品 · 选填",
+        "item": "物品",
+        "scannedItem": "新物品（已扫码）",
+        "photographedItem": "新物品（已拍照）",
+        "photographItem": "拍摄新物品",
+        "scanItem": "扫描新物品",
+        "noteLabel": "此途经点备注 · 选填",
+        "notePlaceholder": "客户的要求",
+        "labelLabel": "名称 · 选填",
+        "next": "下一步 · 放在哪里",
+        "askBestFit": "申请调度 · 最合适位置",
+        "addBestFit": "添加到最合适位置",
+        "whereTitle": "放在哪里",
+        "noSignalCosts": "无信号 · 耗时按直线距离估算",
+        "tapGap": "点击空位 · 耗时按全天计算",
+        "saveOnPhone": "存在手机上",
+        "askDispatch": "申请调度",
+        "addWaypoint": "添加途经点",
+        "savedEyebrow": "已保存",
+        "savedBody": "现已作为途经点%{n}加入你的路线。有信号时会加入订单，若需审批则发给调度。",
+        "contactsAddress": "%{name}的地址",
+        "noContacts": "此订单上没有人有可用的地址。",
+        "searchLabel": "搜索地点",
+        "noMatch": "没有与“%{query}”匹配的结果",
+        "noMatchLine": "试试减少关键词、放置图钉，或使用联系人。",
+        "savedPlace": "已存地点",
+        "useThisSpot": "使用此位置",
+        "noCamera": "相机不可用。",
+        "scanHint": "将相机对准物品标签。",
+        "routeLive": "今天的路线 · 实时",
+        "sent": {
+            "eyebrow": "已发送",
+            "title": "等待调度",
+            "askedAt": "%{time}申请",
+            "line": "%{where}，%{cost}。在“路线”中以虚线显示，调度同意前订单不会有任何变化。"
+        },
+        "asked": "已申请",
+        "withdraw": "撤回",
+        "withdrawFailed": "无法撤回。调度可能已经答复。",
+        "undo": "撤销",
+        "answer": {
+            "added": "调度已添加%{place}",
+            "theWaypoint": "该途经点",
+            "agreed": "%{name}已同意。",
+            "agreedAt": "%{name}于%{time}同意。",
+            "kept": "调度保持订单不变"
+        },
+        "pinTitle": "在地图上选择地点"
+    },
+    "routeLive": {
+        "changed": "调度更改了你的路线",
+        "changedMoved": {
+            "one": "调度重排了你的路线 · %{count}个途经点有调整",
+            "other": "调度重排了你的路线 · %{count}个途经点有调整"
+        },
+        "approved": "调度已批准你的路线更改",
+        "declined": "调度拒绝了你的路线更改",
+        "declinedWithReason": "调度拒绝了你的路线更改：“%{reason}”",
+        "view": "查看",
+        "pending": {
+            "title": "等待调度批准",
+            "sequence": "你的新顺序",
+            "sequenceMoved": {
+                "one": "你的新顺序 · %{count}个途经点有调整",
+                "other": "你的新顺序 · %{count}个途经点有调整"
+            },
+            "pin": "下一个去%{name}",
+            "stop": "%{kind}途经点",
+            "stopAt": "%{name}的%{kind}途经点",
+            "orderWaypoint": "订单%{order}上的一个途经点"
+        },
+        "notif": {
+            "changed": "你的路线有变",
+            "approved": "路线更改已批准",
+            "declined": "路线更改被拒绝"
+        }
+    },
+    "optimiseFlow": {
+        "title": {
+            "main": "优化我的路线",
+            "sending": "正在询问服务器",
+            "solving": "正在寻找最佳顺序"
+        },
+        "subtitle": {
+            "one": "%{id} · 剩余%{count}个途经点",
+            "other": "%{id} · 剩余%{count}个途经点"
+        },
+        "caps": {
+            "optimising": "优化中",
+            "estimate": "无信号 · 估算",
+            "result": "结果",
+            "resultEngine": "结果 · %{engine}按道路计算",
+            "resultMatrix": "结果 · 按道路用时",
+            "resultEstimate": "结果 · 直线估算",
+            "optimise": "优化"
+        },
+        "loading": "正在读取你的路线…",
+        "optimising": "正在优化",
+        "seconds": {
+            "one": "%{count}秒",
+            "other": "%{count}秒"
+        },
+        "step": {
+            "guess": "在手机上初步估算",
+            "matrix": {
+                "one": "%{count}个地点之间的道路用时",
+                "other": "%{count}个地点之间的道路用时"
+            },
+            "solve": "最佳顺序，先取货后送货",
+            "measure": "时间窗口和你的班次结束时间"
+        },
+        "pairs": {
+            "one": "%{count}对",
+            "other": "%{count}对"
+        },
+        "onTheRoads": "按道路",
+        "engineBuiltin": "Navigator",
+        "noSteps": "此服务器不报告步骤，结果会一次性返回。",
+        "guessCaps": "初步估算 · 直线",
+        "aboutShorter": "约缩短%{distance}",
+        "headingHere": "正在前往",
+        "headingStays": "正在前往 · 保持第一",
+        "headingCaps": "正在前往",
+        "inWindowCaps": "在时间窗口内",
+        "lateCaps": "迟到",
+        "wasN": "原为%{n}",
+        "staysN": "位置不变",
+        "useChecking": "使用此路线 · 核对中",
+        "useWithSignal": "有信号时使用",
+        "offline": {
+            "title": "直线估算",
+            "body": "在手机上按直线距离计算。一有信号就会核对道路和时间窗口。",
+            "bodySaved": "在手机上按直线距离计算：约缩短%{distance}。一有信号就会核对道路和时间窗口。"
+        },
+        "error": {
+            "title": "无法优化",
+            "body": "路线服务没有及时响应。你的路线保持不变。",
+            "note": "“直线”显示手机自己的估算，仅供查看。",
+            "straightLine": "直线",
+            "retry": "重试"
+        },
+        "overLimit": {
+            "title": "剩余%{count}个途经点：先优化接下来的%{max}个",
+            "body": {
+                "one": "最后%{count}个保持原顺序。完成几个后再优化一次。",
+                "other": "最后%{count}个保持原顺序。完成几个后再优化一次。"
+            },
+            "action": "优化接下来的%{max}个"
+        },
+        "saving": {
+            "both": {
+                "one": "缩短%{distance}和%{count}分钟",
+                "other": "缩短%{distance}和%{count}分钟"
+            },
+            "time": {
+                "one": "缩短%{count}分钟",
+                "other": "缩短%{count}分钟"
+            },
+            "distance": "缩短%{distance}",
+            "longer": {
+                "one": "比你的顺序多%{count}分钟",
+                "other": "比你的顺序多%{count}分钟"
+            },
+            "none": "没有更短的顺序 · %{distance}，0分钟",
+            "finish": "%{time}完成，原为%{was}",
+            "finishStays": "完成时间仍为%{time} · 无变动",
+            "nothingMoved": "无变动",
+            "moved": {
+                "one": "%{count}个途经点有调整",
+                "other": "%{count}个途经点有调整"
+            },
+            "withChange": "包含你的调整"
+        },
+        "unchanged": {
+            "title": "已是最佳顺序",
+            "body": "尝试过的方案都没有缩短一分钟以上。",
+            "nothingCanMove": "无法调整：%{pinned}个由你置顶，%{locked}个被调度锁定。"
+        },
+        "newOrderCaps": "新顺序",
+        "newOrderDragCaps": "新顺序 · 按住一行可移动",
+        "movingCaps": "正在移动%{name}",
+        "dropToPlace": "松开即可放置",
+        "dropHere": "放在这里 · 成为第%{n}个 · 全天%{cost}",
+        "day": "全天：%{time}完成 · %{change}",
+        "noChange": "无变化",
+        "minutesSigned": {
+            "one": "%{sign}%{count}分钟",
+            "other": "%{sign}%{count}分钟"
+        },
+        "windowsMet": "时间窗口都能赶上",
+        "windowsMissed": {
+            "one": "错过%{count}个时间窗口",
+            "other": "错过%{count}个时间窗口"
+        },
+        "why": {
+            "own": "这是你自己的途经点，没有必须先做的",
+            "pickupDone": "已取货，可以放在任何位置",
+            "afterPickup": "必须在其取货之后",
+            "first": "其订单的其余部分必须在它之后"
+        },
+        "staleBody": "此结果针对的是旧路线。你看到的内容都未应用。",
+        "pending": {
+            "title": "已发给调度",
+            "body": "调度同意前，你的路线保持不变。你会在“路线”中看到答复。"
+        },
+        "queued": {
+            "title": "已存在手机上",
+            "body": "“路线”现在显示新顺序。一有信号就会发送；如果期间调度更改了路线，会被拒绝。"
+        },
+        "late": {
+            "title": {
+                "one": "%{name}会迟到%{count}分钟",
+                "other": "%{name}会迟到%{count}分钟"
+            },
+            "body": "时间窗口%{window}，新的预计到达%{eta}。",
+            "meetEvery": "赶上所有时间窗口",
+            "useAnyway": "仍然使用",
+            "useAnywaySaves": {
+                "one": "仍然使用 · 节省%{count}分钟",
+                "other": "仍然使用 · 节省%{count}分钟"
+            }
+        },
+        "shiftEnd": "你会在%{finish}完成，而班次在%{end}结束",
+        "map": {
+            "straight": "道路数据到达前显示直线",
+            "roads": "道路 · 新顺序",
+            "draft": "你的调整 · 使用前以直线连接",
+            "fit": "整条路线"
+        },
+        "aim": {
+            "label": "优化目标",
+            "time": "驾驶时间最短",
+            "distance": "公里数最少",
+            "windows": "赶上所有时间窗口"
+        },
+        "scope": {
+            "title": "优化",
+            "which": "哪些途经点",
+            "all": "所有剩余的",
+            "allSub": {
+                "one": "正在前往的途经点之后的%{count}个",
+                "other": "正在前往的途经点之后的%{count}个"
+            },
+            "from": "从某个途经点开始",
+            "fromNamed": "从%{name}开始",
+            "fromHint": "选择起点；之前的保持原顺序",
+            "fromSub": {
+                "one": "途经点%{first}到%{last} · 之前的%{count}个保持原顺序",
+                "other": "途经点%{first}到%{last} · 之前的%{count}个保持原顺序"
+            },
+            "fromCaps": "从某个途经点开始",
+            "change": "更改",
+            "next": "仅接下来几个",
+            "nextCount": "仅接下来%{count}个",
+            "nextSub": "当天其余的保持原顺序",
+            "fewer": "减少一个",
+            "more": "增加一个",
+            "stays": "保持原位",
+            "dispatch": "调度",
+            "pinnedByYou": "由你置顶",
+            "endAt": "在%{name}结束",
+            "endAtStart": "回到出发地结束",
+            "endAtSub": "计入完成时间 · 仅限今天",
+            "pickTitle": "从哪一个开始？",
+            "pickNote": "它之前的途经点保持原顺序。正在前往的途经点始终排第一。",
+            "headingStays": "正在前往 · 保持第一",
+            "pinnedStays": "由你置顶 · 保持原位",
+            "lockedStays": "被调度锁定 · 保持原位",
+            "optimiseFrom": "从%{name}开始优化",
+            "startAll": {
+                "one": "优化%{count}个途经点",
+                "other": "优化%{count}个途经点"
+            },
+            "startCount": {
+                "one": "优化%{count}个途经点",
+                "other": "优化%{count}个途经点"
+            },
+            "startNext": "优化接下来%{count}个"
+        },
+        "sheet": {
+            "raise": "显示列表",
+            "lower": "显示更多地图"
+        }
+    }
+}

@@ -1,7 +1,8 @@
 import React, { createContext, useState, useContext, useEffect, useMemo, useCallback, ReactNode } from 'react';
 import Env from 'react-native-config';
 import Config from '../../navigator.config';
-import { navigatorConfig, config, toBoolean, get } from '../utils';
+import { config, toBoolean, get } from '../utils';
+import { navigatorConfig } from '../utils/navigator-config';
 import useStorage from '../hooks/use-storage';
 
 const ConfigContext = createContext();
@@ -64,6 +65,16 @@ export const ConfigProvider = ({ children }: { children: ReactNode }) => {
             const fullConfig = {
                 FLEETBASE_HOST: instanceLinkedFleetbaseHost ?? config('FLEETBASE_HOST'),
                 FLEETBASE_KEY: instanceLinkedFleetbaseKey ?? config('FLEETBASE_KEY'),
+                // Pre-auth credential, distinct from the org's API key: it is
+                // scoped to the onboarding surface only, so it is the one the
+                // app may legitimately carry before a driver signs in.
+                FLEETBASE_PLATFORM_TOKEN: config('FLEETBASE_PLATFORM_TOKEN'),
+                // What the app presents before a driver signs in: the instance's
+                // platform token, or an organisation's API key for a build tied to
+                // one organisation (and for servers before core-api 2.0.6, whose
+                // sign-in routes only take a key).
+                // A linked server's key comes first: the build's own platform token belongs to the server it shipped for.
+                FLEETBASE_SIGN_IN_CREDENTIAL: instanceLinkedFleetbaseKey || config('FLEETBASE_PLATFORM_TOKEN') || config('FLEETBASE_KEY'),
                 SOCKETCLUSTER_HOST: instanceLinkedSocketclusterHost ?? config('SOCKETCLUSTER_HOST', 'socket.fleetbase.io'),
                 SOCKETCLUSTER_PORT: parseInt(instanceLinkedSocketclusterPort ?? config('SOCKETCLUSTER_PORT', '8000')),
                 SOCKETCLUSTER_SECURE: toBoolean(instanceLinkedSocketclusterSecure ?? config('SOCKETCLUSTER_SECURE', true)),

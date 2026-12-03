@@ -10,7 +10,7 @@
             ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
             <ActionContent
                title = "Run Script"
-               scriptText = "&quot;${SRCROOT}/../node_modules/react-native-config/ios/ReactNativeConfig/BuildXCConfig.rb&quot; &quot;${SRCROOT}/..&quot; &quot;${SRCROOT}/tmp.xcconfig&quot;&#10;&#10;">
+               scriptText = "# Release builds (Archive: TestFlight, App Store) read .env.prod, Debug reads .env.&#10;# An ENVFILE already in the environment wins; without .env.prod it falls back to .env.&#10;if [ -z &quot;${ENVFILE}&quot; ] &amp;&amp; [ &quot;${CONFIGURATION}&quot; = &quot;Release&quot; ]; then export ENVFILE=&quot;.env.prod&quot;; fi&#10;&quot;${SRCROOT}/../node_modules/react-native-config/ios/ReactNativeConfig/BuildXCConfig.rb&quot; &quot;${SRCROOT}/..&quot; &quot;${SRCROOT}/tmp.xcconfig&quot;&#10;&#10;">
                <EnvironmentBuildable>
                   <BuildableReference
                      BuildableIdentifier = "primary"

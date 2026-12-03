@@ -7,6 +7,7 @@
   <uses-permission android:name="android.permission.VIBRATE" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <uses-permission android:name="android.permission.CAMERA" />
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
   <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -25,6 +26,7 @@
     <activity android:name=".MainActivity"
       android:configChanges="keyboard|keyboardHidden|orientation|screenSize|uiMode"
       android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+      android:screenOrientation="portrait"
       android:exported="true" tools:node="merge"
       android:theme="@style/BootTheme">
       <intent-filter>
@@ -39,6 +41,9 @@
         <data android:scheme="${appLinkScheme}" />
     </intent-filter>
     </activity>
+    <!-- Buttons on Navigator's notifications (arrival, message reply, offer), answered without opening the app. -->
+    <receiver android:name=".push.PushActionReceiver" android:exported="false" />
+    <service android:name=".push.PushActionTaskService" android:exported="false" />
     <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notification" />
     <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/colorAccent" />
     <meta-data android:name="com.transistorsoft.locationmanager.license" android:value="@string/TRANSISTORSOFT_LICENSE_KEY_ANDROID" />

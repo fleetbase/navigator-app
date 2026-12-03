@@ -91,8 +91,11 @@ async function generateIcons() {
         }
     }
 
+    // A notification icon is a white silhouette Android tints; the full-colour app icon is the fallback.
+    const notification = readArg('--notification', null);
+    const notificationInput = notification ? resolveProjectPath(notification) : input;
     for (const notificationIcon of notificationIcons) {
-        writes.push(writeNotificationIcon(input, path.join(androidSrcRoot, notificationIcon)));
+        writes.push(writeNotificationIcon(notificationInput, path.join(androidSrcRoot, notificationIcon)));
     }
 
     await Promise.all(writes);

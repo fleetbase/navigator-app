@@ -25,3 +25,8 @@ jobs:
               uses: actions/dependency-review-action@v5
               with:
                   fail-on-severity: high
+                  # activesupport comes in only through CocoaPods (build tooling, never shipped in the app).
+                  # GHSA-8474-xrp6-wh69 is fixed only in activesupport 8.0.5.2+, and cocoapods-core 1.17
+                  # (the latest) requires activesupport < 8. The flaw needs Action Cable or untrusted input
+                  # to safe_constantize, neither of which pod install has. Remove once CocoaPods allows 8.
+                  allow-ghsas: GHSA-8474-xrp6-wh69
