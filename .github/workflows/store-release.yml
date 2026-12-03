@@ -1,0 +1,301 @@
+name: Store Release
+
+# Builds the release app and sends it to testers on every version tag: iOS to TestFlight,
+# Android to the Google Play internal track. Run it by hand to rebuild a tag or pick the
+# platform, TestFlight group or Play track.
+#
+# Build numbers come from the stores (one past the highest uploaded), so the project never
+# needs editing. The version is the tag without its "v".
+#
+# Secrets:
+#   NAVIGATOR_ENV_PROD                  the whole .env.prod (server, keys, licences)
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8   App Store Connect API key (team W4M54N7H85)
+#   IOS_DISTRIBUTION_P12_BASE64         Apple Distribution certificate and key, base64 .p12
+#   IOS_DISTRIBUTION_P12_PASSWORD
+#   ANDROID_UPLOAD_KEYSTORE_BASE64      the Play upload keystore, base64
+#   ANDROID_UPLOAD_STORE_PASSWORD, ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD
+#   PLAY_SERVICE_ACCOUNT_JSON           Google Play service account key
+#   GOOGLE_SERVICES_JSON                Firebase config for Android
+#   SENTRY_AUTH_TOKEN, SENTRY_ORG       optional: upload source maps and symbols
+
+on:
+    push:
+        tags:
+            - 'v*'
+    workflow_dispatch:
+        inputs:
+            platforms:
+                description: 'Platforms to release'
+                type: choice
+                default: both
+                options: [both, ios, android]
+            testflight_group:
+                description: 'TestFlight group to add the build to'
+                type: string
+                default: 'Internal Testers'
+            play_track:
+                description: 'Google Play track'
+                type: choice
+                default: internal
+                options: [internal, alpha, beta]
+
+concurrency:
+    group: store-release-${{ github.ref }}
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+
+env:
+    NODE_VERSION: '20.19.4'
+    APP_IDENTIFIER: io.fleetbase.navigator
+    TEAM_ID: W4M54N7H85
+
+jobs:
+    ios:
+        if: github.event_name == 'push' || inputs.platforms != 'android'
+        runs-on: macos-latest
+        timeout-minutes: 120
+        env:
+            ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+            ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+            ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+            SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+            SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+        steps:
+            - uses: actions/checkout@v6
+
+            - name: Version
+              run: |
+                  VERSION="${GITHUB_REF_NAME#v}"
+                  if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then VERSION=$(jq -r .version package.json); fi
+                  echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+                  echo "Releasing $VERSION"
+
+            - uses: maxim-lobanov/setup-xcode@v1
+              with:
+                  xcode-version: latest-stable
+
+            - uses: ruby/setup-ruby@v1
+              with:
+                  ruby-version: '3.2'
+                  bundler-cache: true
+
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+                  cache: 'yarn'
+
+            - name: Install dependencies
+              run: |
+                  corepack enable
+                  corepack prepare yarn@3.6.4 --activate
+                  yarn install --immutable
+                  echo "NODE_BINARY=$(command -v node)" >> "$GITHUB_ENV"
+
+            - name: Write .env.prod
+              env:
+                  NAVIGATOR_ENV_PROD: ${{ secrets.NAVIGATOR_ENV_PROD }}
+              run: |
+                  test -n "$NAVIGATOR_ENV_PROD" || { echo "::error::NAVIGATOR_ENV_PROD is not set"; exit 1; }
+                  printf '%s\n' "$NAVIGATOR_ENV_PROD" > .env.prod
+                  echo "ENVFILE=.env.prod" >> "$GITHUB_ENV"
+
+            - name: Cache CocoaPods
+              uses: actions/cache@v5
+              with:
+                  path: |
+                      ios/Pods
+                      ~/Library/Caches/CocoaPods
+                  key: ${{ runner.os }}-release-pods-${{ hashFiles('ios/Podfile.lock') }}
+
+            - name: Install pods
+              run: cd ios && RCT_NEW_ARCH_ENABLED=1 bundle exec pod install
+
+            - name: Install the distribution certificate
+              env:
+                  P12_BASE64: ${{ secrets.IOS_DISTRIBUTION_P12_BASE64 }}
+                  P12_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_P12_PASSWORD }}
+              run: |
+                  KEYCHAIN="$RUNNER_TEMP/release.keychain-db"
+                  KEYCHAIN_PASSWORD=$(openssl rand -hex 16)
+                  printf '%s' "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+                  security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+                  security set-keychain-settings -lut 7200 "$KEYCHAIN"
+                  security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+                  security import "$RUNNER_TEMP/dist.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+                  security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+                  # shellcheck disable=SC2046 # one argument per existing keychain
+                  security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+                  rm "$RUNNER_TEMP/dist.p12"
+                  SERIAL=$(security find-certificate -c "Apple Distribution" -p "$KEYCHAIN" | openssl x509 -noout -serial | cut -d= -f2)
+                  echo "CERT_SERIAL=$SERIAL" >> "$GITHUB_ENV"
+                  echo "KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+
+            - name: Build number and provisioning profiles
+              run: |
+                  BUILD=$(node scripts/release/asc.mjs next-build "$APP_IDENTIFIER" "$VERSION")
+                  echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+                  echo "Building $VERSION ($BUILD)"
+                  node scripts/release/asc.mjs profiles "$CERT_SERIAL" "$RUNNER_TEMP/profiles" "$APP_IDENTIFIER" "$APP_IDENTIFIER.LiveActivity" > "$RUNNER_TEMP/profiles.txt"
+                  mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+                  while IFS='=' read -r id uuid; do
+                      cp "$RUNNER_TEMP/profiles/$id.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$uuid.mobileprovision"
+                  done < "$RUNNER_TEMP/profiles.txt"
+                  echo "APP_PROFILE=$(grep "^$APP_IDENTIFIER=" "$RUNNER_TEMP/profiles.txt" | cut -d= -f2)" >> "$GITHUB_ENV"
+                  echo "EXT_PROFILE=$(grep "^$APP_IDENTIFIER.LiveActivity=" "$RUNNER_TEMP/profiles.txt" | cut -d= -f2)" >> "$GITHUB_ENV"
+
+            - name: Archive
+              run: |
+                  bundle exec ruby scripts/release/ios-manual-signing.rb ios/NavigatorApp.xcodeproj "$TEAM_ID" \
+                      NavigatorApp="$APP_PROFILE" NavigatorLiveActivityExtension="$EXT_PROFILE"
+                  cd ios
+                  set -o pipefail
+                  xcodebuild -workspace NavigatorApp.xcworkspace -scheme NavigatorApp -configuration Release \
+                      -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/NavigatorApp.xcarchive" \
+                      MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
+                      OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN" \
+                      archive | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|warning: .*signing|\*\* ARCHIVE" || true
+                  grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/archive.log"
+
+            - name: Export
+              run: |
+                  cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+                  <?xml version="1.0" encoding="UTF-8"?>
+                  <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+                  <plist version="1.0"><dict>
+                    <key>method</key><string>app-store-connect</string>
+                    <key>destination</key><string>export</string>
+                    <key>teamID</key><string>$TEAM_ID</string>
+                    <key>signingStyle</key><string>manual</string>
+                    <key>signingCertificate</key><string>Apple Distribution</string>
+                    <key>provisioningProfiles</key><dict>
+                      <key>$APP_IDENTIFIER</key><string>$APP_PROFILE</string>
+                      <key>$APP_IDENTIFIER.LiveActivity</key><string>$EXT_PROFILE</string>
+                    </dict>
+                    <key>uploadSymbols</key><true/>
+                    <key>manageAppVersionAndBuildNumber</key><false/>
+                  </dict></plist>
+                  PLIST
+                  xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/NavigatorApp.xcarchive" \
+                      -exportPath "$RUNNER_TEMP/out" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+                  ls -l "$RUNNER_TEMP/out"
+
+            - name: Upload to TestFlight
+              run: |
+                  mkdir -p "$RUNNER_TEMP/keys"
+                  printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
+                  API_PRIVATE_KEYS_DIR="$RUNNER_TEMP/keys" xcrun altool --upload-app --type ios \
+                      --file "$RUNNER_TEMP/out/NavigatorApp.ipa" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+
+            - name: Add to the TestFlight group
+              run: node scripts/release/asc.mjs distribute "$APP_IDENTIFIER" "$VERSION" "$BUILD" "${{ inputs.testflight_group || 'Internal Testers' }}" 60
+
+            - uses: actions/upload-artifact@v6
+              if: always()
+              with:
+                  name: ios-release-${{ env.VERSION }}
+                  path: |
+                      ${{ runner.temp }}/out/*.ipa
+                      ${{ runner.temp }}/archive.log
+                  retention-days: 30
+                  if-no-files-found: ignore
+
+            - name: Clean up
+              if: always()
+              run: |
+                  security delete-keychain "$KEYCHAIN" 2>/dev/null || true
+                  rm -rf "$RUNNER_TEMP/keys" "$HOME/Library/MobileDevice/Provisioning Profiles"
+
+    android:
+        if: github.event_name == 'push' || inputs.platforms != 'ios'
+        runs-on: ubuntu-latest
+        timeout-minutes: 90
+        env:
+            PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+            SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+            SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+        steps:
+            - uses: actions/checkout@v6
+
+            - name: Version
+              run: |
+                  VERSION="${GITHUB_REF_NAME#v}"
+                  if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then VERSION=$(jq -r .version package.json); fi
+                  echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+                  cache: 'yarn'
+
+            - name: Install dependencies
+              run: |
+                  corepack enable
+                  corepack prepare yarn@3.6.4 --activate
+                  yarn install --immutable
+                  echo "NODE_BINARY=$(command -v node)" >> "$GITHUB_ENV"
+
+            - name: Version code
+              run: |
+                  CODE=$(node scripts/release/play.mjs next-code "$APP_IDENTIFIER")
+                  echo "VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+                  echo "Building $VERSION ($CODE)"
+
+            - name: Write .env.prod, Firebase config and the upload key
+              env:
+                  NAVIGATOR_ENV_PROD: ${{ secrets.NAVIGATOR_ENV_PROD }}
+                  GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+                  KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+              run: |
+                  test -n "$NAVIGATOR_ENV_PROD" || { echo "::error::NAVIGATOR_ENV_PROD is not set"; exit 1; }
+                  printf '%s\n' "$NAVIGATOR_ENV_PROD" | grep -v -E '^ANDROID_VERSION_(CODE|NAME)=' > .env.prod
+                  printf 'ANDROID_VERSION_CODE=%s\nANDROID_VERSION_NAME=%s\n' "$VERSION_CODE" "$VERSION" >> .env.prod
+                  printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+                  printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.keystore"
+                  echo "ANDROID_NAVIGATOR_APP_UPLOAD_STORE_FILE=$RUNNER_TEMP/upload.keystore" >> "$GITHUB_ENV"
+
+            - uses: actions/setup-java@v5
+              with:
+                  distribution: 'temurin'
+                  java-version: '21'
+
+            - uses: android-actions/setup-android@v3
+              with:
+                  packages: platform-tools
+
+            - name: Install Android SDK components
+              run: sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006"
+
+            - name: Cache Gradle
+              uses: actions/cache@v5
+              with:
+                  path: |
+                      ~/.gradle/wrapper
+                      ~/.gradle/caches
+                  key: ${{ runner.os }}-release-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+                  restore-keys: |
+                      ${{ runner.os }}-release-gradle-
+
+            - name: Build the app bundle
+              env:
+                  ENVFILE: .env.prod
+                  ANDROID_NAVIGATOR_APP_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+                  ANDROID_NAVIGATOR_APP_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+                  ANDROID_NAVIGATOR_APP_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+              run: cd android && chmod +x gradlew && ./gradlew bundleRelease --no-daemon
+
+            - name: Upload to Google Play
+              run: node scripts/release/play.mjs upload "$APP_IDENTIFIER" android/app/build/outputs/bundle/release/app-release.aab "${{ inputs.play_track || 'internal' }}" "$VERSION ($VERSION_CODE)"
+
+            - uses: actions/upload-artifact@v6
+              if: always()
+              with:
+                  name: android-release-${{ env.VERSION }}
+                  path: android/app/build/outputs/bundle/release/app-release.aab
+                  retention-days: 30
+                  if-no-files-found: ignore
+
+            - name: Clean up
+              if: always()
+              run: rm -f "$RUNNER_TEMP/upload.keystore" android/app/google-services.json .env.prod
