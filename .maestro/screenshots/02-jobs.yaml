@@ -1,0 +1,201 @@
+# Jobs, from home: the orders, today's route, the route's order and its sections, the activity,
+# change destination, the next step's confirmation and the signature it asks for, then offers.
+# Nothing is sent: the signature is closed unsigned, so the order stays where it was for the
+# next run. Ends on Jobs.
+appId: ${APP_ID}
+---
+- tapOn:
+      id: tab-Orders
+- extendedWaitUntil:
+      visible:
+          id: order-${ROUTE_ORDER}
+      timeout: 90000
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-orders-screen${SHOT_SUFFIX}
+
+# Today's route: the waypoints the server built from the driver's orders, done, active and ahead.
+- tapOn:
+      id: jobs-mode-route
+- extendedWaitUntil:
+      visible:
+          id: route-stop-.*
+      timeout: 60000
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-route-list${SHOT_SUFFIX}
+- tapOn:
+      id: jobs-mode-orders
+
+# The order on the route: four drops, two done.
+- tapOn:
+      id: order-${ROUTE_ORDER}
+- extendedWaitUntil:
+      visible:
+          id: order-sheet-header
+      timeout: 90000
+- extendedWaitUntil:
+      visible:
+          id: order-status
+      timeout: 30000
+- waitForAnimationToEnd:
+      timeout: 8000
+- takeScreenshot: navigator-app-order-screen${SHOT_SUFFIX}
+- runFlow:
+      when:
+          visible:
+              id: order-index-trip
+      commands:
+          - tapOn:
+                id: order-index-trip
+          - waitForAnimationToEnd:
+                timeout: 5000
+          - takeScreenshot: navigator-app-order-screen-route-details${SHOT_SUFFIX}
+- runFlow:
+      when:
+          visible:
+              id: order-index-items
+      commands:
+          - tapOn:
+                id: order-index-items
+          - waitForAnimationToEnd:
+                timeout: 5000
+          - takeScreenshot: navigator-app-order-screen-customer-items-details${SHOT_SUFFIX}
+
+# Its activity, from the status.
+- tapOn:
+      id: order-status
+- extendedWaitUntil:
+      visible:
+          id: order-activity-list
+      timeout: 30000
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-order-activity${SHOT_SUFFIX}
+- tapOn:
+      id: order-activity-close
+
+# Change destination: the waypoints still to go, to pick the next one from.
+- runFlow:
+      when:
+          visible:
+              id: order-index-trip
+      commands:
+          - tapOn:
+                id: order-index-trip
+- scrollUntilVisible:
+      element:
+          id: change-destination
+      direction: DOWN
+      timeout: 20000
+      optional: true
+- runFlow:
+      when:
+          visible:
+              id: change-destination
+      commands:
+          - tapOn:
+                id: change-destination
+          - extendedWaitUntil:
+                visible:
+                    id: destination-screen
+                timeout: 30000
+          - waitForAnimationToEnd:
+                timeout: 5000
+          - takeScreenshot: navigator-app-order-change-destination${SHOT_SUFFIX}
+          - tapOn:
+                id: screen-back
+          - extendedWaitUntil:
+                visible:
+                    id: order-sheet-header
+                timeout: 30000
+
+# The next step: confirming it, and the signature it needs. Only when the order says it needs
+# proof: then the slide opens the signature, and nothing is sent until it is signed. Without
+# that, the slide would move the order on, so the confirmation is cancelled instead.
+- runFlow:
+      when:
+          visible:
+              id: proof-required
+      commands:
+          - tapOn:
+                id: advance-activity
+          - extendedWaitUntil:
+                visible:
+                    id: advance-confirm
+                timeout: 30000
+          - waitForAnimationToEnd:
+                timeout: 3000
+          - takeScreenshot: navigator-app-order-activity-update${SHOT_SUFFIX}
+          - swipe:
+                from:
+                    id: advance-slide-thumb
+                direction: RIGHT
+                duration: 1200
+          - extendedWaitUntil:
+                visible:
+                    id: proof-signature-pad
+                timeout: 30000
+          - swipe:
+                from:
+                    id: proof-signature-pad
+                direction: RIGHT
+                duration: 900
+          - swipe:
+                from:
+                    id: proof-signature-pad
+                direction: UP
+                duration: 700
+          - waitForAnimationToEnd:
+                timeout: 3000
+          - takeScreenshot: navigator-app-proof-create-signature${SHOT_SUFFIX}
+          - tapOn:
+                id: proof-cancel
+          - extendedWaitUntil:
+                visible:
+                    id: order-sheet-header
+                timeout: 30000
+- runFlow:
+      when:
+          notVisible:
+              id: proof-required
+      commands:
+          - runFlow:
+                when:
+                    visible:
+                        id: advance-activity
+                commands:
+                    - tapOn:
+                          id: advance-activity
+                    - extendedWaitUntil:
+                          visible:
+                              id: advance-confirm
+                          timeout: 30000
+                    - waitForAnimationToEnd:
+                          timeout: 3000
+                    - takeScreenshot: navigator-app-order-activity-update${SHOT_SUFFIX}
+                    - tapOn:
+                          id: advance-cancel
+- tapOn:
+      id: order-back
+
+# Offers: the job near the driver he can take.
+- extendedWaitUntil:
+      visible:
+          id: jobs-offers
+      timeout: 30000
+- tapOn:
+      id: jobs-offers
+- extendedWaitUntil:
+      visible:
+          id: offer-${OFFER_ORDER}
+      timeout: 60000
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-offers-list${SHOT_SUFFIX}
+- tapOn:
+      id: offers-back
+- extendedWaitUntil:
+      visible:
+          id: tab-bar
+      timeout: 30000

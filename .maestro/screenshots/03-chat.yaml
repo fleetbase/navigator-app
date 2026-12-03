@@ -1,0 +1,35 @@
+# Chats, from Jobs: the list, then the conversation with dispatch, with the photo the driver sent.
+# Every seeded message is already read, so opening it changes nothing for the next run. Ends on
+# Chats.
+appId: ${APP_ID}
+---
+- tapOn:
+      id: tab-Inbox
+- extendedWaitUntil:
+      visible:
+          id: channel-${DISPATCH_CHAT}
+      timeout: 90000
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-chats-screen${SHOT_SUFFIX}
+- tapOn:
+      id: channel-${DISPATCH_CHAT}
+- extendedWaitUntil:
+      visible:
+          id: conversation-feed
+      timeout: 60000
+# The photo is the slow part: wait for it, but take the conversation without it rather than none.
+- extendedWaitUntil:
+      visible:
+          id: attachment-.*
+      timeout: 30000
+      optional: true
+- waitForAnimationToEnd:
+      timeout: 8000
+- takeScreenshot: navigator-app-chat-conversation-screen${SHOT_SUFFIX}
+- tapOn:
+      id: conversation-back
+- extendedWaitUntil:
+      visible:
+          id: tab-bar
+      timeout: 30000

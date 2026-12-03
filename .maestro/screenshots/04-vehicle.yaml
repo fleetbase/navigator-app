@@ -1,0 +1,79 @@
+# Me, from Chats: the account, the profile, the driver's vehicle, its inspections and the
+# checklist. The checklist is left unanswered; the draft it keeps is cleared by 01's clean start
+# before the next run. Ends on Me.
+appId: ${APP_ID}
+---
+- tapOn:
+      id: tab-Account
+- extendedWaitUntil:
+      visible:
+          id: account-identity
+      timeout: 60000
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-account-screen${SHOT_SUFFIX}
+
+- tapOn:
+      id: link-ProfileEdit
+- extendedWaitUntil:
+      visible:
+          id: profile-edit
+      timeout: 30000
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-profile-screen${SHOT_SUFFIX}
+- tapOn:
+      id: screen-back
+
+- scrollUntilVisible:
+      element:
+          id: account-vehicle
+      direction: DOWN
+      timeout: 20000
+- tapOn:
+      id: account-vehicle
+- extendedWaitUntil:
+      visible:
+          id: vehicle-identity
+      timeout: 60000
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-vehicle-details${SHOT_SUFFIX}
+
+- tapOn:
+      id: vehicle-checks
+- extendedWaitUntil:
+      visible:
+          id: inspection-form-${INSPECTION_FORM}
+      timeout: 60000
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-inspections-list${SHOT_SUFFIX}
+- tapOn:
+      id: inspection-start-primary
+- extendedWaitUntil:
+      visible:
+          id: inspection-checklist
+      timeout: 60000
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-inspection-create${SHOT_SUFFIX}
+- tapOn:
+      id: inspection-back
+- runFlow:
+      when:
+          visible:
+              id: inspection-hub
+      commands:
+          - tapOn:
+                id: inspection-back
+- extendedWaitUntil:
+      visible:
+          id: my-vehicle
+      timeout: 30000
+- tapOn:
+      id: vehicle-back
+- extendedWaitUntil:
+      visible:
+          id: account-screen
+      timeout: 30000

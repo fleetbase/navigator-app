@@ -1,0 +1,37 @@
+# Fresh start: no saved state, location and notifications allowed, the device where the seeded
+# driver is (between his second and third drops).
+appId: ${APP_ID}
+---
+- setLocation:
+      latitude: ${LATITUDE}
+      longitude: ${LONGITUDE}
+- launchApp:
+      clearState: true
+      permissions:
+          all: allow
+# A session that survived the clean start (iOS keeps the keychain) is signed out, so every run
+# starts on the welcome screen.
+- extendedWaitUntil:
+      visible:
+          id: welcome-screen|otp-sign-in|tab-bar
+      timeout: 120000
+- runFlow:
+      when:
+          visible:
+              id: tab-bar
+      commands:
+          - tapOn:
+                id: tab-Account
+          - scrollUntilVisible:
+                element:
+                    id: sign-out
+                direction: DOWN
+                timeout: 20000
+          - tapOn:
+                id: sign-out
+          - tapOn:
+                id: sign-out-confirm-yes
+          - extendedWaitUntil:
+                visible:
+                    id: welcome-screen|otp-sign-in
+                timeout: 60000
