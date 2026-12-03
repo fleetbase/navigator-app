@@ -2204,6 +2204,14 @@
             "atStation": "at %{station}",
             "locked": "Dispatch has checked this fill-up, so it can't be changed here.",
             "messageDispatch": "Something wrong? Message dispatch"
+        },
+        "currency": {
+            "title": "Currency",
+            "body": "Fill-ups are in %{code}, your organisation's currency. Choose another if you paid in a different one.",
+            "search": "Search by name or code",
+            "organisation": "Your organisation's currency",
+            "none": "No currency matches.",
+            "change": "Currency %{code}. Change it"
         }
     },
     "fuelLog": {

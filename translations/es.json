@@ -2204,6 +2204,14 @@
             "atStation": "en %{station}",
             "locked": "Despacho ya revisó este repostaje, así que no se puede cambiar aquí.",
             "messageDispatch": "¿Algo está mal? Escribe a despacho"
+        },
+        "currency": {
+            "title": "Moneda",
+            "body": "Las cargas de combustible van en %{code}, la moneda de tu organización. Elige otra si pagaste en una distinta.",
+            "search": "Busca por nombre o código",
+            "organisation": "La moneda de tu organización",
+            "none": "Ninguna moneda coincide.",
+            "change": "Moneda %{code}. Cámbiala"
         }
     },
     "fuelLog": {

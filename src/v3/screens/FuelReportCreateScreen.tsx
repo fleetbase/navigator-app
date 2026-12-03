@@ -34,6 +34,7 @@ import { useSettings } from '../settings';
 import { fontFaces } from '../theme/fonts';
 import { useFuelWrites, useVehicle, vehicleDescription, type FuelDraft, type FuelReportRecord, type FuelSaveOutcome } from '../data';
 import { formatDay, shownDigits } from '../format';
+import { CurrencySheet } from './fuel/CurrencySheet';
 import { FootBar, FootButton, KeyboardFrame, cleanReading, keyboardScrollProps, useInk } from './inspection/parts';
 import { DateInput, formatPicked, parsePicked } from './inspection/DateInput';
 import { PhotoReview } from './camera/PhotoCamera';
@@ -97,7 +98,7 @@ export function FuelReportCreateScreen({
     onSaved,
 }: {
     driverId?: string;
-    /** The driver's currency; a receipt that prints its own code wins. */
+    /** The organisation's currency, the default; a receipt that prints its own code wins, and the driver can choose another. */
     currency?: string;
     /** The vehicle the fill-up is for: the one chosen at the camera, else the assigned one. */
     vehicle?: FormVehicle;
@@ -127,7 +128,11 @@ export function FuelReportCreateScreen({
     const [scan, setScan] = useState<FuelScan | undefined>(initialScan);
     const reading = scan?.reading ?? {};
     const scanned = !!scan?.photo && !editing;
-    const currency = (editing?.currency ?? reading.currency ?? driverCurrency).toUpperCase();
+    // Chosen on the form, else as the fill-up was saved, else as the receipt prints it, else the organisation's.
+    const [chosenCurrency, setChosenCurrency] = useState<string | null>(null);
+    const [choosingCurrency, setChoosingCurrency] = useState(false);
+    const currency = (chosenCurrency ?? editing?.currency ?? reading.currency ?? driverCurrency).toUpperCase();
+    const recentCurrencies = useMemo(() => Array.from(new Set((reports ?? []).map((r) => (r.currency ?? '').toUpperCase()).filter(Boolean))).slice(0, 4), [reports]);
     const units = unitsFor(unitSetting);
     const volumeUnit = (editing?.metric_unit as 'L' | 'gal' | undefined) ?? units.volume;
 
@@ -417,6 +422,30 @@ export function FuelReportCreateScreen({
                     <XStack gap={8}>
                         <BigBox
                             label={t('fuel.form.total')}
+                            labelAction={
+                                <XStack
+                                    height={24}
+                                    paddingHorizontal={8}
+                                    gap={4}
+                                    borderRadius={12}
+                                    alignItems="center"
+                                    flexShrink={0}
+                                    backgroundColor="$surfaceRaised"
+                                    borderWidth={1}
+                                    borderColor="$border"
+                                    onPress={() => setChoosingCurrency(true)}
+                                    pressStyle={{ opacity: 0.6 }}
+                                    hitSlop={10}
+                                    accessibilityRole="button"
+                                    accessibilityLabel={t('fuel.currency.change', { code: currency })}
+                                    testID="fuel-currency"
+                                >
+                                    <Body fontFamily="$mono" fontSize={12} lineHeight={16} fontWeight="700">
+                                        {currency}
+                                    </Body>
+                                    <FuelIcon name="chevronDown" size={12} color={ink('textSecondary')} strokeWidth={3} />
+                                </XStack>
+                            }
                             prefix={mark}
                             value={shown('total')}
                             auto={derived === 'total'}
@@ -580,6 +609,15 @@ export function FuelReportCreateScreen({
             </KeyboardFrame>
 
             {/* E: a value looks wrong. Asked once; saved anyway, marked for dispatch. */}
+            <CurrencySheet
+                visible={choosingCurrency}
+                value={currency}
+                organizationCurrency={driverCurrency}
+                recent={recentCurrencies}
+                onChoose={setChosenCurrency}
+                onClose={() => setChoosingCurrency(false)}
+                t={t}
+            />
             <FuelSheet visible={!!check} onClose={() => setCheck(null)} t={t} testID="fuel-check">
                 {check ? (
                     <>
@@ -639,6 +677,7 @@ function unitWord(unit: string, t: T, plural = false): string {
 /** Idea D's input: the label inside the box, one big number. Dashed when it is worked out, not typed. */
 function BigBox({
     label,
+    labelAction,
     prefix,
     suffix,
     value,
@@ -654,6 +693,8 @@ function BigBox({
     testID,
 }: {
     label: string;
+    /** Beside the label: the Total's currency, which can be changed. */
+    labelAction?: React.ReactNode;
     prefix?: string;
     suffix?: string;
     value: string;
@@ -685,9 +726,12 @@ function BigBox({
                 onPress={() => input.current?.focus()}
                 testID={testID ? `${testID}-box` : undefined}
             >
-                <Body fontSize={13} lineHeight={17} fontWeight="700" tone="secondary" numberOfLines={1}>
-                    {label}
-                </Body>
+                <XStack alignItems="center" gap={6}>
+                    <Body flexShrink={1} fontSize={13} lineHeight={17} fontWeight="700" tone="secondary" numberOfLines={1}>
+                        {label}
+                    </Body>
+                    {labelAction}
+                </XStack>
                 <XStack alignItems="baseline" gap={4}>
                     {prefix ? (
                         <Body fontSize={16} lineHeight={20} fontWeight="700" tone="secondary">

@@ -15,7 +15,7 @@ import FuelReportCreateScreen from '../../screens/FuelReportCreateScreen';
 import { FuelScanScreen } from '../../screens/fuel/FuelScanScreen';
 import { canReadText } from '../../screens/fuel/recognize';
 import { finishRetake, keepScan, openRetake, scanOf } from '../../screens/fuel/session';
-import { useFuelLog, useVehicle, vehicleDescription, type FuelReportRecord } from '../../data';
+import { useCurrentOrganization, useFuelLog, useVehicle, vehicleDescription, type FuelReportRecord } from '../../data';
 import { useShell } from '../DriverShell';
 import { useAssignedVehicle, useDriverId, useFocusCount, type Nav } from '../session';
 
@@ -76,11 +76,14 @@ function useFillVehicle(vehicleId?: string) {
     const other = vehicleId && vehicleId !== assignedId ? vehicleId : undefined;
     const { vehicle: record } = useVehicle(other);
     const named = other ? { id: other, name: record?.name || vehicleDescription(record) || undefined, plate: record?.plate_number ?? null } : undefined;
-    return { driverId, driver, vehicle: named ?? assigned };
+    // Fill-ups are in the organisation's money by default (the driver can choose another).
+    const { organization } = useCurrentOrganization();
+    const orgCurrency = organization?.currency || undefined;
+    return { driverId, driver, vehicle: named ?? assigned, orgCurrency };
 }
 
 export function FuelScan({ route, navigation }: { route: { params?: { vehicleId?: string; retake?: string } }; navigation: StackNav }) {
-    const { driver, vehicle } = useFillVehicle(route.params?.vehicleId);
+    const { driver, vehicle, orgCurrency } = useFillVehicle(route.params?.vehicleId);
     const retake = route.params?.retake;
     const { setBleedTop } = useShell();
     useFocusEffect(
@@ -100,7 +103,7 @@ export function FuelScan({ route, navigation }: { route: { params?: { vehicleId?
     return (
         <FuelScanScreen
             vehicle={vehicle}
-            currency={driver?.currency ?? undefined}
+            currency={orgCurrency ?? driver?.currency ?? undefined}
             retake={!!retake}
             onClose={() => navigation.goBack()}
             onDone={(scan) => {
@@ -116,14 +119,14 @@ export function FuelScan({ route, navigation }: { route: { params?: { vehicleId?
 }
 
 export function FuelReportCreate({ route, navigation }: { route: { params?: { scan?: string; fromScan?: boolean; vehicleId?: string; editing?: FuelReportRecord; currency?: string } }; navigation: StackNav }) {
-    const { driverId, driver, vehicle } = useFillVehicle(route.params?.vehicleId);
+    const { driverId, driver, vehicle, orgCurrency } = useFillVehicle(route.params?.vehicleId);
     const { reports } = useFuelLog(driverId);
     const editing = route.params?.editing;
     return (
         <FuelReportCreateScreen
             driverId={driverId}
-            // The driver's own currency (the Driver resource falls back to their country's).
-            currency={editing?.currency ?? route.params?.currency ?? driver?.currency ?? undefined}
+            // The organisation's currency; the driver can choose another on the form.
+            currency={route.params?.currency ?? orgCurrency ?? driver?.currency ?? undefined}
             vehicle={vehicle}
             reports={reports}
             scan={scanOf(route.params?.scan)}
