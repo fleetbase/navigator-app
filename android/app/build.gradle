@@ -149,8 +149,10 @@ android {
             def uploadKeyPassword = signingValue("ANDROID_NAVIGATOR_APP_UPLOAD_KEY_PASSWORD")
             def hasReleaseSigning = [uploadStoreFile, uploadStorePassword, uploadKeyAlias, uploadKeyPassword].every { it }
             def isReleaseBuild = gradle.startParameter.taskNames.any { it.toLowerCase().contains("release") }
+            // Android Studio's Build > Generate Signed Bundle passes its own keystore (android.injected.signing.*).
+            def studioSigning = project.hasProperty("android.injected.signing.store.file")
 
-            if (isReleaseBuild && !hasReleaseSigning) {
+            if (isReleaseBuild && !hasReleaseSigning && !studioSigning) {
                 throw new GradleException("Android release signing requires ANDROID_NAVIGATOR_APP_UPLOAD_STORE_FILE, _STORE_PASSWORD, _KEY_ALIAS and _KEY_PASSWORD. Set them in android/local.properties or as environment variables, not in .env (react-native-config compiles .env values into the app binary).")
             }
 
