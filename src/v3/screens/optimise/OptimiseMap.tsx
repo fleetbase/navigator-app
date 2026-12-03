@@ -38,6 +38,10 @@ export interface OptimiseMapProps {
     position?: (LatLng & { heading?: number | null }) | null;
     /** How much of the map the sheet covers, from the bottom. */
     coveredBottom: number;
+    /** Room the map's own controls take at the top (status bar and the chip). */
+    coveredTop?: number;
+    /** Changing it fits the whole route back into view (the Whole route button). */
+    fitNonce?: number;
     /** The waypoint being dragged: its pin is ringed. */
     highlightId?: string | null;
 }
@@ -71,7 +75,7 @@ function SeqPin({ label, color, heading, highlight }: { label: string; color: st
     );
 }
 
-export function OptimiseMap({ manifestId, stops, shown, mode, afterRoute, position, coveredBottom, highlightId }: OptimiseMapProps) {
+export function OptimiseMap({ manifestId, stops, shown, mode, afterRoute, position, coveredBottom, coveredTop = 72, fitNonce = 0, highlightId }: OptimiseMapProps) {
     const theme = useTheme();
     const scheme = useResolvedScheme();
     const dark = scheme !== 'light' && scheme !== 'sunlight';
@@ -114,12 +118,14 @@ export function OptimiseMap({ manifestId, stops, shown, mode, afterRoute, positi
         return position ? [{ latitude: position.latitude, longitude: position.longitude }, ...pts] : pts;
     }, [mode, placed, position]);
 
-    const fitKey = `${placed.map((p) => p.stop.id).sort().join('|')}:${position ? 1 : 0}:${coveredBottom}`;
+    const fitKey = `${placed.map((p) => p.stop.id).sort().join('|')}:${position ? 1 : 0}:${coveredBottom}:${fitNonce}`;
     useEffect(() => {
         if (!ready) return;
         const coordinates = [...placed.map((p) => p.point), ...(position ? [{ latitude: position.latitude, longitude: position.longitude }] : [])];
-        if (coordinates.length < 2) return;
-        ref.current?.fitToCoordinates(coordinates, { edgePadding: { top: 72, right: 40, bottom: 40, left: 40 }, animated: true });
+        if (!coordinates.length) return;
+        // Close in: the pins only need room for themselves (half a pin, 22pt) past the edge.
+        if (coordinates.length === 1) ref.current?.animateToRegion({ ...coordinates[0], latitudeDelta: 0.01, longitudeDelta: 0.01 }, 300);
+        else ref.current?.fitToCoordinates(coordinates, { edgePadding: { top: coveredTop, right: 28, bottom: 28, left: 28 }, animated: true });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [fitKey, ready]);
 
@@ -137,6 +143,9 @@ export function OptimiseMap({ manifestId, stops, shown, mode, afterRoute, positi
             showsMyLocationButton={false}
             showsCompass={false}
             toolbarEnabled={false}
+            // The driver pans and pinches to read the route; the sheet never takes these.
+            scrollEnabled
+            zoomEnabled
             pitchEnabled={false}
             rotateEnabled={false}
         >

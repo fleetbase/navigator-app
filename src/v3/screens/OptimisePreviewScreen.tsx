@@ -21,8 +21,9 @@
  * the optimiser's when untouched, as the driver's own change once a row was moved.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { LayoutAnimation, StyleSheet, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScrollView } from '../ui/Scroll';
 import { XStack, YStack, useTheme } from 'tamagui';
@@ -387,26 +388,80 @@ export function OptimisePreviewScreen({ manifestId, choose, onDone }: OptimisePr
         return mapMode === 'guess' ? guess.order : stops;
     }, [guess.order, mapMode, proposal, shownOrder, stopById, stops]);
 
-    const sheetTop = Math.round(height * (view === 'scope' ? 0.16 : proposal?.unchanged || error || notAllowed || !enough ? 0.46 : 0.29));
+    const openTop = Math.round(height * (view === 'scope' ? 0.16 : proposal?.unchanged || error || notAllowed || !enough ? 0.46 : 0.29));
     const footerSpace = Math.max(insets.bottom, 16) + 12;
 
-    // Swiping the sheet down is Cancel.
+    // Pulled down, the sheet keeps only its title and buttons and the map takes the rest of
+    // the screen; pulled up (or the handle tapped), the list is back. Pulling never closes it:
+    // the close button and Keep mine do. The scope choice stays up: it is a form.
+    const [lowered, setLowered] = useState(false);
+    const [headerH, setHeaderH] = useState(0);
+    const [footerH, setFooterH] = useState(0);
+    const canLower = view !== 'scope' && headerH > 0;
+    const loweredTop = Math.max(openTop, height - (headerH + 20 + footerH));
+    const sheetTop = lowered && canLower ? loweredTop : openTop;
+    const [fitNonce, setFitNonce] = useState(0);
+    const drag = useSharedValue(0);
+    const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: drag.value }] }));
+    const settle = useCallback(
+        (lower: boolean) => {
+            // The sheet's resting place moves while the finger's offset eases out: one glide.
+            LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'));
+            drag.value = withTiming(0, { duration: 220 });
+            setLowered(lower);
+            setFitNonce((n) => n + 1);
+        },
+        [drag]
+    );
     const swipe = useMemo(
         () =>
             Gesture.Pan()
-                .activeOffsetY(24)
+                .enabled(canLower)
+                .activeOffsetY([-12, 12])
                 .failOffsetX([-30, 30])
                 .runOnJS(true)
+                .onUpdate((e) => {
+                    // Follows the finger down; up only a little past where it rests.
+                    drag.value = Math.max(e.translationY, -24);
+                })
                 .onEnd((e) => {
-                    if (e.translationY > 80) close();
+                    const down = e.translationY > 60 || e.velocityY > 600;
+                    const up = e.translationY < -40 || e.velocityY < -600;
+                    if (!lowered && down) settle(true);
+                    else if (lowered && up) settle(false);
+                    else drag.value = withTiming(0, { duration: 180 });
                 }),
-        [close]
+        [canLower, drag, lowered, settle]
     );
 
-    const header = (sub: string) => (
+    // What the lowered sheet keeps: the current view's header and buttons, as they last rendered.
+    let shownHeader: ReactNode = null;
+    let shownFooter: ReactNode = null;
+    const keepHeader = (node: ReactNode) => {
+        shownHeader = node;
+        return node;
+    };
+    const keepFooter = (node: ReactNode) => {
+        shownFooter = node;
+        return node;
+    };
+
+    const header = (sub: string) => keepHeader(
         <GestureDetector gesture={swipe}>
-            <YStack gap={10}>
-                <YStack alignSelf="center" width={40} height={5} borderRadius={3} backgroundColor="$border" marginTop={8} />
+            <YStack gap={10} onLayout={(e) => setHeaderH(Math.round(e.nativeEvent.layout.height))}>
+                <YStack
+                    alignSelf="center"
+                    width={96}
+                    height={22}
+                    alignItems="center"
+                    justifyContent="center"
+                    onPress={canLower ? () => settle(!lowered) : undefined}
+                    accessibilityRole={canLower ? 'button' : undefined}
+                    accessibilityLabel={canLower ? (lowered ? t('optimiseFlow.sheet.raise') : t('optimiseFlow.sheet.lower')) : undefined}
+                    testID="optimise-handle"
+                >
+                    <YStack width={40} height={5} borderRadius={3} backgroundColor="$border" />
+                </YStack>
                 <XStack alignItems="center" gap={10}>
                     <YStack flex={1} minWidth={0}>
                         <Micro fontSize={12} lineHeight={16} fontWeight="800" letterSpacing={0.7} tone="brand" numberOfLines={1}>
@@ -427,8 +482,8 @@ export function OptimisePreviewScreen({ manifestId, choose, onDone }: OptimisePr
         </GestureDetector>
     );
 
-    const footer = (children: ReactNode) => (
-        <XStack gap={8} paddingTop={12} paddingBottom={footerSpace} marginHorizontal={-16} paddingHorizontal={16} borderTopWidth={1} borderColor="$border" backgroundColor="$background" testID="optimise-actions">
+    const footer = (children: ReactNode) => keepFooter(
+        <XStack gap={8} paddingTop={12} paddingBottom={footerSpace} marginHorizontal={-16} paddingHorizontal={16} borderTopWidth={1} borderColor="$border" backgroundColor="$background" onLayout={(e) => setFooterH(Math.round(e.nativeEvent.layout.height))} testID="optimise-actions">
             {children}
         </XStack>
     );
@@ -436,7 +491,7 @@ export function OptimisePreviewScreen({ manifestId, choose, onDone }: OptimisePr
     const pair = (a: { label: string; onPress?: () => void; testID: string; flex?: number }, b: { label: string; onPress?: () => void; testID: string; disabled?: boolean; loading?: boolean; variant?: 'primary' | 'secondary' }) =>
         footer(
             <>
-                <Button variant="secondary" flex={a.flex} width={a.flex ? undefined : 120} onPress={a.onPress} testID={a.testID}>
+                <Button variant="secondary" flex={a.flex} flexShrink={0} onPress={a.onPress} testID={a.testID}>
                     {a.label}
                 </Button>
                 <Button flex={1} variant={b.variant ?? 'primary'} onPress={b.onPress} disabled={b.disabled} loading={b.loading} testID={b.testID}>
@@ -749,6 +804,8 @@ export function OptimisePreviewScreen({ manifestId, choose, onDone }: OptimisePr
                 afterRoute={proposal?.after_route}
                 position={position}
                 coveredBottom={height - sheetTop}
+                coveredTop={insets.top + 56}
+                fitNonce={fitNonce}
                 highlightId={preview?.held}
             />
             {/* The map stays readable behind the sheet: only a light dim. */}
@@ -760,12 +817,34 @@ export function OptimisePreviewScreen({ manifestId, choose, onDone }: OptimisePr
                     </Body>
                 </XStack>
             ) : null}
+            {view !== 'scope' ? (
+                <XStack
+                    position="absolute"
+                    top={insets.top + 8}
+                    right={16}
+                    height={40}
+                    paddingHorizontal={12}
+                    gap={6}
+                    borderRadius={20}
+                    alignItems="center"
+                    backgroundColor="$background"
+                    borderWidth={1}
+                    borderColor="$border"
+                    opacity={0.94}
+                    onPress={() => setFitNonce((n) => n + 1)}
+                    pressStyle={{ opacity: 0.7 }}
+                    accessibilityRole="button"
+                    testID="optimise-fit"
+                >
+                    <Glyph name="fit" size={16} color={theme.textPrimary?.val as string} />
+                    <Body fontSize={13} lineHeight={16} fontWeight="700" numberOfLines={1}>
+                        {t('optimiseFlow.map.fit')}
+                    </Body>
+                </XStack>
+            ) : null}
+            <Animated.View style={[styles.sheetFrame, { top: sheetTop }, sheetStyle]}>
             <YStack
-                position="absolute"
-                left={0}
-                right={0}
-                bottom={0}
-                top={sheetTop}
+                flex={1}
                 borderTopLeftRadius={26}
                 borderTopRightRadius={26}
                 backgroundColor="$background"
@@ -782,10 +861,21 @@ export function OptimisePreviewScreen({ manifestId, choose, onDone }: OptimisePr
                 accessibilityViewIsModal
                 testID="optimise-sheet"
             >
-                {body}
+                {lowered && canLower && shownHeader ? (
+                    <>
+                        {shownHeader}
+                        <YStack flex={1} />
+                        {shownFooter}
+                    </>
+                ) : (
+                    body
+                )}
             </YStack>
+            </Animated.View>
         </YStack>
     );
 }
+
+const styles = StyleSheet.create({ sheetFrame: { position: 'absolute', left: 0, right: 0, bottom: 0 } });
 
 export default OptimisePreviewScreen;

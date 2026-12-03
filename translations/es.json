@@ -1231,33 +1231,6 @@
             "failed": "No se envió la llegada a %{place}",
             "failedBody": "Abre Navigator para marcarla."
         },
-        "chatPeople": {
-            "title": "Personas en este chat",
-            "openHint": "Muestra quién está en este chat y te permite añadir personas",
-            "you": "Tú",
-            "startedIt": "inició este chat",
-            "add": "Añadir personas",
-            "addHint": "Verán los mensajes anteriores",
-            "addTitle": "Añadir personas",
-            "addCount": {
-                "one": "Añadir a %{count} persona",
-                "other": "Añadir a %{count} personas"
-            },
-            "addFailed": "No se pudieron añadir. Comprueba la señal e inténtalo de nuevo.",
-            "alreadyIn": "%{name}, ya está en este chat",
-            "alreadyInHint": "No se muestran las personas que ya están en este chat.",
-            "newGroup": "Crear un grupo nuevo",
-            "newGroupHint": "Un chat nuevo con estas personas y con quien añadas",
-            "remove": "Quitar",
-            "removeHint": "Iniciaste este chat, así que puedes quitar personas: desliza a una persona hacia la izquierda.",
-            "removeTitle": "¿Quitar a %{name}?",
-            "removeBody": "Dejará de recibir mensajes de este chat.",
-            "removeFailed": "No se pudo quitar. Inténtalo de nuevo.",
-            "leave": "Salir del chat",
-            "leaveTitle": "¿Salir de este chat?",
-            "leaveBody": "Dejarás de recibir sus mensajes. Alguien del chat puede volver a añadirte.",
-            "leaveFailed": "No se pudo salir del chat. Inténtalo de nuevo."
-        },
         "chat": {
             "reply": "Responder",
             "send": "Enviar",
@@ -2581,6 +2554,33 @@
             "customer": "Clientes",
             "customersOnOrders": "Clientes de tus pedidos"
         }
+    },
+    "chatPeople": {
+        "title": "Personas en este chat",
+        "openHint": "Muestra quién está en este chat y te permite añadir personas",
+        "you": "Tú",
+        "startedIt": "inició este chat",
+        "add": "Añadir personas",
+        "addHint": "Verán los mensajes anteriores",
+        "addTitle": "Añadir personas",
+        "addCount": {
+            "one": "Añadir a %{count} persona",
+            "other": "Añadir a %{count} personas"
+        },
+        "addFailed": "No se pudieron añadir. Comprueba la señal e inténtalo de nuevo.",
+        "alreadyIn": "%{name}, ya está en este chat",
+        "alreadyInHint": "No se muestran las personas que ya están en este chat.",
+        "newGroup": "Crear un grupo nuevo",
+        "newGroupHint": "Un chat nuevo con estas personas y con quien añadas",
+        "remove": "Quitar",
+        "removeHint": "Iniciaste este chat, así que puedes quitar personas: desliza a una persona hacia la izquierda.",
+        "removeTitle": "¿Quitar a %{name}?",
+        "removeBody": "Dejará de recibir mensajes de este chat.",
+        "removeFailed": "No se pudo quitar. Inténtalo de nuevo.",
+        "leave": "Salir del chat",
+        "leaveTitle": "¿Salir de este chat?",
+        "leaveBody": "Dejarás de recibir sus mensajes. Alguien del chat puede volver a añadirte.",
+        "leaveFailed": "No se pudo salir del chat. Inténtalo de nuevo."
     },
     "chat": {
         "title": "Chat",
@@ -5950,7 +5950,8 @@
         "map": {
             "straight": "Líneas rectas hasta que lleguen las carreteras",
             "roads": "Carreteras · el nuevo orden",
-            "draft": "Tu cambio · unido en línea recta hasta que lo uses"
+            "draft": "Tu cambio · unido en línea recta hasta que lo uses",
+            "fit": "Toda la ruta"
         },
         "aim": {
             "label": "PRIORIZAR",
@@ -6001,6 +6002,10 @@
                 "other": "Optimizar %{count} puntos de ruta"
             },
             "startNext": "Optimizar los %{count} siguientes"
+        },
+        "sheet": {
+            "raise": "Mostrar la lista",
+            "lower": "Ver más del mapa"
         }
     }
 }

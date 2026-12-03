@@ -1231,34 +1231,7 @@
             "failed": "Arrival at %{place} wasn't sent",
             "failedBody": "Open Navigator to mark it."
         },
-        "chatPeople": {
-        "title": "People in this chat",
-        "openHint": "Shows who is in this chat, and lets you add people",
-        "you": "You",
-        "startedIt": "started this chat",
-        "add": "Add people",
-        "addHint": "They will see the messages so far",
-        "addTitle": "Add people",
-        "addCount": {
-            "one": "Add %{count} person",
-            "other": "Add %{count} people"
-        },
-        "addFailed": "Couldn't add them. Check your signal and try again.",
-        "alreadyIn": "%{name}, already in this chat",
-        "alreadyInHint": "People already in this chat aren't listed.",
-        "newGroup": "Start a new group",
-        "newGroupHint": "A fresh chat with these people, and anyone you add",
-        "remove": "Remove",
-        "removeHint": "You started this chat, so you can remove people: swipe a person left.",
-        "removeTitle": "Remove %{name}?",
-        "removeBody": "They will stop getting messages from this chat.",
-        "removeFailed": "Couldn't remove them. Try again.",
-        "leave": "Leave chat",
-        "leaveTitle": "Leave this chat?",
-        "leaveBody": "You will stop getting its messages. Someone in it can add you back.",
-        "leaveFailed": "Couldn't leave the chat. Try again."
-    },
-    "chat": {
+        "chat": {
             "reply": "Reply",
             "send": "Send",
             "placeholder": "Message",
@@ -2581,6 +2554,33 @@
             "customer": "Customers",
             "customersOnOrders": "Customers on your orders"
         }
+    },
+    "chatPeople": {
+        "title": "People in this chat",
+        "openHint": "Shows who is in this chat, and lets you add people",
+        "you": "You",
+        "startedIt": "started this chat",
+        "add": "Add people",
+        "addHint": "They will see the messages so far",
+        "addTitle": "Add people",
+        "addCount": {
+            "one": "Add %{count} person",
+            "other": "Add %{count} people"
+        },
+        "addFailed": "Couldn't add them. Check your signal and try again.",
+        "alreadyIn": "%{name}, already in this chat",
+        "alreadyInHint": "People already in this chat aren't listed.",
+        "newGroup": "Start a new group",
+        "newGroupHint": "A fresh chat with these people, and anyone you add",
+        "remove": "Remove",
+        "removeHint": "You started this chat, so you can remove people: swipe a person left.",
+        "removeTitle": "Remove %{name}?",
+        "removeBody": "They will stop getting messages from this chat.",
+        "removeFailed": "Couldn't remove them. Try again.",
+        "leave": "Leave chat",
+        "leaveTitle": "Leave this chat?",
+        "leaveBody": "You will stop getting its messages. Someone in it can add you back.",
+        "leaveFailed": "Couldn't leave the chat. Try again."
     },
     "chat": {
         "title": "Chat",
@@ -5950,7 +5950,8 @@
         "map": {
             "straight": "Straight lines until the roads are in",
             "roads": "Roads · the new order",
-            "draft": "Your change · joined straight until you use it"
+            "draft": "Your change · joined straight until you use it",
+            "fit": "Whole route"
         },
         "aim": {
             "label": "AIM FOR",
@@ -6001,6 +6002,10 @@
                 "other": "Optimise %{count} waypoints"
             },
             "startNext": "Optimise the next %{count}"
+        },
+        "sheet": {
+            "raise": "Show the list",
+            "lower": "Show more of the map"
         }
     }
 }
