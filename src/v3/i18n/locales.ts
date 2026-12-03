@@ -23,11 +23,21 @@ export interface LocaleInfo {
     rtl: boolean;
     /** Development-only pseudo-locale; never offered in a release build. */
     pseudo?: boolean;
+    /**
+     * The tag Intl formats numbers and dates with, when it differs: Arabic keeps
+     * Western digits, which is what drivers match against labels and receipts.
+     */
+    intl?: string;
 }
 
 export const LOCALES: readonly LocaleInfo[] = [
     { tag: 'en', name: 'English', rtl: false },
     { tag: 'es', name: 'Español', rtl: false },
+    { tag: 'fr', name: 'Français', rtl: false },
+    { tag: 'de', name: 'Deutsch', rtl: false },
+    { tag: 'ar', name: 'العربية', rtl: true, intl: 'ar-u-nu-latn' },
+    { tag: 'mn', name: 'Монгол', rtl: false },
+    { tag: 'zh', name: '简体中文', rtl: false },
     { tag: 'en-XA', name: '[Pseudo expanded]', rtl: false, pseudo: true },
     { tag: 'ar-XB', name: '[Pseudo RTL]', rtl: true, pseudo: true },
 ];

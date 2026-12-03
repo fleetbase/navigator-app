@@ -35,13 +35,16 @@ describe('bestLocaleFor / resolveLocale', () => {
         expect(bestLocaleFor(['es'])).toBe('es');
         expect(bestLocaleFor(['es-MX', 'en-US'])).toBe('es');
         expect(bestLocaleFor(['en-GB'])).toBe('en');
-        expect(bestLocaleFor(['fr-FR', 'de-DE'])).toBe('en');
+        expect(bestLocaleFor(['fr-FR', 'de-DE'])).toBe('fr');
+        expect(bestLocaleFor(['zh-Hans-CN'])).toBe('zh');
+        expect(bestLocaleFor(['pt-BR', 'mn-MN'])).toBe('mn');
+        expect(bestLocaleFor(['pt-BR', 'it-IT'])).toBe('en');
         expect(bestLocaleFor([])).toBe('en');
     });
 
     it('never lands a real phone on a pseudo-locale', () => {
-        expect(bestLocaleFor(['ar-XB'])).toBe('en');
-        expect(bestLocaleFor(['ar-SA'])).toBe('en');
+        expect(bestLocaleFor(['ar-XB'])).toBe('ar');
+        expect(bestLocaleFor(['ar-SA'])).toBe('ar');
     });
 
     it('follows the phone for "system" and honours an explicit choice', () => {
@@ -56,7 +59,7 @@ describe('bestLocaleFor / resolveLocale', () => {
     });
 
     it('offers pseudo-locales only in development', () => {
-        expect(selectableLocales(false).map((l) => l.tag)).toEqual(['en', 'es']);
+        expect(selectableLocales(false).map((l) => l.tag)).toEqual(['en', 'es', 'fr', 'de', 'ar', 'mn', 'zh']);
         expect(selectableLocales(true).map((l) => l.tag)).toEqual(LOCALES.map((l) => l.tag));
     });
 });
@@ -121,6 +124,34 @@ describe('catalogue parity — es', () => {
         expect(t('common.cancel')).toBe('Cancelar');
         expect(t('ui.itemCount', { count: 2 })).toBe('2 artículos');
         expect(currentLocale()).toBe('es');
+    });
+});
+
+describe.each(['fr', 'de', 'ar', 'mn', 'zh'])('catalogue parity — %s', (tag) => {
+    const enFlat = flatten(en as Record<string, unknown>);
+    const flat = flatten(catalogues[tag] as Record<string, unknown>);
+    const keys = Object.keys(enFlat);
+
+    it('carries every key and no other', () => {
+        expect(keys.filter((k) => !(k in flat))).toEqual([]);
+        expect(Object.keys(flat).filter((k) => !(k in enFlat))).toEqual([]);
+    });
+
+    it('keeps every interpolation placeholder', () => {
+        expect(keys.filter((k) => k in flat && placeholders(enFlat[k]).join() !== placeholders(flat[k]).join())).toEqual([]);
+    });
+
+    it('is offered by its own name', () => {
+        expect(selectableLocales(false).some((l) => l.tag === tag)).toBe(true);
+    });
+});
+
+describe('arabic', () => {
+    it('lays out right to left and formats numbers with Western digits', () => {
+        expect(isRtlLocale('ar')).toBe(true);
+        setLocale('ar');
+        expect(currentLocale()).toBe('ar-u-nu-latn');
+        expect(t('common.cancel')).not.toBe('Cancel');
     });
 });
 

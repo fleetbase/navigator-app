@@ -5,7 +5,7 @@
  */
 import { useCallback, useMemo } from 'react';
 import { useSettings } from '../settings';
-import { setLocale, t as translate, currentLocale, deviceLanguageTags, resolveLocale, isRtlLocale, type TranslateOptions } from './index';
+import { setLocale, t as translate, catalogueLocale, deviceLanguageTags, resolveLocale, isRtlLocale, type TranslateOptions } from './index';
 
 export function useTranslation() {
     const { language } = useSettings();
@@ -13,7 +13,7 @@ export function useTranslation() {
     // i18n-js holds locale on a module singleton; keep it in step with the
     // persisted preference before any translation is read this render.
     const locale = resolveLocale(language, deviceLanguageTags());
-    if (currentLocale() !== locale) {
+    if (catalogueLocale() !== locale) {
         setLocale(locale);
     }
 

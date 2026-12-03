@@ -17,6 +17,11 @@ import { I18nManager } from 'react-native';
 import I18n from 'i18n-js';
 import en from '../../../translations/en.json';
 import es from '../../../translations/es.json';
+import fr from '../../../translations/fr.json';
+import de from '../../../translations/de.json';
+import ar from '../../../translations/ar.json';
+import mn from '../../../translations/mn.json';
+import zh from '../../../translations/zh.json';
 import brandTranslations from '../generated/brand-translations';
 import { pseudolocalize } from './pseudo';
 import { DEFAULT_LOCALE, isRtlLocale, localeInfo } from './locales';
@@ -46,7 +51,7 @@ export function mergeCatalogue(base: object, overrides: object): object {
  * the shipped catalogues; a locale the app doesn't ship is added as is, and is
  * offered once it is in LOCALES (locales.ts).
  */
-const shipped: Record<string, object> = { en, es };
+const shipped: Record<string, object> = { en, es, fr, de, ar, mn, zh };
 for (const [locale, strings] of Object.entries(brandTranslations)) {
     shipped[locale] = shipped[locale] ? mergeCatalogue(shipped[locale], strings) : strings;
 }
@@ -99,9 +104,15 @@ export function t(key: string, options: TranslateOptions = {}): string {
     return String(result);
 }
 
+/** The catalogue in use. */
+export function catalogueLocale(): string {
+    return I18n.locale || I18n.defaultLocale || 'en';
+}
+
 /** BCP-47 tag for Intl formatting (dates, numbers, currency). */
 export function currentLocale(): string {
-    return I18n.locale || I18n.defaultLocale || 'en';
+    const tag = catalogueLocale();
+    return localeInfo(tag)?.intl ?? tag;
 }
 
 export function setLocale(locale: string): void {
