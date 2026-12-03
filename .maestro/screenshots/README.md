@@ -9,7 +9,7 @@ The data is a driver's day in Singapore, seeded by showcase's `./scripts/seed.sh
 | `01-sign-in.yaml` | welcome, sign-in by phone, sign-in by email and password, home with the next waypoint |
 | `02-jobs.yaml` | orders, today's route, the order and its trip and items, its activity, change destination, the next step, the signature, offers |
 | `03-chat.yaml` | chats, the conversation with dispatch |
-| `04-vehicle.yaml` | me, profile, my vehicle, its inspections, the checklist |
+| `04-vehicle.yaml` | me, profile, my vehicle, its inspections, the checklist, a failed check's result |
 | `05-reports.yaml` | fuel reports, one report, a new one; issues, one issue, a new one |
 | `06-account.yaml` | earnings, settings |
 
@@ -52,6 +52,7 @@ Pass every one with `-e`. The flows declare no defaults, because a flow's own `e
 | `FUEL_REPORT` | `fuel_report_…` | Today's fuel report |
 | `ISSUE` | `issue_…` | The open tyre issue |
 | `INSPECTION_FORM` | `…` | The pre-trip inspection form |
+| `INSPECTION_FAILED` | `…` | The failed pre-trip check from earlier in the week, whose result is captured |
 
 ## Selectors
 
