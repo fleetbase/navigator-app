@@ -147,6 +147,8 @@ function issueOf(raw: unknown): IssueRecord | undefined {
     return body && typeof body === 'object' && !Array.isArray(body) && body.id ? body : undefined;
 }
 
+const NO_EVENTS: IssueTimelineEvent[] = [];
+
 function eventsOf(raw: unknown): IssueTimelineEvent[] | undefined {
     const rows = (raw as { events?: unknown } | null)?.events;
     if (!Array.isArray(rows)) return undefined;
@@ -344,7 +346,8 @@ export function useIssueDetail(id?: string, seed?: IssueRecord | null, reloadTok
     const live = useIssueRefresh();
     const [issue, setIssue] = useCachedState<IssueRecord>(id ? `issues/${id}` : undefined, undefined, (raw) => issueOf(raw), { fallback: seed ?? null });
     const [keptEvents, setEvents] = useCachedState<IssueTimelineEvent[]>(id ? `issues/${id}/timeline` : undefined, undefined, (raw) => eventsOf(raw));
-    const events = keptEvents ?? [];
+    // One empty list, not a new one each render: screens key effects on it.
+    const events = keptEvents ?? NO_EVENTS;
     // A kept thread is already the answer to show while the server is asked again.
     const [loaded, setLoaded] = useState(keptEvents != null);
     const [failed, setFailed] = useState(false);
