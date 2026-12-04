@@ -2,6 +2,17 @@
 // key. Fleet-Ops offers it to the nearest available driver (her) with a countdown. A new job each
 // time, so a retry has a fresh countdown.
 var headers = { Authorization: 'Bearer ' + API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' };
+
+// Fleet-Ops offers a job only to a driver who is online, available and near the pickup. Several
+// devices sign in as her during a capture, and one of them may have left her otherwise, so set
+// her that way first (where this flow put the phone).
+if (OFFER_DRIVER_ID) {
+    var ready = http.put(API_URL + '/v1/drivers/' + OFFER_DRIVER_ID, {
+        headers: headers,
+        body: JSON.stringify({ online: true, status: 'available', current_status: 'available', latitude: Number(LATITUDE), longitude: Number(LONGITUDE) }),
+    });
+    if (ready.status >= 300) console.log('Could not set ' + OFFER_DRIVER_ID + ' ready: HTTP ' + ready.status + ' ' + String(ready.body).slice(0, 200));
+}
 var response = http.post(API_URL + '/v1/orders', {
     headers: headers,
     body: JSON.stringify({
@@ -37,6 +48,11 @@ if (OFFER_DRIVER_ID) {
             }
         }
     }
-    if (!listed) throw new Error('Fleet-Ops did not offer ' + id + ' to ' + OFFER_DRIVER_ID + ' within 45 seconds');
+    if (!listed) {
+        // Say why: matching needs her online, available and within reach of the pickup.
+        var driver = http.get(API_URL + '/v1/drivers/' + OFFER_DRIVER_ID, { headers: headers });
+        var d = driver.status < 300 ? json(driver.body) : {};
+        throw new Error('Fleet-Ops did not offer ' + id + ' to ' + OFFER_DRIVER_ID + ' within 45 seconds (online ' + d.online + ', status ' + d.status + ', location ' + JSON.stringify(d.location) + ')');
+    }
     console.log('Offered ' + id + ' to ' + OFFER_DRIVER_ID);
 }
