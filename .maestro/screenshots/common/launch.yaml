@@ -9,7 +9,7 @@ appId: ${APP_ID}
       clearState: true
       permissions:
           all: allow
-- runFlow: common/allow-alert.yaml
+- runFlow: allow-alert.yaml
 # A session that survived the clean start (iOS keeps the keychain) is signed out, so every run
 # starts on the welcome screen.
 - extendedWaitUntil:
