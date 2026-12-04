@@ -103,4 +103,4 @@ appId: ${APP_ID}
       timeout: 30000
 - waitForAnimationToEnd:
       timeout: 3000
-- takeScreenshot: navigator-app-incoming-offer${SHOT_SUFFIX}
+- takeScreenshot: navigator-app-offer-dialog${SHOT_SUFFIX}
