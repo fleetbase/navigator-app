@@ -32,10 +32,29 @@ appId: ${APP_ID}
 - tapOn:
       id: sign-in-password-input
 - inputText: ${DRIVER_PASSWORD}
-- hideKeyboard
+# On iOS, hideKeyboard presses Return, which signs in from the password field. A tap on the title
+# (inside the form's scroll view, keyboardShouldPersistTaps="handled") only puts the keyboard away.
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - hideKeyboard
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - tapOn:
+                text: Sign in with email
+- waitForAnimationToEnd:
+      timeout: 3000
 - takeScreenshot: navigator-app-login-create-password${SHOT_SUFFIX}
-- tapOn:
-      id: sign-in-submit
+- runFlow:
+      when:
+          visible:
+              id: sign-in-submit
+      commands:
+          - tapOn:
+                id: sign-in-submit
 # First-run steps, when the system did not already grant what they ask for.
 - extendedWaitUntil:
       visible:

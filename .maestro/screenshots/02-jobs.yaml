@@ -6,9 +6,11 @@ appId: ${APP_ID}
 ---
 - tapOn:
       id: tab-Orders
+# The route's order is in progress, so it is the current job at the top (jobs-current); only its
+# tracking number carries the order's id there.
 - extendedWaitUntil:
       visible:
-          id: order-${ROUTE_ORDER}
+          id: order-${ROUTE_ORDER}-tracking
       timeout: 90000
 - waitForAnimationToEnd:
       timeout: 5000
@@ -29,7 +31,7 @@ appId: ${APP_ID}
 
 # The order on the route: four drops, two done.
 - tapOn:
-      id: order-${ROUTE_ORDER}
+      id: order-${ROUTE_ORDER}-tracking
 - extendedWaitUntil:
       visible:
           id: order-sheet-header
