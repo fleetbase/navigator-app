@@ -15891,7 +15891,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-maps@npm:^1.20.0":
+"react-native-maps@npm:1.29.0":
   version: 1.29.0
   resolution: "react-native-maps@npm:1.29.0"
   dependencies:
@@ -15904,6 +15904,22 @@ __metadata:
     react-native-web:
       optional: true
   checksum: d67dfb48e1abc608e9923e7aab627045a48ff05639238a9c2dd24e8f22bcd88fa24d2c3e704becf561fb00ee869d5e4052c3f65f28f257e6ddbfb62b51b00986
+  languageName: node
+  linkType: hard
+
+"react-native-maps@patch:react-native-maps@npm%3A1.29.0#./.yarn/patches/react-native-maps-npm-1.29.0-5ae0d8045d.patch::locator=%40fleetbase%2Fnavigator-app%40workspace%3A.":
+  version: 1.29.0
+  resolution: "react-native-maps@patch:react-native-maps@npm%3A1.29.0#./.yarn/patches/react-native-maps-npm-1.29.0-5ae0d8045d.patch::version=1.29.0&hash=a49c99&locator=%40fleetbase%2Fnavigator-app%40workspace%3A."
+  dependencies:
+    "@types/geojson": ^7946.0.13
+  peerDependencies:
+    react: ">= 18.3.1"
+    react-native: ">= 0.76.0"
+    react-native-web: ">= 0.11"
+  peerDependenciesMeta:
+    react-native-web:
+      optional: true
+  checksum: 6ef5787a11745cc49dae621cd9dd573230b5766f94be5040a4eb703dddae7a76034798f3854b85a17688dd6d7f0b70c9e1434b865465912851720f170e7a4709
   languageName: node
   linkType: hard
 
