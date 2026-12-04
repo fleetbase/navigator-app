@@ -78,21 +78,26 @@ appId: ${APP_ID}
 - waitForAnimationToEnd:
       timeout: 5000
 
-- runScript: common/make-offer.js
 # The capture's stack has no live updates (only the API is tunnelled), so the ring never reaches
 # the phone. Opening the app again does the same: an offer with a countdown that is open when the
-# app starts rises at once. Its data is kept, so she is still signed in. Well inside 90 seconds.
-- stopApp
-- launchApp:
-      appId: ${APP_ID}
-      clearState: false
-- runFlow: common/allow-alert.yaml
-# The deck's Accept is there once a card is on top (another device's offer to her may be the one
-# on top: that is an incoming offer as well).
-- extendedWaitUntil:
-      visible:
-          id: incoming-offer-accept
-      timeout: 45000
+# app starts rises at once. Its data is kept, so she is still signed in. Tried up to three times,
+# each with a new job (so its 90 seconds are never close to running out): the CI emulator draws
+# in software and can stall the app as the map opens, and Android then closes it.
+# The deck's Accept is there once a card is on top (an earlier try's offer may be the one on top:
+# that is an incoming offer as well).
+- retry:
+      maxRetries: 2
+      commands:
+          - runScript: common/make-offer.js
+          - stopApp
+          - launchApp:
+                appId: ${APP_ID}
+                clearState: false
+          - runFlow: common/allow-alert.yaml
+          - extendedWaitUntil:
+                visible:
+                    id: incoming-offer-accept
+                timeout: 40000
 - waitForAnimationToEnd:
       timeout: 3000
 - takeScreenshot: navigator-app-offer-dialog${SHOT_SUFFIX}
