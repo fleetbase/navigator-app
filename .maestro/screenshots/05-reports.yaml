@@ -7,12 +7,11 @@ appId: ${APP_ID}
           id: link-FuelLog
       direction: DOWN
       timeout: 20000
-- tapOn:
-      id: link-FuelLog
-- extendedWaitUntil:
-      visible:
-          id: fuel-${FUEL_REPORT}
-      timeout: 60000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: link-FuelLog
+          SCREEN: fuel-${FUEL_REPORT}
 - waitForAnimationToEnd:
       timeout: 5000
 - takeScreenshot: navigator-app-fuel-reports-screen${SHOT_SUFFIX}
@@ -50,6 +49,7 @@ appId: ${APP_ID}
       commands:
           - tapOn:
                 id: fuel-scan-type-in
+- runFlow: common/allow-alert.yaml
 - extendedWaitUntil:
       visible:
           id: fuel-create
@@ -85,12 +85,11 @@ appId: ${APP_ID}
           id: link-Issues
       direction: DOWN
       timeout: 20000
-- tapOn:
-      id: link-Issues
-- extendedWaitUntil:
-      visible:
-          id: issue-${ISSUE}
-      timeout: 60000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: link-Issues
+          SCREEN: issue-${ISSUE}
 - waitForAnimationToEnd:
       timeout: 5000
 - takeScreenshot: navigator-app-issues-list${SHOT_SUFFIX}

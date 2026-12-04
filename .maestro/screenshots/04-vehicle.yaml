@@ -3,12 +3,11 @@
 # before the next run. Ends on Me.
 appId: ${APP_ID}
 ---
-- tapOn:
-      id: tab-Account
-- extendedWaitUntil:
-      visible:
-          id: account-identity
-      timeout: 60000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: tab-Account
+          SCREEN: account-identity
 - waitForAnimationToEnd:
       timeout: 5000
 - takeScreenshot: navigator-app-account-screen${SHOT_SUFFIX}
@@ -30,12 +29,11 @@ appId: ${APP_ID}
           id: account-vehicle
       direction: DOWN
       timeout: 20000
-- tapOn:
-      id: account-vehicle
-- extendedWaitUntil:
-      visible:
-          id: vehicle-identity
-      timeout: 60000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: account-vehicle
+          SCREEN: vehicle-identity
 - waitForAnimationToEnd:
       timeout: 5000
 - takeScreenshot: navigator-app-vehicle-details${SHOT_SUFFIX}

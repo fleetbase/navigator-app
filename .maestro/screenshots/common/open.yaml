@@ -1,0 +1,15 @@
+# Opens ${SCREEN} from the link ${LINK} and waits for it. A tap can be lost: on iOS one that lands
+# while a scroll is still settling only stops the scroll. So it tries again, tapping the link only
+# if it is still there (a screen that opened but loads slowly is just waited for again).
+appId: ${APP_ID}
+---
+- retry:
+      maxRetries: 2
+      commands:
+          - tapOn:
+                id: ${LINK}
+                optional: true
+          - extendedWaitUntil:
+                visible:
+                    id: ${SCREEN}
+                timeout: 30000

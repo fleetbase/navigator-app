@@ -1,0 +1,12 @@
+# iOS asks for the camera even though launchApp allows every permission, and its alert covers the
+# app (and outlives a relaunch). Allow it if it is there. The app's own Allow buttons are only on
+# the permission primers after sign-in, which no flow that uses this reaches.
+appId: ${APP_ID}
+---
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - tapOn:
+                text: Allow
+                optional: true
