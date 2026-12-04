@@ -35,6 +35,11 @@ target 'NavigatorApp' do
   pod 'GoogleUtilities', :modular_headers => true
   pod 'RecaptchaInterop', :modular_headers => true
 
+  # react-native-background-geolocation 5.1.1 asks for TSLocationManager '~> 4.1.0', which now
+  # resolves to builds newer than our Transistorsoft licence covers (the SDK checks its own build
+  # date against the licence's max_build_stamp, 2026-05-02). 4.1.7 was released 2026-04-30.
+  pod 'TSLocationManager', '4.1.7'
+
   use_react_native!(
     :path => config[:reactNativePath],
     # An absolute path to your application root.

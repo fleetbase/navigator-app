@@ -1,20 +1,20 @@
-> v3.0.1 ~ "Straight to testers"
+> v3.0.4 ~ "Licensed tracking"
 
 ---
 
 ## Highlights
 
-- **Every version tag goes to testers.** A new Store Release workflow builds the release app on each `v*` tag and sends iOS to TestFlight (Internal Testers) and Android to the Google Play internal track. Run it by hand to rebuild a tag, or to choose the platform, the TestFlight group or the Play track.
-- **Build numbers come from the stores**: one past the highest build App Store Connect has for the version, and one past the highest version code on Google Play, so the project never needs editing for a release.
-- **Signing looks after itself**: the workflow registers the Live Activity extension's bundle id if needed and reuses, or creates, App Store profiles for the distribution certificate it is given.
-- **Android Studio's Generate Signed Bundle works again** with the release signing check.
+- **Background location is licensed again on Android and iOS.** The app moves to react-native-background-geolocation 5.1.1, the version Fleetbase's Transistorsoft licence is issued for. Android release builds no longer show "LICENSE VALIDATION FAILURE", and tracking runs without the evaluation limits.
+- **The native location SDK is pinned** to builds the licence covers: tslocationmanager 4.1.3 on Android and TSLocationManager 4.1.7 on iOS. The plugin asks for these by range, and newer builds fail the licence's build-date check.
+- Tracking itself works as before: positions while the driver is online, with the app in the background or closed, and after a reboot, with the same upload to the driver's track endpoint.
 
 ---
 
 ## Upgrading
 
-- The workflow needs these repository secrets: `NAVIGATOR_ENV_PROD` (the whole `.env.prod`), `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `IOS_DISTRIBUTION_P12_BASE64`, `IOS_DISTRIBUTION_P12_PASSWORD`, `ANDROID_UPLOAD_KEYSTORE_BASE64`, `ANDROID_UPLOAD_STORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON` and `GOOGLE_SERVICES_JSON`. `SENTRY_AUTH_TOKEN` and `SENTRY_ORG` are optional.
-- Needs a Fleetbase server with **fleetbase/fleetops v0.7.4** and **fleetbase/core-api v2.0.6** (Fleetbase v0.9.0), as v3.0.0 does.
+- Release builds need a version 5 licence key **on both platforms**: `TRANSISTORSOFT_LICENSE_KEY_ANDROID` and `TRANSISTORSOFT_LICENSE_KEY_IOS`. Each key is issued for one OS and the app's bundle id (Transistorsoft dashboard, "New" tab). Version 4 keys are rejected. Debug builds run without one.
+- A branded build with a different bundle id needs its own pair of keys.
+- iOS: run `pod install` after updating.
 
 ---
 

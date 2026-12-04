@@ -260,6 +260,23 @@ jobs:
                   distribution: 'temurin'
                   java-version: '21'
 
+            # Opens the key with the secrets before the half-hour build, so a wrong password or a
+            # different keystore fails here in seconds, saying which.
+            - name: Check the upload key
+              env:
+                  STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+                  KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+                  KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+              run: |
+                  ks="$RUNNER_TEMP/upload.keystore"
+                  keytool -list -keystore "$ks" -storepass:env STORE_PASSWORD >/dev/null 2>&1 \
+                      || { echo "::error::ANDROID_UPLOAD_STORE_PASSWORD does not open ANDROID_UPLOAD_KEYSTORE_BASE64"; exit 1; }
+                  keytool -list -keystore "$ks" -storepass:env STORE_PASSWORD -alias "$KEY_ALIAS" >/dev/null 2>&1 \
+                      || { echo "::error::The keystore has no key named ANDROID_UPLOAD_KEY_ALIAS"; exit 1; }
+                  keytool -certreq -keystore "$ks" -storepass:env STORE_PASSWORD -alias "$KEY_ALIAS" -keypass:env KEY_PASSWORD -file /dev/null >/dev/null 2>&1 \
+                      || { echo "::error::ANDROID_UPLOAD_KEY_PASSWORD does not open the key (the store password did open the keystore)"; exit 1; }
+                  echo "Upload key opens with the secrets"
+
             - uses: android-actions/setup-android@v3
               with:
                   packages: platform-tools

@@ -2580,7 +2580,7 @@ __metadata:
     react-dom: 19.2.7
     react-native: 0.86.0
     react-native-background-fetch: ^4.2.7
-    react-native-background-geolocation: ^4.18.6
+    react-native-background-geolocation: 5.1.1
     react-native-bootsplash: ^5.3.0
     react-native-calendar-strip: ^2.2.6
     react-native-collapsible: ^1.6.2
@@ -6901,6 +6901,13 @@ __metadata:
   version: 1.0.0
   resolution: "@transistorsoft/background-fetch-types@npm:1.0.0"
   checksum: 971439994e7902aff8c1ba710df1967bcf8b0dd530cfb7d6374620a04d5859cc3d87637de975e0c33057db2412992f1ec8fd0d8644ea95fc711da96295fb7b5f
+  languageName: node
+  linkType: hard
+
+"@transistorsoft/background-geolocation-types@npm:^5.1.0":
+  version: 5.3.9
+  resolution: "@transistorsoft/background-geolocation-types@npm:5.3.9"
+  checksum: d34758c7936aa2f9752169d472e82245eac87085fe66cccbdf83045c1ea296475b76a54fb0c77aeb67a2cd9ecc359880c4322e26a4a4601713b94b6e1e3d244d
   languageName: node
   linkType: hard
 
@@ -15624,19 +15631,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-background-fetch@npm:~4.2.6":
-  version: 4.2.9
-  resolution: "react-native-background-fetch@npm:4.2.9"
-  checksum: 65d5aa4b82ac9335b399d57258c1eaa0cdc1f26790e39a0c1f121477ba524941f9c6d6eb55a5dc86da79e2623de79a40d700b1296df56094b98dda284c1965b1
-  languageName: node
-  linkType: hard
-
-"react-native-background-geolocation@npm:^4.18.6":
-  version: 4.19.4
-  resolution: "react-native-background-geolocation@npm:4.19.4"
+"react-native-background-geolocation@npm:5.1.1":
+  version: 5.1.1
+  resolution: "react-native-background-geolocation@npm:5.1.1"
   dependencies:
-    react-native-background-fetch: ~4.2.6
-  checksum: d3cb50ca53635d7d9c5ff653df30b3130c587616404f5156f0fe0682c413b72a5eecbdb66bb9a474ffecbdc3a7bb7e9c860b92dbeeefd8b5f4c1fd1fd5568719
+    "@babel/runtime": ^7.26.0
+    "@transistorsoft/background-geolocation-types": ^5.1.0
+    tslib: ^2.6.3
+  checksum: a23cf5299e757df1826cde114caa3b5cc483cb4d1eb4d8737d28db72680cb3aa6cbbeea4c8dc624257819c1a0a3534c553d78dd8d6c63b3ec9eb2fa613d62809
   languageName: node
   linkType: hard
 
@@ -17995,6 +17997,13 @@ __metadata:
   version: 2.8.1
   resolution: "tslib@npm:2.8.1"
   checksum: e4aba30e632b8c8902b47587fd13345e2827fa639e7c3121074d5ee0880723282411a8838f830b55100cbe4517672f84a2472667d355b81e8af165a55dc6203a
+  languageName: node
+  linkType: hard
+
+"tslib@npm:^2.6.3":
+  version: 2.9.1
+  resolution: "tslib@npm:2.9.1"
+  checksum: 40f590cef617a6ad220ac521a0dd8b8c48faf1494468c195c792dc212b293260b7606ffd505aa52328a07954304e5c2631eb8f884034db2286a98efd1aa1686f
   languageName: node
   linkType: hard
 
