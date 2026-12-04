@@ -1,18 +1,16 @@
-> v3.0.2 ~ "Ready for branded builds"
+> v3.0.3 ~ "Steady maps on Android"
 
 ---
 
 ## Highlights
 
-- **A build's own push app.** A build that sets `FLEETBASE_PUSH_APP` (a push app's key from Fleet-Ops) registers its devices with it, so its pushes go out with that app's own APNs and Firebase settings instead of the server's. This is what a customer's own branded Navigator needs on Fleetbase Cloud. Without it, nothing changes.
-- **Permission prompts in the build's own name.** The camera, location, microphone, motion and photo prompts on iPhone say the app's name rather than "Navigator", and explain plainly that location is shared with dispatch while the driver is online.
+- **Fixes a crash on Android when a map opens.** If a map's padding arrived before Google Maps had finished loading the map, the app closed. This could happen on Home, Jobs, an order, the offers screen or the route optimiser, most often on slower phones. The padding now waits until the map is ready.
 
 ---
 
 ## Upgrading
 
-- Optional: set `FLEETBASE_PUSH_APP` in a branded build's env to send its pushes through its own push app (Fleet-Ops → Settings → Push Apps).
-- Google Play asks every app that uses background location for a declaration in Play Console (App content → Sensitive permissions), with a short video of the feature. A branded build needs its own.
+- Nothing to change. Needs a Fleetbase server with **fleetbase/fleetops v0.7.4** and **fleetbase/core-api v2.0.6** (Fleetbase v0.9.0), as v3.0.0 does.
 
 ---
 
