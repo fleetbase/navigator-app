@@ -6,7 +6,7 @@
  * none at all.
  */
 import { useEffect, useRef } from 'react';
-import { AccessibilityInfo, Animated, Easing } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform } from 'react-native';
 
 let reduceMotion: boolean | undefined;
 void AccessibilityInfo.isReduceMotionEnabled()
@@ -22,7 +22,7 @@ export function Entrance({ index, children }: { index: number; children: React.R
 
     useEffect(() => {
         if (!animate) return;
-        const animation = Animated.timing(progress, { toValue: 1, duration: 350, delay: index * 60, easing: Easing.out(Easing.ease), useNativeDriver: true });
+        const animation = Animated.timing(progress, { toValue: 1, duration: 350, delay: index * 60, easing: Easing.out(Easing.ease), useNativeDriver: Platform.OS !== 'android' }); // JS-driven on Android: see Jobs' Rise
         animation.start();
         return () => animation.stop();
         // Runs once, when the card first appears.

@@ -7,7 +7,7 @@
  */
 import { StopBadge } from '../../ui/RouteMap';
 import React, { useEffect, useRef } from 'react';
-import { AccessibilityInfo, Animated, View } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { XStack, YStack, useTheme } from 'tamagui';
 import { Body, Caption, Secondary } from '../../ui/Text';
@@ -35,7 +35,9 @@ export function Rise({ delay = 0, children }: { delay?: number; children: React.
             .then((reduced) => {
                 if (cancelled) return;
                 if (reduced) progress.setValue(1);
-                else Animated.timing(progress, { toValue: 1, duration: 320, delay, useNativeDriver: true }).start();
+                // JS-driven on Android, as Jobs' Rise: a native-driven opacity can be lost when the view is
+                // reattached, leaving the card invisible.
+                else Animated.timing(progress, { toValue: 1, duration: 320, delay, useNativeDriver: Platform.OS !== 'android' }).start();
             });
         return () => {
             cancelled = true;

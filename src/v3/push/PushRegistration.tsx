@@ -11,17 +11,25 @@
  * whether this is a development build. Apple issues development builds tokens
  * that only its sandbox push service accepts, so the server has to know.
  *
+ * A build with its own push app in Fleet-Ops (FLEETBASE_PUSH_APP, a `push_app_…` key)
+ * sends it too, so its pushes go out with that app's own APNs and Firebase settings
+ * rather than the server-wide ones; without it the server's settings are used.
+ *
  * Signing out tells the server too (`unregisterThisDevice`), so a phone handed
  * to someone else stops receiving the last driver's notifications.
  */
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
+import Config from 'react-native-config';
 import * as DeviceInfo from 'react-native-device-info';
 import { useFleetbase } from '../api';
 
 type Adapter = ReturnType<typeof useFleetbase>['adapter'];
 
 let registered: { driverId: string; token: string } | null = null;
+
+/** The build's push app key, when it has one. */
+const pushApp = (Config.FLEETBASE_PUSH_APP ?? '').trim();
 
 const safe = async <T,>(read: () => T | Promise<T>): Promise<T | undefined> => {
     try {
@@ -80,7 +88,7 @@ export function PushRegistration({ driverId, deviceToken }: { driverId?: string;
             const details = await describeDevice();
             if (!alive) return;
             try {
-                await adapter.post(`drivers/${driverId}/register-device`, { token: deviceToken, platform: Platform.OS, ...details });
+                await adapter.post(`drivers/${driverId}/register-device`, { token: deviceToken, platform: Platform.OS, ...details, ...(pushApp ? { push_app: pushApp } : {}) });
                 registered = { driverId, token: deviceToken };
             } catch {
                 // Tried again the next time the app opens or the token changes.

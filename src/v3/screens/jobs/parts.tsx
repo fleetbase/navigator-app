@@ -6,7 +6,7 @@
  * draw them so the three Jobs views and the order screen read as one product.
  */
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, View } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { XStack, YStack, useTheme } from 'tamagui';
 import { Body, Caption } from '../../ui/Text';
@@ -590,7 +590,10 @@ export function Rise({ index = 0, children }: { index?: number; children: React.
     const reduced = useReducedMotion();
     const progress = useRef(new Animated.Value(0)).current;
     useEffect(() => {
-        const animation = Animated.timing(progress, { toValue: 1, duration: 320, delay: Math.min(index, 8) * 50, useNativeDriver: true });
+        // JS-driven on Android: a native-driven opacity there is lost when the list detaches and
+        // reattaches the view (Jobs' Orders view after Route, the current job in the list header),
+        // and the row comes back at 0, invisible. Driven from JS, the finished value is kept.
+        const animation = Animated.timing(progress, { toValue: 1, duration: 320, delay: Math.min(index, 8) * 50, useNativeDriver: Platform.OS !== 'android' });
         animation.start();
         return () => animation.stop();
         // Runs once per row: a re-render must not replay the entrance.
