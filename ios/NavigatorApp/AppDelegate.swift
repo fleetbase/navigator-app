@@ -3,6 +3,7 @@ import React_RCTAppDelegate
 import ReactAppDependencyProvider
 import UIKit
 import GoogleSignIn
+import TSBackgroundFetch
 
 class AppDelegate: RCTAppDelegate {
     override func application(
@@ -13,6 +14,10 @@ class AppDelegate: RCTAppDelegate {
         NavigatorNotificationActionBuffer.start()
          // Initialize ReactNativeNotifications
         RNNotifications.startMonitorNotifications()
+
+        // [REQUIRED by react-native-background-geolocation 5] registers the background-fetch
+        // task (com.transistorsoft.fetch) before launch finishes, as iOS requires.
+        TSBackgroundFetch.sharedInstance().didFinishLaunching()
 
         moduleName = "NavigatorApp"
         dependencyProvider = RCTAppDependencyProvider()

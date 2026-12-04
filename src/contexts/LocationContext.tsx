@@ -107,20 +107,25 @@ export const LocationProvider = ({ children }) => {
         [location, adapter]
     );
 
-    // Get the HTTP configuration for background geolocation tracking
+    // Where and how background geolocation uploads positions. SDK v5 groups its settings: the
+    // address, headers and root property under `http`, the body template under `persistence`.
     const getHttpConfig = useCallback(() => {
         if (!adapter || !driver?.id || !authToken) return {};
 
         return {
-            url: `${adapter.host}/${adapter.namespace}/drivers/${driver.id}/track`,
-            headers: {
-                Authorization: `Bearer ${authToken}`,
-                'Content-Type': 'application/json',
-                'User-Agent': '@fleetbase/navigator-app',
+            http: {
+                url: `${adapter.host}/${adapter.namespace}/drivers/${driver.id}/track`,
+                headers: {
+                    Authorization: `Bearer ${authToken}`,
+                    'Content-Type': 'application/json',
+                    'User-Agent': '@fleetbase/navigator-app',
+                },
+                rootProperty: '.',
             },
-            httpRootProperty: '.',
-            locationTemplate:
-                '{"latitude":<%= latitude %>,"longitude":<%= longitude %>,"heading":<%= heading %>,"speed":<%= speed %>,"altitude":<%= altitude %>,"timestamp":"<%= timestamp %>","activity":"<%= activity.type %>","is_moving":<%= is_moving %>,"battery":{"level":<%= battery.level %>,"is_charging":<%= battery.is_charging %>}}',
+            persistence: {
+                locationTemplate:
+                    '{"latitude":<%= latitude %>,"longitude":<%= longitude %>,"heading":<%= heading %>,"speed":<%= speed %>,"altitude":<%= altitude %>,"timestamp":"<%= timestamp %>","activity":"<%= activity.type %>","is_moving":<%= is_moving %>,"battery":{"level":<%= battery.level %>,"is_charging":<%= battery.is_charging %>}}',
+            },
         };
     }, [adapter, driver?.id, authToken]);
 
@@ -147,22 +152,26 @@ export const LocationProvider = ({ children }) => {
         console.warn('[BackgroundGeolocation] onLocationError:', error);
     }, []);
 
-    // Function to start tracking.
+    // Function to start tracking. (SDK v5 answers with a promise only; it ignores callbacks.)
     const startTracking = useCallback(() => {
         if (!canTrackLocation) return;
 
-        BackgroundGeolocation.start(() => {
-            setIsTracking(true);
-            console.log('[BackgroundGeolocation] Tracking started');
-        });
+        BackgroundGeolocation.start()
+            .then(() => {
+                setIsTracking(true);
+                console.log('[BackgroundGeolocation] Tracking started');
+            })
+            .catch((error) => console.warn('[BackgroundGeolocation] start failed:', error));
     }, [canTrackLocation]);
 
     // Function to stop tracking.
     const stopTracking = useCallback(() => {
-        BackgroundGeolocation.stop(() => {
-            setIsTracking(false);
-            console.log('[BackgroundGeolocation] Tracking stopped');
-        });
+        BackgroundGeolocation.stop()
+            .then(() => {
+                setIsTracking(false);
+                console.log('[BackgroundGeolocation] Tracking stopped');
+            })
+            .catch((error) => console.warn('[BackgroundGeolocation] stop failed:', error));
     }, []);
 
     useEffect(() => {
@@ -174,34 +183,40 @@ export const LocationProvider = ({ children }) => {
         let isActive = true;
         const subscriptions = [];
 
-        BackgroundGeolocation.ready(
-            {
+        // SDK v5's grouped ("compound") config; `ready` answers with a promise only.
+        BackgroundGeolocation.ready({
+            geolocation: {
+                desiredAccuracy: BackgroundGeolocation.DesiredAccuracy.High,
+                distanceFilter: 10,
+                stopTimeout: 1,
+            },
+            app: {
                 backgroundPermissionRationale: {
                     title: `Allow ${appName()} to access your location`,
                     message: `${appName()} collects precise location data to enable real-time driver tracking and order progress updates for your organization’s dispatchers and operations team, even when the app is closed or not in use. Location is collected while you are online and is sent securely to your organization.`,
                     positiveAction: 'Allow',
                     negativeAction: 'Deny',
                 },
-                desiredAccuracy: BackgroundGeolocation.DESIRED_ACCURACY_HIGH,
-                distanceFilter: 10,
                 stopOnTerminate: false,
                 startOnBoot: true,
-                stopTimeout: 1,
-                debug: false,
                 // A parked driver does not move, and without movement nothing is recorded. The
                 // heartbeat asks for a position once a minute anyway (see onHeartbeat), so
                 // dispatch and the order's ETA are never working from a position minutes old.
                 heartbeatInterval: 60,
                 preventSuspend: true,
-                ...getHttpConfig(),
             },
-            (state) => {
+            logger: {
+                debug: false,
+            },
+            ...getHttpConfig(),
+        })
+            .then((state) => {
                 console.log('[BackgroundGeolocation] is ready:', state);
                 if (isActive) {
                     startTracking();
                 }
-            }
-        );
+            })
+            .catch((error) => console.warn('[BackgroundGeolocation] ready failed:', error));
 
         // Subscribe to location events.
         subscriptions.push(BackgroundGeolocation.onLocation(onLocation, onLocationError));
@@ -228,7 +243,7 @@ export const LocationProvider = ({ children }) => {
          * otherwise positions keep going to the old address with the old token.
          */
         const http = getHttpConfig();
-        if (http.url) {
+        if (http.http?.url) {
             BackgroundGeolocation.setConfig(http).catch(() => {});
         }
 
