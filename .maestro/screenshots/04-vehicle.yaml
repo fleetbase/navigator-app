@@ -29,6 +29,7 @@ appId: ${APP_ID}
           id: account-vehicle
       direction: DOWN
       timeout: 20000
+      centerElement: true
 - runFlow:
       file: common/open.yaml
       env:
@@ -77,6 +78,7 @@ appId: ${APP_ID}
           id: inspection-row-${INSPECTION_FAILED}
       direction: DOWN
       timeout: 30000
+      centerElement: true
 - tapOn:
       id: inspection-row-${INSPECTION_FAILED}
 - extendedWaitUntil:

@@ -3,12 +3,11 @@
 # Chats.
 appId: ${APP_ID}
 ---
-- tapOn:
-      id: tab-Inbox
-- extendedWaitUntil:
-      visible:
-          id: channel-${DISPATCH_CHAT}
-      timeout: 90000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: tab-Inbox
+          SCREEN: channel-${DISPATCH_CHAT}
 - waitForAnimationToEnd:
       timeout: 5000
 - takeScreenshot: navigator-app-chats-screen${SHOT_SUFFIX}

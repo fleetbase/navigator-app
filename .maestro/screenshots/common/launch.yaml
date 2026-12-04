@@ -28,6 +28,7 @@ appId: ${APP_ID}
                     id: sign-out
                 direction: DOWN
                 timeout: 20000
+                centerElement: true
           - tapOn:
                 id: sign-out
           - tapOn:

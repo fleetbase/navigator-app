@@ -4,14 +4,13 @@
 # next run. Ends on Jobs.
 appId: ${APP_ID}
 ---
-- tapOn:
-      id: tab-Orders
 # The route's order is in progress, so it is the current job at the top (jobs-current); only its
 # tracking number carries the order's id there.
-- extendedWaitUntil:
-      visible:
-          id: order-${ROUTE_ORDER}-tracking
-      timeout: 90000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: tab-Orders
+          SCREEN: order-${ROUTE_ORDER}-tracking
 - waitForAnimationToEnd:
       timeout: 5000
 - takeScreenshot: navigator-app-orders-screen${SHOT_SUFFIX}
