@@ -132,16 +132,7 @@ appId: ${APP_ID}
                 visible:
                     id: proof-signature-pad
                 timeout: 30000
-          - swipe:
-                from:
-                    id: proof-signature-pad
-                direction: RIGHT
-                duration: 900
-          - swipe:
-                from:
-                    id: proof-signature-pad
-                direction: UP
-                duration: 700
+          - runFlow: common/signature.yaml
           - waitForAnimationToEnd:
                 timeout: 3000
           - takeScreenshot: navigator-app-proof-create-signature${SHOT_SUFFIX}
