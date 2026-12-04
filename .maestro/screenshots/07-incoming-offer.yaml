@@ -74,33 +74,25 @@ appId: ${APP_ID}
           id: tab-bar
       timeout: 60000
 - runFlow: common/allow-alert.yaml
-# Home settled before the job is made: the offer must arrive while the app is open.
+# Home settled (signed in, past onboarding) before the job is made.
 - waitForAnimationToEnd:
       timeout: 5000
 
 - runScript: common/make-offer.js
-# It rings at once; if the ring is missed, a refresh of the offers (leaving Home and coming back)
-# still raises it, as a job that appeared while the app was open. Well inside its 90 seconds.
-- extendedWaitUntil:
-      visible:
-          id: incoming-offer
-      timeout: 25000
-      optional: true
-- runFlow:
-      when:
-          notVisible:
-              id: incoming-offer
-      commands:
-          - tapOn:
-                id: tab-Orders
-          - tapOn:
-                id: tab-Today
+# The capture's stack has no live updates (only the API is tunnelled), so the ring never reaches
+# the phone. Opening the app again does the same: an offer with a countdown that is open when the
+# app starts rises at once. Its data is kept, so she is still signed in. Well inside 90 seconds.
+- stopApp
+- launchApp:
+      appId: ${APP_ID}
+      clearState: false
+- runFlow: common/allow-alert.yaml
 # The deck's Accept is there once a card is on top (another device's offer to her may be the one
 # on top: that is an incoming offer as well).
 - extendedWaitUntil:
       visible:
           id: incoming-offer-accept
-      timeout: 30000
+      timeout: 45000
 - waitForAnimationToEnd:
       timeout: 3000
 - takeScreenshot: navigator-app-offer-dialog${SHOT_SUFFIX}
