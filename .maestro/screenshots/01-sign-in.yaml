@@ -20,12 +20,11 @@ appId: ${APP_ID}
       timeout: 60000
 # Before typing: the phone screen as a driver first sees it.
 - takeScreenshot: navigator-app-login-create${SHOT_SUFFIX}
-- tapOn:
-      id: otp-use-password
-- extendedWaitUntil:
-      visible:
-          id: sign-in-email-input
-      timeout: 30000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: otp-use-password
+          SCREEN: sign-in-email-input
 - tapOn:
       id: sign-in-email-input
 - inputText: ${DRIVER_EMAIL}

@@ -3,6 +3,7 @@
 # Chats.
 appId: ${APP_ID}
 ---
+- runFlow: common/allow-alert.yaml
 - runFlow:
       file: common/open.yaml
       env:
@@ -11,12 +12,11 @@ appId: ${APP_ID}
 - waitForAnimationToEnd:
       timeout: 5000
 - takeScreenshot: navigator-app-chats-screen${SHOT_SUFFIX}
-- tapOn:
-      id: channel-${DISPATCH_CHAT}
-- extendedWaitUntil:
-      visible:
-          id: conversation-feed
-      timeout: 60000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: channel-${DISPATCH_CHAT}
+          SCREEN: conversation-feed
 # The photo is the slow part: wait for it, but take the conversation without it rather than none.
 - extendedWaitUntil:
       visible:
@@ -26,9 +26,8 @@ appId: ${APP_ID}
 - waitForAnimationToEnd:
       timeout: 8000
 - takeScreenshot: navigator-app-chat-conversation-screen${SHOT_SUFFIX}
-- tapOn:
-      id: conversation-back
-- extendedWaitUntil:
-      visible:
-          id: tab-bar
-      timeout: 30000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: conversation-back
+          SCREEN: tab-bar

@@ -2,6 +2,7 @@
 # not sent. Ends on Me.
 appId: ${APP_ID}
 ---
+- runFlow: common/allow-alert.yaml
 - scrollUntilVisible:
       element:
           id: link-FuelLog
@@ -16,12 +17,11 @@ appId: ${APP_ID}
 - waitForAnimationToEnd:
       timeout: 5000
 - takeScreenshot: navigator-app-fuel-reports-screen${SHOT_SUFFIX}
-- tapOn:
-      id: fuel-${FUEL_REPORT}
-- extendedWaitUntil:
-      visible:
-          id: fuel-report
-      timeout: 30000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: fuel-${FUEL_REPORT}
+          SCREEN: fuel-report
 - waitForAnimationToEnd:
       timeout: 5000
 - takeScreenshot: navigator-app-fuel-report-details${SHOT_SUFFIX}
@@ -30,12 +30,11 @@ appId: ${APP_ID}
 
 # A new report opens on the receipt camera. A simulator has no camera, so the camera offers to
 # type it in; an emulator's virtual camera runs, and its own "type it in" is used.
-- tapOn:
-      id: fuel-add
-- extendedWaitUntil:
-      visible:
-          id: fuel-scan-trouble-type|fuel-scan-type-in|fuel-create
-      timeout: 30000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: fuel-add
+          SCREEN: fuel-scan-trouble-type|fuel-scan-type-in|fuel-create
 - runFlow:
       when:
           visible:
@@ -95,27 +94,24 @@ appId: ${APP_ID}
 - waitForAnimationToEnd:
       timeout: 5000
 - takeScreenshot: navigator-app-issues-list${SHOT_SUFFIX}
-- tapOn:
-      id: issue-${ISSUE}
-- extendedWaitUntil:
-      visible:
-          id: issue-detail
-      timeout: 30000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: issue-${ISSUE}
+          SCREEN: issue-detail
 - waitForAnimationToEnd:
       timeout: 5000
 - takeScreenshot: navigator-app-issue-details${SHOT_SUFFIX}
-- tapOn:
-      id: issue-back
-- extendedWaitUntil:
-      visible:
-          id: issue-add
-      timeout: 30000
-- tapOn:
-      id: issue-add
-- extendedWaitUntil:
-      visible:
-          id: issue-create
-      timeout: 30000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: issue-back
+          SCREEN: issue-add
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: issue-add
+          SCREEN: issue-create
 - tapOn:
       id: issue-type-vehicle
 - tapOn:
@@ -129,15 +125,13 @@ appId: ${APP_ID}
 - waitForAnimationToEnd:
       timeout: 3000
 - takeScreenshot: navigator-app-create-issue-screen${SHOT_SUFFIX}
-- tapOn:
-      id: issue-back
-- extendedWaitUntil:
-      visible:
-          id: issues-screen
-      timeout: 30000
-- tapOn:
-      id: issue-back
-- extendedWaitUntil:
-      visible:
-          id: account-screen
-      timeout: 30000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: issue-back
+          SCREEN: issues-screen
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: issue-back
+          SCREEN: account-screen

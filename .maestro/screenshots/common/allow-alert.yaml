@@ -1,6 +1,7 @@
-# iOS asks for the camera even though launchApp allows every permission, and its alert covers the
-# app (and outlives a relaunch). Allow it if it is there. The app's own Allow buttons are only on
-# the permission primers after sign-in, which no flow that uses this reaches.
+# iOS can ask for a permission even though launchApp allows every one: the camera on the receipt
+# scanner, location (While Using, then Always) at any time. Its alert covers the app (and outlives
+# a relaunch), so allow whichever is up. The app's own Allow buttons are only on the permission
+# primers after sign-in, which flows skip before they use this.
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -10,3 +11,17 @@ appId: ${APP_ID}
           - tapOn:
                 text: Allow
                 optional: true
+          - runFlow:
+                when:
+                    visible:
+                        text: Allow While Using App
+                commands:
+                    - tapOn:
+                          text: Allow While Using App
+          - runFlow:
+                when:
+                    visible:
+                        text: Change to Always Allow
+                commands:
+                    - tapOn:
+                          text: Change to Always Allow

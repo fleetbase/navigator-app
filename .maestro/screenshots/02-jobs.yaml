@@ -4,6 +4,7 @@
 # next run. Ends on Jobs.
 appId: ${APP_ID}
 ---
+- runFlow: common/allow-alert.yaml
 # The route's order is in progress, so it is the current job at the top (jobs-current); only its
 # tracking number carries the order's id there.
 - runFlow:
@@ -16,12 +17,11 @@ appId: ${APP_ID}
 - takeScreenshot: navigator-app-orders-screen${SHOT_SUFFIX}
 
 # Today's route: the waypoints the server built from the driver's orders, done, active and ahead.
-- tapOn:
-      id: jobs-mode-route
-- extendedWaitUntil:
-      visible:
-          id: route-stop-.*
-      timeout: 60000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: jobs-mode-route
+          SCREEN: route-stop-.*
 - waitForAnimationToEnd:
       timeout: 5000
 - takeScreenshot: navigator-app-route-list${SHOT_SUFFIX}
@@ -29,12 +29,11 @@ appId: ${APP_ID}
       id: jobs-mode-orders
 
 # The order on the route: four drops, two done.
-- tapOn:
-      id: order-${ROUTE_ORDER}-tracking
-- extendedWaitUntil:
-      visible:
-          id: order-sheet-header
-      timeout: 90000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: order-${ROUTE_ORDER}-tracking
+          SCREEN: order-sheet-header
 - extendedWaitUntil:
       visible:
           id: order-status
@@ -64,12 +63,11 @@ appId: ${APP_ID}
           - takeScreenshot: navigator-app-order-screen-customer-items-details${SHOT_SUFFIX}
 
 # Its activity, from the status.
-- tapOn:
-      id: order-status
-- extendedWaitUntil:
-      visible:
-          id: order-activity-list
-      timeout: 30000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: order-status
+          SCREEN: order-activity-list
 - waitForAnimationToEnd:
       timeout: 5000
 - takeScreenshot: navigator-app-order-activity${SHOT_SUFFIX}
@@ -95,21 +93,19 @@ appId: ${APP_ID}
           visible:
               id: change-destination
       commands:
-          - tapOn:
-                id: change-destination
-          - extendedWaitUntil:
-                visible:
-                    id: destination-screen
-                timeout: 30000
+          - runFlow:
+                file: common/open.yaml
+                env:
+                    LINK: change-destination
+                    SCREEN: destination-screen
           - waitForAnimationToEnd:
                 timeout: 5000
           - takeScreenshot: navigator-app-order-change-destination${SHOT_SUFFIX}
-          - tapOn:
-                id: screen-back
-          - extendedWaitUntil:
-                visible:
-                    id: order-sheet-header
-                timeout: 30000
+          - runFlow:
+                file: common/open.yaml
+                env:
+                    LINK: screen-back
+                    SCREEN: order-sheet-header
 
 # The next step: confirming it, and the signature it needs. Only when the order says it needs
 # proof: then the slide opens the signature, and nothing is sent until it is signed. Without
@@ -119,12 +115,11 @@ appId: ${APP_ID}
           visible:
               id: proof-required
       commands:
-          - tapOn:
-                id: advance-activity
-          - extendedWaitUntil:
-                visible:
-                    id: advance-confirm
-                timeout: 30000
+          - runFlow:
+                file: common/open.yaml
+                env:
+                    LINK: advance-activity
+                    SCREEN: advance-confirm
           - waitForAnimationToEnd:
                 timeout: 3000
           - takeScreenshot: navigator-app-order-activity-update${SHOT_SUFFIX}
@@ -150,12 +145,11 @@ appId: ${APP_ID}
           - waitForAnimationToEnd:
                 timeout: 3000
           - takeScreenshot: navigator-app-proof-create-signature${SHOT_SUFFIX}
-          - tapOn:
-                id: proof-cancel
-          - extendedWaitUntil:
-                visible:
-                    id: order-sheet-header
-                timeout: 30000
+          - runFlow:
+                file: common/open.yaml
+                env:
+                    LINK: proof-cancel
+                    SCREEN: order-sheet-header
 - runFlow:
       when:
           notVisible:
@@ -166,12 +160,11 @@ appId: ${APP_ID}
                     visible:
                         id: advance-activity
                 commands:
-                    - tapOn:
-                          id: advance-activity
-                    - extendedWaitUntil:
-                          visible:
-                              id: advance-confirm
-                          timeout: 30000
+                    - runFlow:
+                          file: common/open.yaml
+                          env:
+                              LINK: advance-activity
+                              SCREEN: advance-confirm
                     - waitForAnimationToEnd:
                           timeout: 3000
                     - takeScreenshot: navigator-app-order-activity-update${SHOT_SUFFIX}
@@ -185,18 +178,16 @@ appId: ${APP_ID}
       visible:
           id: jobs-offers
       timeout: 30000
-- tapOn:
-      id: jobs-offers
-- extendedWaitUntil:
-      visible:
-          id: offer-${OFFER_ORDER}
-      timeout: 60000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: jobs-offers
+          SCREEN: offer-${OFFER_ORDER}
 - waitForAnimationToEnd:
       timeout: 5000
 - takeScreenshot: navigator-app-offers-list${SHOT_SUFFIX}
-- tapOn:
-      id: offers-back
-- extendedWaitUntil:
-      visible:
-          id: tab-bar
-      timeout: 30000
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: offers-back
+          SCREEN: tab-bar
