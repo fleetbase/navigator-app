@@ -13,9 +13,6 @@ PODS:
     - RecaptchaInterop (~> 101.0)
   - BVLinearGradient (2.8.3):
     - React-Core
-  - CocoaLumberjack (3.8.5):
-    - CocoaLumberjack/Core (= 3.8.5)
-  - CocoaLumberjack/Core (3.8.5)
   - FBLazyVector (0.86.0)
   - GoogleSignIn (9.2.0):
     - AppAuth (~> 2.1)
@@ -2263,9 +2260,29 @@ PODS:
     - ReactNativeDependencies
     - TSBackgroundFetch (~> 4.1.0)
     - Yoga
-  - RNBackgroundGeolocation (4.19.4):
-    - CocoaLumberjack (~> 3.8.5)
+  - RNBackgroundGeolocation (5.1.1):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
     - React-Core
+    - React-Core-prebuilt
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/bridging
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - TSLocationManager (~> 4.1.0)
+    - Yoga
   - RNBootSplash (5.5.3):
     - hermes-engine
     - RCTRequired
@@ -2793,6 +2810,8 @@ PODS:
     - libwebp (~> 1.0)
     - SDWebImage/Core (~> 5.10)
   - TSBackgroundFetch (4.1.1)
+  - TSLocationManager (4.1.7):
+    - TSBackgroundFetch (~> 4.1.0)
   - VisionCamera (4.7.3):
     - VisionCamera/Core (= 4.7.3)
     - VisionCamera/React (= 4.7.3)
@@ -2920,6 +2939,7 @@ DEPENDENCIES:
   - RNShare (from `../node_modules/react-native-share`)
   - RNSVG (from `../node_modules/react-native-svg`)
   - RNWorklets (from `../node_modules/react-native-worklets`)
+  - TSLocationManager (= 4.1.7)
   - VisionCamera (from `../node_modules/react-native-vision-camera`)
   - Yoga (from `../node_modules/react-native/ReactCommon/yoga`)
 
@@ -2927,7 +2947,6 @@ SPEC REPOS:
   trunk:
     - AppAuth
     - AppCheckCore
-    - CocoaLumberjack
     - GoogleSignIn
     - GoogleUtilities
     - GTMAppAuth
@@ -2940,6 +2959,7 @@ SPEC REPOS:
     - SDWebImage
     - SDWebImageWebPCoder
     - TSBackgroundFetch
+    - TSLocationManager
 
 EXTERNAL SOURCES:
   BVLinearGradient:
@@ -3182,7 +3202,6 @@ SPEC CHECKSUMS:
   AppAuth: ef4da5a3fc2e10b90c09a0a94a9baeaedc0341d5
   AppCheckCore: 214137f5c378d1dec88a68425c467fe65aaff637
   BVLinearGradient: cb006ba232a1f3e4f341bb62c42d1098c284da70
-  CocoaLumberjack: 6a459bc897d6d80bd1b8c78482ec7ad05dffc3f0
   FBLazyVector: b3e7ad108f0d882e30445c5527d774e3fd432f3d
   GoogleSignIn: e449a40a92e9f2eea56e98b5214d13725dc5a00a
   GoogleUtilities: 766ace00c6b10d8148408f329d10c4f051931850
@@ -3284,7 +3303,7 @@ SPEC CHECKSUMS:
   RecaptchaInterop: 11e0b637842dfb48308d242afc3f448062325aba
   RNAppleAuthentication: a89c9804592b38ed4ab11f0aee68d05ba12ad432
   RNBackgroundFetch: 61beeb139b83290dd6e93185261404b3490f5564
-  RNBackgroundGeolocation: f4d90dd38ecc6a17a7ebdda0bf924d6d29f0d3bd
+  RNBackgroundGeolocation: ce3b7173820e25a7eb93a0636e43679aa02ef0c1
   RNBootSplash: 22be1312d429cfe7ec53c28f3626c3d2e8197422
   RNCClipboard: 715fa7c6c8366f17d00f05a439ee7488f390fa5f
   RNDateTimePicker: b9e20c2a3af26f4ab10646359777205bbad1fdac
@@ -3309,9 +3328,10 @@ SPEC CHECKSUMS:
   SDWebImage: a7f831e1a65eb5e285e3fb046a23fcfbf08e696d
   SDWebImageWebPCoder: 908b83b6adda48effe7667cd2b7f78c897e5111d
   TSBackgroundFetch: 18918b6449a1e3f01eb0f5b44d6d79ce6160a5a5
+  TSLocationManager: 0c1b8ed109ae05ea4247def2992b3e4e3f49f839
   VisionCamera: 7187b3dac1ff3071234ead959ce311875748e14f
   Yoga: fe50ab299e578f397fef753cf309c6703a4db29b
 
-PODFILE CHECKSUM: c52c28c06eeacb480d678e487d4c06702e29347a
+PODFILE CHECKSUM: 03cc4325c273ef53579436c5b6b41050a6eee2f2
 
 COCOAPODS: 1.17.0

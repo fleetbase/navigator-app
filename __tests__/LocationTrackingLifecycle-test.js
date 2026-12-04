@@ -22,15 +22,15 @@ jest.mock('react-native-permissions', () => ({
 jest.mock('react-native-background-geolocation', () => ({
     __esModule: true,
     default: {
-        DESIRED_ACCURACY_HIGH: 1,
+        DesiredAccuracy: { High: -1 },
         getCurrentPosition: jest.fn(),
         onLocation: jest.fn(() => ({ remove: jest.fn() })),
         onMotionChange: jest.fn(() => ({ remove: jest.fn() })),
         onHeartbeat: jest.fn(() => ({ remove: jest.fn() })),
         setConfig: jest.fn(() => Promise.resolve({})),
-        ready: jest.fn((config, callback) => callback({ enabled: false })),
-        start: jest.fn((callback) => callback()),
-        stop: jest.fn((callback) => callback()),
+        ready: jest.fn(() => Promise.resolve({ enabled: false })),
+        start: jest.fn(() => Promise.resolve({})),
+        stop: jest.fn(() => Promise.resolve({})),
     },
 }));
 

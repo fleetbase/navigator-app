@@ -216,15 +216,15 @@ export function serializGoogleAddress(googleAddress) {
 
 export async function getLiveLocation(adapter) {
     return new Promise((resolve) => {
-        BackgroundGeolocation.getCurrentPosition(
-            {
-                samples: 3,
-                desiredAccuracy: 1,
-                extras: {
-                    event: 'getCurrentPosition',
-                },
+        // v5 of the SDK answers with a promise only; callbacks passed after the options are never called.
+        BackgroundGeolocation.getCurrentPosition({
+            samples: 3,
+            desiredAccuracy: 1,
+            extras: {
+                event: 'getCurrentPosition',
             },
-            async (position) => {
+        })
+            .then(async (position) => {
                 const { latitude, longitude } = position.coords;
 
                 // Save the last known coordinates
@@ -246,10 +246,8 @@ export async function getLiveLocation(adapter) {
 
                     resolve(place);
                 }
-            },
-            (error) => resolve(null),
-            { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
-        );
+            })
+            .catch(() => resolve(null));
     });
 }
 
@@ -257,15 +255,15 @@ export async function getCurrentLocation(adapter) {
     const lastLocation = restoreFleetbasePlace(storage.getMap('_current_location'), adapter);
 
     return new Promise((resolve) => {
-        BackgroundGeolocation.getCurrentPosition(
-            {
-                samples: 3,
-                desiredAccuracy: 1,
-                extras: {
-                    event: 'getCurrentPosition',
-                },
+        // v5 of the SDK answers with a promise only; callbacks passed after the options are never called.
+        BackgroundGeolocation.getCurrentPosition({
+            samples: 3,
+            desiredAccuracy: 1,
+            extras: {
+                event: 'getCurrentPosition',
             },
-            async (position) => {
+        })
+            .then(async (position) => {
                 const { latitude, longitude } = position.coords;
 
                 // Save the last known coordinates
@@ -288,10 +286,8 @@ export async function getCurrentLocation(adapter) {
                     storage.setMap('_current_location', place.serialize());
                     resolve(place);
                 }
-            },
-            (error) => resolve(null),
-            { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
-        );
+            })
+            .catch(() => resolve(null));
     });
 }
 
