@@ -60,7 +60,7 @@ appId: ${APP_ID}
 - tapOn:
       id: input-amount
 - inputText: '162.94'
-- hideKeyboard
+- runFlow: common/keyboard-away.yaml
 - waitForAnimationToEnd:
       timeout: 3000
 - takeScreenshot: navigator-app-create-fuel-report-screen${SHOT_SUFFIX}
@@ -124,7 +124,7 @@ appId: ${APP_ID}
 - tapOn:
       id: input-report
 - inputText: Front right tyre bulging on the sidewall after the kerb at Kallang.
-- hideKeyboard
+- runFlow: common/keyboard-away.yaml
 - waitForAnimationToEnd:
       timeout: 3000
 - takeScreenshot: navigator-app-create-issue-screen${SHOT_SUFFIX}
