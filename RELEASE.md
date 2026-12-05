@@ -1,20 +1,21 @@
-> v3.0.4 ~ "Licensed tracking"
+> v3.0.5 ~ "Hosted preview"
 
 ---
 
 ## Highlights
 
-- **Background location is licensed again on Android and iOS.** The app moves to react-native-background-geolocation 5.1.1, the version Fleetbase's Transistorsoft licence is issued for. Android release builds no longer show "LICENSE VALIDATION FAILURE", and tracking runs without the evaluation limits.
-- **The native location SDK is pinned** to builds the licence covers: tslocationmanager 4.1.3 on Android and TSLocationManager 4.1.7 on iOS. The plugin asks for these by range, and newer builds fail the licence's build-date check.
-- Tracking itself works as before: positions while the driver is online, with the app in the background or closed, and after a reboot, with the same upload to the driver's track endpoint.
+- **A hosted preview of Navigator for the web.** A web build made with `NAVIGATOR_PREVIEW=true` opens signed in as a sample driver and answers every API call from sample data recorded from the Navigator showcase, so it needs no server and reaches no real drivers or orders. Dates in the sample move to the day it is opened. AppHelm uses it for its live Navigator preview and to take Navigator's store screenshots.
+- The page hosting the preview can brand it: `window.__NAVIGATOR_PREVIEW__ = { branding, logo }` is layered over the build's brand file, with the same contrast checks.
+- Builds without the flag, including every native build, behave exactly as before.
+- **The web build signs in again.** Since v3.0.4 its stand-in for the background location SDK lacked SDK 5's names (`DesiredAccuracy`, `onHeartbeat`, `deviceSettings`) and the grouped config, so the web app crashed straight after sign-in. It now takes both, and posts positions to the driver's track endpoint as before.
+- On the web, buttons carry their test ID as the element's `id`, so browser tests and the preview's screenshots can find them.
 
 ---
 
 ## Upgrading
 
-- Release builds need a version 5 licence key **on both platforms**: `TRANSISTORSOFT_LICENSE_KEY_ANDROID` and `TRANSISTORSOFT_LICENSE_KEY_IOS`. Each key is issued for one OS and the app's bundle id (Transistorsoft dashboard, "New" tab). Version 4 keys are rejected. Debug builds run without one.
-- A branded build with a different bundle id needs its own pair of keys.
-- iOS: run `pod install` after updating.
+- Nothing to change for native builds or the regular web build.
+- To refresh the sample, run fleetbase/showcase `scripts/mobile/navigator-record-sample.mjs` against a seeded stack; it writes `src/v3/preview/sample-data.json`.
 
 ---
 

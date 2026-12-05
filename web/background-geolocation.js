@@ -31,12 +31,17 @@ function toLocation(position) {
     };
 }
 
+// SDK 5 groups the config (http.url, geolocation.distanceFilter); SDK 4 kept it flat.
+const httpConfig = () => config.http ?? config;
+const distanceFilter = () => config.geolocation?.distanceFilter ?? config.distanceFilter ?? 10;
+
 function post(location) {
-    if (!config.url) return;
+    const { url, headers } = httpConfig();
+    if (!url) return;
     const { latitude, longitude, heading, speed, altitude } = location.coords;
-    fetch(config.url, {
+    fetch(url, {
         method: 'POST',
-        headers: { Authorization: config.headers?.Authorization, 'Content-Type': 'application/json' },
+        headers: { Authorization: headers?.Authorization, 'Content-Type': 'application/json' },
         body: JSON.stringify({ latitude, longitude, heading, speed, altitude, timestamp: location.timestamp, activity: location.activity.type, is_moving: location.is_moving, battery: location.battery }),
     }).catch((error) => console.warn('[geolocation] Could not send the location:', error));
 }
@@ -44,7 +49,7 @@ function post(location) {
 function handleFix(position) {
     const location = toLocation(position);
     locationListeners.forEach(({ success }) => success?.(location));
-    if (lastSent && metresBetween(lastSent.coords, location.coords) < (config.distanceFilter ?? 10)) return;
+    if (lastSent && metresBetween(lastSent.coords, location.coords) < distanceFilter()) return;
     lastSent = location;
     post(location);
 }
@@ -68,6 +73,9 @@ const BackgroundGeolocation = {
     DESIRED_ACCURACY_VERY_LOW: 1000,
     DESIRED_ACCURACY_LOWEST: 3000,
     LOG_LEVEL_OFF: 0,
+    // SDK 5's names for the same values.
+    DesiredAccuracy: { Navigation: -2, High: -1, Medium: 10, Low: 100, VeryLow: 1000, Lowest: 3000 },
+    LogLevel: { Off: 0, Error: 1, Warning: 2, Info: 3, Debug: 4, Verbose: 5 },
 
     ready(options = {}, callback) {
         config = { ...config, ...options };
@@ -112,6 +120,15 @@ const BackgroundGeolocation = {
     onActivityChange: () => ({ remove() {} }),
     onProviderChange: () => ({ remove() {} }),
     onHttp: () => ({ remove() {} }),
+    // A browser has no heartbeat: the watch reports as the position changes.
+    onHeartbeat: () => ({ remove() {} }),
+    // No battery optimisation to turn off in a browser, so the health check never asks.
+    deviceSettings: {
+        isIgnoringBatteryOptimizations: () => Promise.resolve(true),
+        showIgnoreBatteryOptimizations: () => Promise.resolve({ seen: true }),
+        showPowerManager: () => Promise.resolve({ seen: true }),
+        show: () => Promise.resolve(true),
+    },
     removeListeners: async () => {
         locationListeners.clear();
         motionListeners.clear();
