@@ -1,6 +1,7 @@
 // A new ad-hoc job near the second driver, made and dispatched through the API with the app's
 // key. Fleet-Ops offers it to the nearest available driver (her) with a countdown. A new job each
 // time, so a retry has a fresh countdown.
+var readyStatus = null;
 var headers = { Authorization: 'Bearer ' + API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' };
 
 // Fleet-Ops offers a job only to a driver who is online, available and near the pickup. Several
@@ -11,7 +12,7 @@ if (OFFER_DRIVER_ID) {
         headers: headers,
         body: JSON.stringify({ online: true, status: 'available', current_status: 'available', latitude: Number(LATITUDE), longitude: Number(LONGITUDE) }),
     });
-    if (ready.status >= 300) console.log('Could not set ' + OFFER_DRIVER_ID + ' ready: HTTP ' + ready.status + ' ' + String(ready.body).slice(0, 200));
+    readyStatus = ready.status;
 }
 var response = http.post(API_URL + '/v1/orders', {
     headers: headers,
@@ -32,14 +33,24 @@ output.incoming = id;
 console.log('Made ' + id);
 
 // Fleet-Ops offers it from its queue, a moment later. Wait (up to 45 seconds) until it is listed
-// for her with the query the app makes, so the app finds it when it opens; if it never is, say so
-// here rather than as a missing button.
+// for her with the query the app makes, so the app finds it when it opens. Every 3 seconds: the
+// API allows 120 requests a minute per key, and asking as fast as the tunnel answers ran into
+// that limit, after which nothing could be seen. If it is never listed, say why here.
+function pause(ms) {
+    var until = Date.now() + ms;
+    while (Date.now() < until) {
+        // Maestro's scripts have no timers.
+    }
+}
 if (OFFER_DRIVER_ID) {
     var query = API_URL + '/v1/orders?nearby=' + OFFER_DRIVER_ID + '&adhoc=1&unassigned=1&dispatched=1&limit=-1';
     var deadline = Date.now() + 45000;
     var listed = false;
+    var lastStatus = null;
     while (!listed && Date.now() < deadline) {
+        pause(3000);
         var list = http.get(query, { headers: headers });
+        lastStatus = list.status;
         if (list.status < 300) {
             var body = json(list.body);
             var rows = body && body.data ? body.data : body;
@@ -49,10 +60,14 @@ if (OFFER_DRIVER_ID) {
         }
     }
     if (!listed) {
-        // Say why: matching needs her online, available and within reach of the pickup.
+        // Matching needs her online, available and within reach of the pickup.
         var driver = http.get(API_URL + '/v1/drivers/' + OFFER_DRIVER_ID, { headers: headers });
         var d = driver.status < 300 ? json(driver.body) : {};
-        throw new Error('Fleet-Ops did not offer ' + id + ' to ' + OFFER_DRIVER_ID + ' within 45 seconds (online ' + d.online + ', status ' + d.status + ', location ' + JSON.stringify(d.location) + ')');
+        d = d && d.data ? d.data : d;
+        throw new Error(
+            'Fleet-Ops did not offer ' + id + ' to ' + OFFER_DRIVER_ID + ' within 45 seconds (setting her ready HTTP ' + readyStatus + '; offers list HTTP ' + lastStatus +
+                '; driver HTTP ' + driver.status + ': online ' + d.online + ', status ' + d.status + ', location ' + JSON.stringify(d.location) + ')'
+        );
     }
     console.log('Offered ' + id + ' to ' + OFFER_DRIVER_ID);
 }
