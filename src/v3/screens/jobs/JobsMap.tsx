@@ -32,6 +32,7 @@
  * `animateToRegion`, Marker and Polyline.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCoveredMap } from '../../ui/coveredMap';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { XStack, YStack, useTheme } from 'tamagui';
@@ -207,6 +208,9 @@ export function JobsMap({ manifest, waypoints, counts, units, isOnline, offDuty,
      */
     const [ready, setReady] = useState(false);
     const fitted = useRef(false);
+    // The card's height, so the map knows which part of itself can be seen.
+    const [cardHeight, setCardHeight] = useState(0);
+    const covered = useCoveredMap(ref, { bottom: cardHeight ? cardHeight + bottomSpace : bottomSpace });
     // Fit when the set of waypoints changes or the first fix arrives, not on every position tick.
     const fitKey = `${placed.map((w) => w.key).join('|')}:${position ? 1 : 0}`;
     useEffect(() => {
@@ -214,17 +218,14 @@ export function JobsMap({ manifest, waypoints, counts, units, isOnline, offDuty,
         const coordinates = [...placed.map((w) => w.point), ...(position ? [{ latitude: position.latitude, longitude: position.longitude }] : [])];
         if (!coordinates.length) return;
         if (coordinates.length === 1) {
-            ref.current?.animateToRegion({ ...coordinates[0], ...STREET }, fitted.current ? 300 : 0);
+            covered.centre({ ...coordinates[0], ...STREET }, fitted.current ? 300 : 0);
         } else {
-            // The room for the card at the foot is the map's own padding (below), so this is only breathing space.
-            ref.current?.fitToCoordinates(coordinates, { edgePadding: { top: 56, right: 48, bottom: 48, left: 48 }, animated: fitted.current });
+            // The room for the card at the foot is added by useCoveredMap, so this is only breathing space.
+            covered.fit(coordinates, { top: 56, right: 48, bottom: 48, left: 48 }, fitted.current);
         }
         fitted.current = true;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [fitKey, ready]);
-
-    // The card's height, so the map knows which part of itself can be seen.
-    const [cardHeight, setCardHeight] = useState(0);
+    }, [fitKey, ready, cardHeight]);
 
     if (!placed.length) {
         return (
@@ -249,7 +250,7 @@ export function JobsMap({ manifest, waypoints, counts, units, isOnline, offDuty,
                 testID="route-map"
                 style={{ flex: 1 }}
                 onMapReady={() => setReady(true)}
-                mapPadding={{ top: 0, right: 0, bottom: cardHeight ? cardHeight + bottomSpace : bottomSpace, left: 0 }}
+                {...covered.mapProps}
                 initialRegion={{ ...first, latitudeDelta: 0.2, longitudeDelta: 0.2 }}
                 {...mapLook(dark)}
                 showsMyLocationButton={false}

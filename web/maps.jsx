@@ -31,11 +31,17 @@ const paddingOf = (edgePadding = {}) => ({
     paddingBottomRight: [edgePadding.right ?? 0, edgePadding.bottom ?? 0],
 });
 
-function fitMap(map, coordinates, { edgePadding, animated = true } = {}) {
-    // Padding wider than the map would leave Leaflet nothing to fit into.
+/** The map's padding (the covered parts, as Google's map takes it) and a fit's own, added. */
+function addPadding(mapPadding = {}, edgePadding = {}) {
+    return Object.fromEntries(['top', 'right', 'bottom', 'left'].map((side) => [side, (mapPadding[side] ?? 0) + (edgePadding[side] ?? 0)]));
+}
+
+function fitMap(map, coordinates, { edgePadding, animated = true } = {}, mapPadding) {
+    const padding = addPadding(mapPadding, edgePadding);
+    // Padding that leaves less than 80px would leave Leaflet nothing to fit into.
     const size = map.getSize();
-    const scale = Math.min(1, (size.y * 0.8) / Math.max(1, (edgePadding?.top ?? 0) + (edgePadding?.bottom ?? 0)), (size.x * 0.8) / Math.max(1, (edgePadding?.left ?? 0) + (edgePadding?.right ?? 0)));
-    const scaled = Object.fromEntries(Object.entries(edgePadding ?? {}).map(([side, value]) => [side, value * scale]));
+    const scale = Math.min(1, Math.max(0, size.y - 80) / Math.max(1, padding.top + padding.bottom), Math.max(0, size.x - 80) / Math.max(1, padding.left + padding.right));
+    const scaled = Object.fromEntries(Object.entries(padding).map(([side, value]) => [side, value * scale]));
     map.fitBounds(coordinates.map(toLatLng), { ...paddingOf(scaled), animate: animated, maxZoom: 16 });
 }
 
@@ -66,7 +72,10 @@ function UserLocation() {
     return null;
 }
 
-const MapView = forwardRef(function MapView({ style, testID, initialRegion, userInterfaceStyle, showsUserLocation, children, onPress, onRegionChangeComplete, onMapReady }, ref) {
+const MapView = forwardRef(function MapView({ style, testID, initialRegion, userInterfaceStyle, showsUserLocation, children, onPress, onRegionChangeComplete, onMapReady, mapPadding }, ref) {
+    // Fits and centres land in the part the padding leaves, as on Google's map.
+    const paddingRef = useRef(mapPadding);
+    paddingRef.current = mapPadding;
     // The native map says when it has loaded; here it is ready once mounted.
     const readyRef = useRef(onMapReady);
     readyRef.current = onMapReady;
@@ -88,7 +97,7 @@ const MapView = forwardRef(function MapView({ style, testID, initialRegion, user
         instance.setView(toLatLng(region), zoomForDelta(region.latitudeDelta));
         const applyPendingFit = () => {
             if (!pendingFit.current || instance.getSize().y === 0) return;
-            fitMap(instance, pendingFit.current[0], { ...pendingFit.current[1], animated: false });
+            fitMap(instance, pendingFit.current[0], { ...pendingFit.current[1], animated: false }, paddingRef.current);
             pendingFit.current = null;
         };
         const observer = new ResizeObserver(() => {
@@ -135,11 +144,20 @@ const MapView = forwardRef(function MapView({ style, testID, initialRegion, user
         () => ({
             fitToCoordinates(coordinates = [], options) {
                 if (!coordinates.length) return;
-                if (map && map.getSize().y > 0) fitMap(map, coordinates, options);
+                if (map && map.getSize().y > 0) fitMap(map, coordinates, options, paddingRef.current);
                 else pendingFit.current = [coordinates, options];
             },
             animateToRegion(region, duration = 350) {
-                map?.flyTo(toLatLng(region), zoomForDelta(region.latitudeDelta), { duration: duration / 1000 });
+                if (!map) return;
+                // The region's extent, shown in the part the padding leaves.
+                const halfLat = region.latitudeDelta / 2;
+                const halfLng = (region.longitudeDelta ?? region.latitudeDelta) / 2;
+                const corners = [
+                    { latitude: region.latitude - halfLat, longitude: region.longitude - halfLng },
+                    { latitude: region.latitude + halfLat, longitude: region.longitude + halfLng },
+                ];
+                if (map.getSize().y > 0) fitMap(map, corners, { animated: duration > 0 }, paddingRef.current);
+                else pendingFit.current = [corners, {}];
             },
             animateCamera({ center, zoom }, { duration = 350 } = {}) {
                 if (center) map?.flyTo(toLatLng(center), zoom ?? map.getZoom(), { duration: duration / 1000 });

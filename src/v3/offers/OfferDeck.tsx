@@ -26,6 +26,7 @@
  * offer's pin. An offer that ends while on top says why before the next comes up.
  */
 import { MapButton } from '../screens/orderDetail/OrderSheetParts';
+import { useCoveredMap } from '../ui/coveredMap';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, BackHandler, Easing, PanResponder, StyleSheet, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
@@ -1303,6 +1304,7 @@ function OfferMap({
 }) {
     const theme = useTheme();
     const ref = useRef<MapView>(null);
+    const covered = useCoveredMap(ref, { top: padTop, bottom: padBottom });
     const [ready, setReady] = useState(false);
     const fitted = useRef(false);
     const primary = theme.primary?.val as string;
@@ -1325,12 +1327,12 @@ function OfferMap({
         const coordinates = [...(position ? [{ latitude: position.latitude, longitude: position.longitude }] : []), ...tripPoints, ...road];
         if (!coordinates.length) return;
         if (coordinates.length === 1) {
-            ref.current?.animateToRegion({ ...coordinates[0], latitudeDelta: 0.01, longitudeDelta: 0.01 }, fitted.current ? 300 : 0);
+            covered.centre({ ...coordinates[0], latitudeDelta: 0.01, longitudeDelta: 0.01 }, fitted.current ? 300 : 0);
             fitted.current = true;
             return;
         }
-        // The room for the chips and the deck is the map's own padding, so this is only breathing space for the pins and their tags.
-        ref.current?.fitToCoordinates(coordinates, { edgePadding: { top: 48, right: 64, bottom: 56, left: 64 }, animated: fitted.current });
+        // The room for the chips and the deck is added by useCoveredMap, so this is only breathing space for the pins and their tags.
+        covered.fit(coordinates, { top: 48, right: 64, bottom: 56, left: 64 }, fitted.current);
         fitted.current = true;
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [fitKey, padBottom, padTop, ready]);
@@ -1347,7 +1349,7 @@ function OfferMap({
                 ref={ref}
                 style={{ flex: 1 }}
                 onMapReady={() => setReady(true)}
-                mapPadding={{ top: padTop, right: 0, bottom: padBottom, left: 0 }}
+                {...covered.mapProps}
                 initialRegion={{ latitude: centre.latitude, longitude: centre.longitude, latitudeDelta: 0.06, longitudeDelta: 0.06 }}
                 {...mapLook(dark)}
                 showsMyLocationButton={false}
