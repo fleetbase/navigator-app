@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://apps.apple.com/app/id1554208255">App Store</a> · <a href="https://play.google.com/store/apps/details?id=io.fleetbase.navigator">Google Play</a> · <a href="https://fleetbase.io/docs/apps/navigator-app/overview">Docs</a> · <a href="https://console.fleetbase.io">Console</a> · <a href="https://discord.gg/V7RVWRQ2Wm">Discord</a>
+  <a href="https://apphelm.fleetbase.io/sign-up?app=navigator&utm_source=github&utm_medium=readme&utm_campaign=launch&utm_content=navigator-app"><b>Launch with AppHelm</b></a> · <a href="https://apps.apple.com/app/id1554208255">App Store</a> · <a href="https://play.google.com/store/apps/details?id=io.fleetbase.navigator">Google Play</a> · <a href="https://fleetbase.io/docs/apps/navigator-app/overview">Docs</a> · <a href="https://console.fleetbase.io">Console</a> · <a href="https://discord.gg/V7RVWRQ2Wm">Discord</a>
 </p>
 
 <p align="center">
@@ -27,6 +27,32 @@
   <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-offers-list.webp" width="240" alt="A job offered nearby: pickup and drop-off on the map, the distance to the pickup and the trip, with Accept and Decline" />
   <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-proof-create-signature.webp" width="240" alt="Proof of delivery: the customer's signature, taken on the driver's phone" />
 </p>
+
+## Launch your own driver app
+
+<table>
+  <tr>
+    <td width="34%" valign="top">
+      <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-home-screen-light.webp" alt="Home in the light appearance: the driver's current order, with the road route to the next waypoint on the map" width="100%" />
+    </td>
+    <td valign="top">
+
+**The easiest way to launch this app is [Fleetbase AppHelm](https://apphelm.fleetbase.io/sign-up?app=navigator&utm_source=github&utm_medium=readme&utm_campaign=launch&utm_content=navigator-app).** It takes your Fleetbase organization and publishes Navigator as your own branded driver app in the App Store and Google Play, with no code to write and no builds to run.
+
+<p>
+  <a href="https://apphelm.fleetbase.io/sign-up?app=navigator&utm_source=github&utm_medium=readme&utm_campaign=launch&utm_content=navigator-app"><img src="https://img.shields.io/badge/Launch%20with%20AppHelm-1C6CC7?style=for-the-badge" alt="Launch with AppHelm" /></a>
+</p>
+
+1. **Connect** your Fleetbase organization, on Fleetbase Cloud or your own server.
+2. **Add your brand**: your app's name, color, logo and icon. Try it in the live preview, on a sample driver's day.
+3. **Follow the checklist.** AppHelm walks you through each store's requirements, from your Apple and Google developer accounts to the store screenshots and listing.
+4. **Publish.** AppHelm builds your iPhone and Android apps and submits them from your own accounts.
+
+</td>
+  </tr>
+</table>
+
+**Prefer to build it yourself?** Clone this repository, set your keys and build with your own tools and accounts. Start with the [Quick start](#quick-start), then [Branding and customization](#branding-and-customization) and [Releasing](#releasing).
 
 ## Contents
 
@@ -218,7 +244,7 @@ Everything a client build owns sits in a `brand/` folder that this repository ne
 - **Screens and components** (`brand/navigator.extensions.ts`): replace a screen or a component, or add routes, tabs and menu entries. See [docs/extensibility.md](docs/extensibility.md).
 - **Assets**: `brand/app-icon.png`, `brand/splash-screen.png` and `brand/logo.png`, turned into every size by `yarn generate:app-icon` and `yarn generate:launch-screen`.
 
-[docs/client-builds.md](docs/client-builds.md) covers setting up a client repository and upgrading it. To have it done for you, with store listings and submission handled, use [AppHelm](https://apphelm.fleetbase.io).
+[docs/client-builds.md](docs/client-builds.md) covers setting up a client repository and upgrading it. To have it done for you, with store listings and submission handled, use [Fleetbase AppHelm](https://apphelm.fleetbase.io/sign-up?app=navigator&utm_source=github&utm_medium=readme&utm_campaign=launch&utm_content=navigator-app).
 
 ## Releasing
 
