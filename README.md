@@ -22,9 +22,16 @@
   <a href="https://apps.apple.com/app/id1554208255">App Store</a> · <a href="https://play.google.com/store/apps/details?id=io.fleetbase.navigator">Google Play</a> · <a href="https://fleetbase.io/docs/apps/navigator-app/overview">Docs</a> · <a href="https://console.fleetbase.io">Console</a> · <a href="https://discord.gg/V7RVWRQ2Wm">Discord</a>
 </p>
 
+<p align="center">
+  <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-home-screen.webp" width="240" alt="Home: the driver's current order, with the road route to the next waypoint on the map, the distance and time to it, and Navigate to waypoint" />
+  <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-offers-list.webp" width="240" alt="A job offered nearby: pickup and drop-off on the map, the distance to the pickup and the trip, with Accept and Decline" />
+  <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-proof-create-signature.webp" width="240" alt="Proof of delivery: the customer's signature, taken on the driver's phone" />
+</p>
+
 ## Contents
 
 - [Overview](#overview)
+- [Screenshots](#screenshots)
 - [Features](#features)
 - [What the server needs](#what-the-server-needs)
 - [Quick start](#quick-start)
@@ -45,6 +52,46 @@ Navigator is the app your drivers carry. Dispatchers plan and assign the work in
 One build serves a whole Fleetbase instance. Drivers sign in, and a driver who belongs to several organizations picks one. Operators also rebrand it and publish it as their own app, without forking it: everything a client build owns lives in one `brand/` folder.
 
 It is built for the road: one-handed, outdoors in glare or at night, with signal that comes and goes. The next action is always in reach, identifiers are shown in full, and nothing a driver does offline is lost.
+
+## Screenshots
+
+From the seeded Navigator showcase, taken on an iPhone 16 Pro Max and an Android phone emulator. Every map draws the road route from the organization's routing engine.
+
+**Starting the shift**
+
+| Welcome | Sign-in | Home | Jobs | Today's route |
+| :-: | :-: | :-: | :-: | :-: |
+| <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-welcome-details.webp" width="160" alt="The welcome screen, with Get started, sign-in for existing drivers, and Scan its QR code for a self-hosted server" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-login-create.webp" width="160" alt="Sign-in by phone number, with a texted code" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-home-screen.webp" width="160" alt="Home: the current order and the road route to the next waypoint" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-orders-screen.webp" width="160" alt="Jobs: the current job, an offer nearby, and the next jobs today" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-route-list.webp" width="160" alt="Today's waypoints in order, with Optimise and Add a waypoint" /> |
+
+**Doing the work**
+
+| Order | Trip | Items | Next step | Signature |
+| :-: | :-: | :-: | :-: | :-: |
+| <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-order-screen.webp" width="160" alt="An order: the next step, the distance and time to the waypoint, and Mark Completed" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-order-screen-route-details.webp" width="160" alt="The order's trip: five waypoints, done and still to go" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-order-screen-customer-items-details.webp" width="160" alt="The order's items, with each one's waypoint and weight" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-order-activity-update.webp" width="160" alt="Updating the order to the organization's next step, with a slide to confirm" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-proof-create-signature.webp" width="160" alt="The customer's signature as proof of delivery" /> |
+
+**Offers, chat and earnings**
+
+| Offers | Incoming offer | Chats | Conversation | Earnings |
+| :-: | :-: | :-: | :-: | :-: |
+| <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-offers-list.webp" width="160" alt="A job offered nearby on the map, with Accept and Decline" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/android/navigator-app-offer-dialog.webp" width="160" alt="An incoming offer over the map, with its countdown, the distance to the pickup and the trip" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-chats-screen.webp" width="160" alt="Chats with dispatch, customers and other drivers" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-chat-conversation-screen.webp" width="160" alt="A conversation with dispatch, with photos, read receipts and quick replies" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-earnings-details.webp" width="160" alt="The week's earnings: pay, tips and cash held, by job" /> |
+
+**The vehicle**
+
+| Vehicle | Inspection | Fill-up | Report an issue | Issues |
+| :-: | :-: | :-: | :-: | :-: |
+| <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-vehicle-details.webp" width="160" alt="The driver's vehicle: odometer, checks, issues, fuel, papers and trailer" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-inspection-create.webp" width="160" alt="A pre-trip inspection: each check marked OK or Problem" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-create-fuel-report-screen.webp" width="160" alt="Logging a fill-up: amount, litres, price per litre and odometer" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-create-issue-screen.webp" width="160" alt="Reporting an issue: what it is about, the type, how urgent, and photos" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-issues-list.webp" width="160" alt="The driver's issues, open, in progress and closed" /> |
+
+**On Android**
+
+| Home | Order | Incoming offer | Conversation | Vehicle |
+| :-: | :-: | :-: | :-: | :-: |
+| <img src="https://fleetbase.io/images/screenshots/navigator-app/android/navigator-app-home-screen.webp" width="160" alt="Home on Android" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/android/navigator-app-order-screen.webp" width="160" alt="An order on Android" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/android/navigator-app-offer-dialog.webp" width="160" alt="An incoming offer on Android" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/android/navigator-app-chat-conversation-screen.webp" width="160" alt="A conversation on Android" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/android/navigator-app-vehicle-details.webp" width="160" alt="The vehicle on Android" /> |
+
+**Light appearance**
+
+| Home | Jobs | Order | Offers | Me |
+| :-: | :-: | :-: | :-: | :-: |
+| <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-home-screen-light.webp" width="160" alt="Home in the light appearance" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-orders-screen-light.webp" width="160" alt="Jobs in the light appearance" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-order-screen-light.webp" width="160" alt="An order in the light appearance" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-offers-list-light.webp" width="160" alt="A job offered nearby in the light appearance" /> | <img src="https://fleetbase.io/images/screenshots/navigator-app/ios/navigator-app-account-screen-light.webp" width="160" alt="The driver's account in the light appearance" /> |
 
 ## Features
 
