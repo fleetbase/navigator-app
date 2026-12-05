@@ -1,21 +1,11 @@
-> v3.0.5 ~ "Hosted preview"
+> v3.0.6 ~ "Maps framed above the sheet"
 
 ---
 
-## Highlights
+## Fixed
 
-- **A hosted preview of Navigator for the web.** A web build made with `NAVIGATOR_PREVIEW=true` opens signed in as a sample driver and answers every API call from sample data recorded from the Navigator showcase, so it needs no server and reaches no real drivers or orders. Dates in the sample move to the day it is opened. AppHelm uses it for its live Navigator preview and to take Navigator's store screenshots.
-- The page hosting the preview can brand it: `window.__NAVIGATOR_PREVIEW__ = { branding, logo }` is layered over the build's brand file, with the same contrast checks.
-- Builds without the flag, including every native build, behave exactly as before.
-- **The web build signs in again.** Since v3.0.4 its stand-in for the background location SDK lacked SDK 5's names (`DesiredAccuracy`, `onHeartbeat`, `deviceSettings`) and the grouped config, so the web app crashed straight after sign-in. It now takes both, and posts positions to the driver's track endpoint as before.
-- On the web, buttons carry their test ID as the element's `id`, so browser tests and the preview's screenshots can find them.
-
----
-
-## Upgrading
-
-- Nothing to change for native builds or the regular web build.
-- To refresh the sample, run fleetbase/showcase `scripts/mobile/navigator-record-sample.mjs` against a seeded stack; it writes `src/v3/preview/sample-data.json`.
+- **Maps frame the route in the part you can see.** On iPhone, the Home map could zoom out to a whole region with the route squashed into a cluster of pins: Apple's map fitted the route inside layout margins that left only a thin band above the sheet, and it fits any region inside the phone's safe area rather than the whole map. The maps behind a sheet or card (Home, an order, offers, the Jobs map and re-optimising) now work out the region themselves on iOS, measured against where the map actually draws it, so the route fills the band between the top chips and the sheet. Apple's Legal label stays above the sheet. Android, where Google's map handles this itself, is unchanged.
+- **On the web, maps no longer put the route behind the sheet.** The web map now takes `mapPadding` as Google's map does, so fits and centres land in the visible part. This is what AppHelm's preview and store screenshots show.
 
 ---
 

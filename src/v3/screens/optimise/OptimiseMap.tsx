@@ -13,6 +13,7 @@
  * Marker, Polyline, fitToCoordinates.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCoveredMap } from '../../ui/coveredMap';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { YStack, useTheme } from 'tamagui';
 import { Body } from '../../ui/Text';
@@ -80,6 +81,7 @@ export function OptimiseMap({ manifestId, stops, shown, mode, afterRoute, positi
     const scheme = useResolvedScheme();
     const dark = scheme !== 'light' && scheme !== 'sunlight';
     const ref = useRef<MapView>(null);
+    const covered = useCoveredMap(ref, { bottom: coveredBottom });
     const [ready, setReady] = useState(false);
     const brand = theme.primary?.val as string;
 
@@ -137,8 +139,8 @@ export function OptimiseMap({ manifestId, stops, shown, mode, afterRoute, positi
         const coordinates = [...route, ...(here && near(here) ? [here] : [])];
         if (!coordinates.length) return;
         // Close in: the pins only need room for themselves (half a pin, 22pt) past the edge.
-        if (coordinates.length === 1) ref.current?.animateToRegion({ ...coordinates[0], latitudeDelta: 0.01, longitudeDelta: 0.01 }, 300);
-        else ref.current?.fitToCoordinates(coordinates, { edgePadding: { top: coveredTop, right: 24, bottom: 24, left: 24 }, animated: true });
+        if (coordinates.length === 1) covered.centre({ ...coordinates[0], latitudeDelta: 0.01, longitudeDelta: 0.01 }, 300);
+        else covered.fit(coordinates, { top: coveredTop, right: 24, bottom: 24, left: 24 }, true);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [fitKey, ready]);
 
@@ -150,7 +152,7 @@ export function OptimiseMap({ manifestId, stops, shown, mode, afterRoute, positi
             testID="optimise-map"
             style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
             onMapReady={() => setReady(true)}
-            mapPadding={{ top: 0, right: 0, bottom: coveredBottom, left: 0 }}
+            {...covered.mapProps}
             initialRegion={{ ...first, latitudeDelta: 0.2, longitudeDelta: 0.2 }}
             {...mapLook(dark)}
             showsMyLocationButton={false}

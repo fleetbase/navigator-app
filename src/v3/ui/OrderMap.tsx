@@ -32,6 +32,7 @@
  * marker whole and clear of the round buttons in the top corners.
  */
 import { mapLook } from './mapLook';
+import { useCoveredMap } from './coveredMap';
 import { DriverPuck } from './DriverPuck';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import MapView, { Marker, Polyline } from 'react-native-maps';
@@ -94,6 +95,8 @@ export function OrderMap({ stops, activeStopId, route = [], routeColor, position
     const readyAt = useRef(0);
     const padTop = padding?.top ?? 0;
     const padBottom = padding?.bottom ?? 0;
+    // Only a map that fills the screen has parts covered.
+    const covered = useCoveredMap(ref, fill ? { top: padTop, bottom: padBottom } : {});
 
     const straight = useMemo(() => {
         const pending = stops.filter((stop) => !stop.done).map((stop) => stop.point);
@@ -156,11 +159,11 @@ export function OrderMap({ stops, activeStopId, route = [], routeColor, position
         const fit = (animated: boolean) => {
             // One point, or points a few doors apart (the driver has arrived), have no extent worth fitting: a few streets around them instead.
             if (north - south < STREET.latitudeDelta / 2 && east - west < STREET.longitudeDelta / 2) {
-                ref.current?.animateToRegion({ latitude: (north + south) / 2, longitude: (east + west) / 2, ...STREET }, animated ? 300 : 0);
+                covered.centre({ latitude: (north + south) / 2, longitude: (east + west) / 2, ...STREET }, animated ? 300 : 0);
                 return;
             }
             // The room for the status bar and the sheet is the map's own padding (below). This keeps a marker whole at the edges and clear of the round buttons in the top corners.
-            ref.current?.fitToCoordinates(coordinates, { edgePadding: FIT_PADDING, animated });
+            covered.fit(coordinates, FIT_PADDING, animated);
         };
         fit(fitted.current);
         fitted.current = true;
@@ -195,7 +198,7 @@ export function OrderMap({ stops, activeStopId, route = [], routeColor, position
                     readyAt.current = Date.now();
                     setReady(true);
                 }}
-                mapPadding={fill ? { top: padTop, right: 0, bottom: padBottom, left: 0 } : undefined}
+                {...(fill ? covered.mapProps : {})}
                 initialRegion={{ ...stops[0].point, latitudeDelta: 0.08, longitudeDelta: 0.08 }}
                 {...mapLook(dark)}
                 showsUserLocation={!fill}

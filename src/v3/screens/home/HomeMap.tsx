@@ -29,6 +29,7 @@ import MapView, { Marker, Polyline } from 'react-native-maps';
 import { YStack, useTheme } from 'tamagui';
 import { StopBadge, markerKindOf } from '../../ui/RouteMap';
 import { CasedPolyline } from '../../ui/CasedPolyline';
+import { useCoveredMap } from '../../ui/coveredMap';
 import { colorForId } from '../../ui/routeColors';
 import { routeRuns, useManifestRecord, useManifestRoute, type LatLng } from '../../data';
 import type { HomeWaypoint } from './homeModel';
@@ -111,6 +112,7 @@ export function HomeMap({ waypoints, activeKey, route = [], position, offline, d
      */
     const padTop = padding?.top ?? 0;
     const padBottom = padding?.bottom ?? 0;
+    const covered = useCoveredMap(ref, { top: padTop, bottom: padBottom });
     const fitted = useRef(false);
     /*
      * A fit asked for before the map has loaded is dropped without a word. When everything
@@ -148,15 +150,15 @@ export function HomeMap({ waypoints, activeKey, route = [], position, offline, d
         if (!coordinates.length) return;
         // One point has no extent to fit; a street-level region around it instead.
         if (coordinates.length === 1) {
-            ref.current?.animateToRegion({ latitude: coordinates[0].latitude, longitude: coordinates[0].longitude, ...STREET }, fitted.current ? 300 : 0);
+            covered.centre({ latitude: coordinates[0].latitude, longitude: coordinates[0].longitude, ...STREET }, fitted.current ? 300 : 0);
             fitted.current = true;
             return;
         }
         // The room for the chips and the sheet is the map's own padding (below), so this is only breathing space.
-        ref.current?.fitToCoordinates(coordinates, { edgePadding: { top: 44, right: 48, bottom: 44, left: 48 }, animated: fitted.current });
+        covered.fit(coordinates, { top: 44, right: 48, bottom: 44, left: 48 }, fitted.current);
         fitted.current = true;
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [fitKey, padBottom, refitToken, ready]);
+    }, [fitKey, padTop, padBottom, refitToken, ready]);
 
     const centre = (placed.every((w) => w.done || w.skipped) ? position : undefined) ?? placed[0]?.point ?? position;
     // Nothing to centre on yet: hold the map's place rather than show the whole world.
@@ -168,7 +170,7 @@ export function HomeMap({ waypoints, activeKey, route = [], position, offline, d
                 ref={ref}
                 style={{ flex: 1 }}
                 onMapReady={() => setReady(true)}
-                mapPadding={{ top: padTop, right: 0, bottom: padBottom, left: 0 }}
+                {...covered.mapProps}
                 initialRegion={{ latitude: centre.latitude, longitude: centre.longitude, ...(placed.some((w) => !w.done && !w.skipped) ? { latitudeDelta: 0.08, longitudeDelta: 0.08 } : STREET) }}
                 {...mapLook(dark)}
                 showsMyLocationButton={false}
