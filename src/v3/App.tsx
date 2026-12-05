@@ -36,6 +36,7 @@ import { PushRegistration } from './push/PushRegistration';
 import { SocketProvider, PushContext, type SocketConfig, type PushSubscribe } from './realtime';
 import { navigationRef, flushPendingNavigation } from './navigation/navigationRef';
 import { linking } from './navigation/linking';
+import { hostedPreview } from './preview/hosted';
 import { useActiveOrderCount } from './data';
 import { preloadInitialScreens } from './extensions/app-screen-registry';
 import { IncomingOfferHost } from './offers/IncomingOffer';
@@ -374,7 +375,7 @@ export function V3App({
                                         <PushRegistration driverId={isAuthenticated ? driverId : undefined} deviceToken={deviceToken} />
                                         <BreakDuty isOnline={isOnline} onToggleOnline={onToggleOnline} breakSupported={breakSupported}>
                                             <LocationProvider location={location} tracking={tracking}>
-                                            <NavigationContainer ref={navigationRef} onReady={flushPendingNavigation} documentTitle={{ enabled: false }} linking={linking}>
+                                            <NavigationContainer ref={navigationRef} onReady={flushPendingNavigation} documentTitle={{ enabled: false }} linking={hostedPreview ? undefined : linking}>
                                                 {isAuthenticated && !linkWaiting ? (
                                                     onboardingComplete ? (
                                                         <DriverSurface

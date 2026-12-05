@@ -79,7 +79,9 @@ module.exports = (env = {}, argv = {}) => {
         output: {
             path: root('dist'),
             filename: production ? '[name].[contenthash].js' : '[name].js',
-            publicPath: env.publicPath || '/',
+            // The hosted preview is served under a share link's path (/p/<token>/), so its files load
+            // relative to the page's <base>.
+            publicPath: env.publicPath || (process.env.NAVIGATOR_PREVIEW === 'true' ? '' : '/'),
             clean: true,
         },
         // Warn at a size that would hurt a driver on a mobile connection, not webpack's 244KB.
@@ -127,6 +129,9 @@ module.exports = (env = {}, argv = {}) => {
                 __DEV__: JSON.stringify(!production),
                 __WEB_CONFIG__: JSON.stringify(publicConfig()),
                 __APP_VERSION__: JSON.stringify(require('./package.json').version),
+                // The hosted preview (src/v3/preview/hosted.web.ts): AppHelm's brand preview and store
+                // screenshots. On sample data, with no server; every other build leaves it out.
+                __NAVIGATOR_PREVIEW__: JSON.stringify(process.env.NAVIGATOR_PREVIEW === 'true'),
                 'process.env.TAMAGUI_TARGET': JSON.stringify('web'),
             }),
             new HtmlWebpackPlugin({ template: root('web', 'index.html'), title: process.env.APP_NAME || 'Navigator', favicon: root('assets', 'icon.png') }),

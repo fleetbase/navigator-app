@@ -3,6 +3,7 @@ import { brandFonts } from '../generated/brand-assets';
 import { config as readEnv } from '../../utils/tamagui';
 import { readJSON } from '../api/storage';
 import { brandingFromLegacyEnv } from './legacy-env';
+import { hostedPreview } from '../preview/hosted';
 import { resolveBranding } from './resolve';
 import type { BrandingIssue, BrandingSource, ResolvedBranding } from './resolve';
 
@@ -23,6 +24,15 @@ export function getBuildBrandingSources(): BrandingSource[] {
         // reverted rather than shipped, since nobody reviewed this source.
         const preview = readJSON<unknown>(BRANDING_PREVIEW_KEY, null);
         if (preview) sources.push({ name: 'preview', config: preview, enforceContrast: true });
+    }
+    if (hostedPreview) {
+        // A hosted preview (AppHelm) is branded by its page: the project's brand file and logo.
+        const branding = (hostedPreview.branding ?? {}) as { assets?: Record<string, unknown> };
+        const assets = {
+            ...branding.assets,
+            ...(hostedPreview.logo ? { logo: { url: hostedPreview.logo } } : {}),
+        };
+        sources.push({ name: 'hosted-preview', config: { ...branding, assets }, enforceContrast: true });
     }
     return sources;
 }

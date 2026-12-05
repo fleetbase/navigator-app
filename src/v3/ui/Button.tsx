@@ -7,6 +7,7 @@
  * never re-derive one.
  */
 import { forwardRef } from 'react';
+import { Platform } from 'react-native';
 import { Spinner, XStack, styled, type GetProps } from 'tamagui';
 import { Body } from './Text';
 import { hitTarget, radius, motion, space } from '../theme/tokens';
@@ -117,6 +118,9 @@ export const Button = forwardRef<any, ButtonProps>(function WaypointButton(
             accessibilityRole="button"
             accessibilityState={{ disabled: !!inert, busy: !!loading }}
             {...rest}
+            // On the web the animated frame renders through react-native-web without its testID (no
+            // data-testid), so the id carries it: the hosted preview's screenshots find buttons by it.
+            {...(Platform.OS === 'web' && rest.testID ? ({ id: rest.testID } as object) : {})}
         >
             {loading ? (
                 <Spinner size="small" color={variant === 'primary' ? ('$onPrimary' as any) : ('$primary' as any)} />
