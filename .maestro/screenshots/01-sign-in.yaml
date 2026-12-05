@@ -1,0 +1,111 @@
+# The welcome screen, signing in by phone (shown, not sent), then with email and password, and
+# home: online, on the way to the next waypoint, with the map. The password is the one the
+# capture gave the driver for this run.
+appId: ${APP_ID}
+---
+- runFlow: common/launch.yaml
+- runFlow:
+      when:
+          visible:
+              id: welcome-screen
+      commands:
+          - waitForAnimationToEnd:
+                timeout: 5000
+          - takeScreenshot: navigator-app-welcome-details${SHOT_SUFFIX}
+          - tapOn:
+                id: welcome-sign-in
+- extendedWaitUntil:
+      visible:
+          id: otp-use-password
+      timeout: 60000
+# Before typing: the phone screen as a driver first sees it.
+- takeScreenshot: navigator-app-login-create${SHOT_SUFFIX}
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: otp-use-password
+          SCREEN: sign-in-email-input
+- tapOn:
+      id: sign-in-email-input
+- inputText: ${DRIVER_EMAIL}
+- tapOn:
+      id: sign-in-password-input
+- inputText: ${DRIVER_PASSWORD}
+# On iOS, hideKeyboard presses Return, which signs in from the password field. A tap on the title
+# (inside the form's scroll view, keyboardShouldPersistTaps="handled") only puts the keyboard away.
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - hideKeyboard
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - tapOn:
+                text: Sign in with email
+- waitForAnimationToEnd:
+      timeout: 3000
+- takeScreenshot: navigator-app-login-create-password${SHOT_SUFFIX}
+- runFlow:
+      when:
+          visible:
+              id: sign-in-submit
+      commands:
+          - tapOn:
+                id: sign-in-submit
+# First-run steps, when the system did not already grant what they ask for.
+- extendedWaitUntil:
+      visible:
+          id: tab-bar|onboarding-location|onboarding-notifications|onboarding-organization
+      timeout: 120000
+- repeat:
+      times: 3
+      commands:
+          - runFlow:
+                when:
+                    visible:
+                        id: onboarding-location
+                commands:
+                    - tapOn:
+                          id: onboarding-location-skip
+          - runFlow:
+                when:
+                    visible:
+                        id: onboarding-notifications
+                commands:
+                    - tapOn:
+                          id: onboarding-notifications-skip
+- runFlow:
+      when:
+          visible:
+              id: update-whats-new-sheet
+      commands:
+          - tapOn:
+                id: update-whats-new-sheet-done
+# Home is ready once the next waypoint's card is in. Its route comes from the server on the
+# first read, which a slow stack may not give in time: then go to Jobs and back.
+- extendedWaitUntil:
+      visible:
+          id: today-next-stop
+      timeout: 90000
+      optional: true
+- retry:
+      maxRetries: 3
+      commands:
+          - runFlow:
+                when:
+                    notVisible:
+                        id: today-next-stop
+                commands:
+                    - tapOn:
+                          id: tab-Orders
+                    - tapOn:
+                          id: tab-Today
+          - extendedWaitUntil:
+                visible:
+                    id: today-next-stop
+                timeout: 45000
+- waitForAnimationToEnd:
+      timeout: 8000
+- takeScreenshot: navigator-app-home-screen${SHOT_SUFFIX}

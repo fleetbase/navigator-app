@@ -1,0 +1,41 @@
+# Earnings and settings, from Me. Earnings shows when the driver's pay plan shows pay, which the
+# seeded one does. Ends on Me.
+appId: ${APP_ID}
+---
+- runFlow: common/allow-alert.yaml
+- scrollUntilVisible:
+      element:
+          id: link-Earnings
+      direction: DOWN
+      timeout: 20000
+      centerElement: true
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: link-Earnings
+          SCREEN: earnings-total
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-earnings-details${SHOT_SUFFIX}
+- tapOn:
+      id: issue-back
+
+- scrollUntilVisible:
+      element:
+          id: link-Settings
+      direction: DOWN
+      timeout: 20000
+      centerElement: true
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: link-Settings
+          SCREEN: settings-screen
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-account-settings${SHOT_SUFFIX}
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: screen-back
+          SCREEN: account-screen

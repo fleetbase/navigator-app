@@ -1,0 +1,137 @@
+# Fuel reports and issues, from Me: the lists, one of each, and a new one of each, filled in but
+# not sent. Ends on Me.
+appId: ${APP_ID}
+---
+- runFlow: common/allow-alert.yaml
+- scrollUntilVisible:
+      element:
+          id: link-FuelLog
+      direction: DOWN
+      timeout: 20000
+      centerElement: true
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: link-FuelLog
+          SCREEN: fuel-${FUEL_REPORT}
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-fuel-reports-screen${SHOT_SUFFIX}
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: fuel-${FUEL_REPORT}
+          SCREEN: fuel-report
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-fuel-report-details${SHOT_SUFFIX}
+- tapOn:
+      id: screen-back
+
+# A new report opens on the receipt camera. A simulator has no camera, so the camera offers to
+# type it in; an emulator's virtual camera runs, and its own "type it in" is used.
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: fuel-add
+          SCREEN: fuel-scan-trouble-type|fuel-scan-type-in|fuel-create
+- runFlow:
+      when:
+          visible:
+              id: fuel-scan-trouble-type
+      commands:
+          - tapOn:
+                id: fuel-scan-trouble-type
+- runFlow:
+      when:
+          visible:
+              id: fuel-scan-type-in
+      commands:
+          - tapOn:
+                id: fuel-scan-type-in
+- runFlow: common/allow-alert.yaml
+- extendedWaitUntil:
+      visible:
+          id: fuel-create
+      timeout: 30000
+- tapOn:
+      id: input-volume
+- inputText: '58.4'
+- tapOn:
+      id: input-amount
+- inputText: '162.94'
+- runFlow: common/keyboard-away.yaml
+- waitForAnimationToEnd:
+      timeout: 3000
+- takeScreenshot: navigator-app-create-fuel-report-screen${SHOT_SUFFIX}
+- tapOn:
+      id: fuel-form-back
+- runFlow:
+      when:
+          visible:
+              id: fuel-scan
+      commands:
+          - tapOn:
+                id: fuel-scan-close
+- extendedWaitUntil:
+      visible:
+          id: fuel-log
+      timeout: 30000
+- tapOn:
+      id: fuel-back
+
+- scrollUntilVisible:
+      element:
+          id: link-Issues
+      direction: DOWN
+      timeout: 20000
+      centerElement: true
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: link-Issues
+          SCREEN: issue-${ISSUE}
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-issues-list${SHOT_SUFFIX}
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: issue-${ISSUE}
+          SCREEN: issue-detail
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-issue-details${SHOT_SUFFIX}
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: issue-back
+          SCREEN: issue-add
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: issue-add
+          SCREEN: issue-create
+- tapOn:
+      id: issue-type-vehicle
+- tapOn:
+      id: issue-category-tire_issues
+- tapOn:
+      id: issue-urgency-today
+- tapOn:
+      id: input-report
+- inputText: Front right tyre bulging on the sidewall after the kerb at Kallang.
+- runFlow: common/keyboard-away.yaml
+- waitForAnimationToEnd:
+      timeout: 3000
+- takeScreenshot: navigator-app-create-issue-screen${SHOT_SUFFIX}
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: issue-back
+          SCREEN: issues-screen
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: issue-back
+          SCREEN: account-screen

@@ -1,0 +1,102 @@
+# Me, from Chats: the account, the profile, the driver's vehicle, its inspections and the
+# checklist. The checklist is left unanswered; the draft it keeps is cleared by 01's clean start
+# before the next run. Ends on Me.
+appId: ${APP_ID}
+---
+- runFlow: common/allow-alert.yaml
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: tab-Account
+          SCREEN: account-identity
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-account-screen${SHOT_SUFFIX}
+
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: link-ProfileEdit
+          SCREEN: profile-edit
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-profile-screen${SHOT_SUFFIX}
+- tapOn:
+      id: screen-back
+
+- scrollUntilVisible:
+      element:
+          id: account-vehicle
+      direction: DOWN
+      timeout: 20000
+      centerElement: true
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: account-vehicle
+          SCREEN: vehicle-identity
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-vehicle-details${SHOT_SUFFIX}
+
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: vehicle-checks
+          SCREEN: inspection-form-${INSPECTION_FORM}
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-inspections-list${SHOT_SUFFIX}
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: inspection-start-primary
+          SCREEN: inspection-checklist
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-inspection-create${SHOT_SUFFIX}
+- tapOn:
+      id: inspection-back
+
+# The result of the failed check from earlier in the week (seeded, with its defect), opened from the
+# history under the checks. Leaving the checklist may land on the checks or on My vehicle.
+- runFlow:
+      when:
+          visible:
+              id: my-vehicle
+      commands:
+          - tapOn:
+                id: vehicle-checks
+- extendedWaitUntil:
+      visible:
+          id: inspection-hub
+      timeout: 30000
+- scrollUntilVisible:
+      element:
+          id: inspection-row-${INSPECTION_FAILED}
+      direction: DOWN
+      timeout: 30000
+      centerElement: true
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: inspection-row-${INSPECTION_FAILED}
+          SCREEN: inspection-detail
+- waitForAnimationToEnd:
+      timeout: 5000
+- takeScreenshot: navigator-app-inspection-details${SHOT_SUFFIX}
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: screen-back
+          SCREEN: inspection-hub
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: inspection-back
+          SCREEN: my-vehicle
+- runFlow:
+      file: common/open.yaml
+      env:
+          LINK: vehicle-back
+          SCREEN: account-screen

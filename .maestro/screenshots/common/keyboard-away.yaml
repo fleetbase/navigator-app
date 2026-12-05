@@ -1,0 +1,19 @@
+# Puts the keyboard away without submitting anything. On iOS, hideKeyboard presses Return (which
+# submits a single-line field, adds a line to a multiline one, and fails on a number pad), so a
+# short drag inside the form does it instead: the app's forms dismiss the keyboard on drag
+# (keyboardDismissMode="on-drag"). Android's hideKeyboard is the back key, which only closes it.
+appId: ${APP_ID}
+---
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - hideKeyboard
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - swipe:
+                start: 50%, 40%
+                end: 50%, 55%
+                duration: 400
