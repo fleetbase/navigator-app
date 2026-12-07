@@ -28,7 +28,7 @@ const NONE: Margins = { top: 0, right: 0, bottom: 0, left: 0 };
 const CLOSEST = 0.004;
 
 /** A coordinate a map can show: numbers, on the globe. */
-const usable = (c: LatLng) => Number.isFinite(c?.latitude) && Number.isFinite(c?.longitude) && Math.abs(c.latitude) <= 90 && Math.abs(c.longitude) <= 180;
+const usable = (c: LatLng) => !!c && Number.isFinite(c.latitude) && Number.isFinite(c?.longitude) && Math.abs(c.latitude) <= 90 && Math.abs(c.longitude) <= 180;
 
 /**
  * A region Apple's map accepts. It throws, and the app closes, on a span wider than the globe or
