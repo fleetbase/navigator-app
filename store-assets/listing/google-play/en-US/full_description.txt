@@ -1,0 +1,44 @@
+Fleetbase Navigator is the driver app for Fleetbase, the open-source transport management and last-mile delivery platform. Plan and dispatch in the Fleetbase console; your drivers run every order from Navigator, and you see their progress and location as it happens.
+
+It is built for fleet operators, transport companies, couriers and delivery teams who want a driver app that fits their operation, not the other way round.
+
+DISPATCH AND ROUTES
+• Orders assigned in Fleetbase reach the driver's phone straight away, with every waypoint in order.
+• Job offers: send new work to nearby drivers with a countdown. They accept or decline in a tap, and accepted jobs join their day.
+• Drivers can re-optimise the rest of the route or add a waypoint from the road.
+• Navigation hands off to the maps app each driver already uses: Google Maps or Waze.
+
+YOUR WORKFLOW, FOLLOWED
+• Each order type follows the steps you define in Fleetbase, in your order.
+• Arrival is recorded automatically by geofence, or by the driver.
+• Proof of delivery wherever you require it: a signature, a photo, or a scan of the expected items.
+• Cash on delivery, and failed deliveries recorded with a reason, evidence and the outcome.
+
+LIVE VISIBILITY
+• See where your drivers are while they're online, and every status as it changes.
+• Shifts, hours, breaks and an end-of-day summary for each driver.
+
+COMMUNICATION
+• Chat between dispatch, drivers and customers, one-to-one or in groups, linked to the orders it concerns.
+• Photos, files, voice messages, quick replies and read receipts.
+
+FLEET AND COMPLIANCE
+• Pre-trip vehicle inspections with defects, photos and the driver's signature.
+• Fuel logs with receipt reading, issue reports and each vehicle's documents.
+• Driver earnings, cash hand-ins and floats, where you turn them on.
+
+BUILT FOR THE ROAD
+• Works offline: what drivers do without signal is queued and sent when they're back online.
+• Four themes, including high-contrast sunlight and night.
+• Seven languages: English, Spanish, French, German, Arabic, Mongolian and Simplified Chinese.
+
+OPEN SOURCE, YOUR WAY
+• Navigator and Fleetbase are open source under the AGPL-3.0, with the code on GitHub.
+• Run Fleetbase in the cloud at fleetbase.io or on your own servers. Drivers connect to a self-hosted instance by scanning its QR code.
+• One app serves your whole team, and drivers who work for several organizations switch between them.
+• Rebrand Navigator and publish it as your own app: your name, colours, icon and screens.
+
+GETTING STARTED
+Navigator works with a Fleetbase account. Drivers sign in with the phone number or email their organization registered them with.
+
+Location: while a driver is online, Navigator shares their location with dispatch, including when the app is in the background, so waypoints arrive on time. When they go offline, it no longer shares their location.
