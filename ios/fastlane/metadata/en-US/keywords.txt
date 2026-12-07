@@ -1,1 +1,1 @@
-last mile delivery, logistics, delivery operations, driver app, tracking app
+delivery,courier,dispatch,tms,last mile,proof of delivery,logistics,route,pod,transport,shipment

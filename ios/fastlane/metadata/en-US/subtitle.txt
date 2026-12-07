@@ -1,1 +1,1 @@
-Companion app for drivers
+Open-source fleet driver app
