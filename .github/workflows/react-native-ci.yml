@@ -274,9 +274,10 @@ jobs:
                       ios/Pods
                       ~/Library/Caches/CocoaPods
                       ~/.cocoapods
+                  # Only pods installed from this same Podfile.lock: ios/Pods from another one keeps
+                  # that one's local podspecs (hermes-engine after a React Native upgrade), and
+                  # pod install refuses them.
                   key: ${{ runner.os }}-pods-${{ hashFiles('**/Podfile.lock') }}
-                  restore-keys: |
-                      ${{ runner.os }}-pods-
 
             - name: Install CocoaPods
               run: |
