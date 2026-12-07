@@ -9,7 +9,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { XStack, YStack, useTheme } from 'tamagui';
 import { Body, Caption, Display, Secondary } from '../ui/Text';
 import { brandLogoSource, BrandLogo } from '../branding/BrandLogo';
@@ -54,11 +54,27 @@ function Mark({ appName }: { appName: string }) {
     if (hasLogo) return <BrandLogo height={40} maxWidth={200} />;
     return (
         <XStack alignItems="center" gap={10} testID="welcome-mark">
-            <YStack width={40} height={40} borderRadius={12} backgroundColor="$primary" alignItems="center" justifyContent="center">
-                {/* The v3 mark: the heading arrow with a lane line down its middle. */}
-                <Svg width={24} height={24} viewBox="0 0 1024 1024">
-                    <Path d="M512 176 L800 836 L512 700 L224 836 Z" fill="#FFFFFF" stroke="#FFFFFF" strokeWidth={36} strokeLinejoin="round" />
-                    <Path d="M512 430 V612" stroke={primary} strokeWidth={58} strokeLinecap="round" />
+            {/* The app icon (assets/brand/navigator-icon.svg, "Moonlit"): the heading arrow over a night horizon, its lane in the brand's colour. */}
+            <YStack width={40} height={40} borderRadius={10} overflow="hidden">
+                <Svg width={40} height={40} viewBox="0 0 120 120">
+                    <Defs>
+                        <LinearGradient id="welcome-sky" x1="0" y1="0" x2="0" y2="1">
+                            <Stop offset="0" stopColor="#04060B" />
+                            <Stop offset="0.6" stopColor="#081230" />
+                            <Stop offset="1" stopColor="#16348F" />
+                        </LinearGradient>
+                        <LinearGradient id="welcome-ice" x1="0" y1="0" x2="0" y2="1">
+                            <Stop offset="0" stopColor="#FFFFFF" />
+                            <Stop offset="1" stopColor="#C4D6FF" />
+                        </LinearGradient>
+                    </Defs>
+                    <Rect width={120} height={120} fill="url(#welcome-sky)" />
+                    <Path d="M60 12 L101 106 L60 89 L19 106 Z" fill="url(#welcome-ice)" />
+                    <G fill={primary}>
+                        <Rect x={58.4} y={36} width={3.2} height={8} rx={1.6} />
+                        <Rect x={57.7} y={52} width={4.6} height={11} rx={2.3} />
+                        <Rect x={56.8} y={70} width={6.4} height={14} rx={3.2} />
+                    </G>
                 </Svg>
             </YStack>
             <Caption fontFamily="$mono" fontSize={11} letterSpacing={1.1} color="$textSecondary">
