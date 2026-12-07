@@ -1,0 +1,62 @@
+{
+  "base": "https://fleetbase.io/images/screenshots/navigator-app",
+  "note": "Showcase Maestro captures, dark appearance, published on fleetbase.io. iOS: iPhone 16 Pro Max, 1320 x 2868. Android: Pixel 7 Pro, 1440 x 3120. sha256 is what these files were when the set was last checked; fetch.py --update records new ones after a recapture.",
+  "captures": {
+    "ios/1-today": {
+      "file": "ios/navigator-app-home-screen.webp",
+      "sha256": "e08f3fc3215f5378a7d18e6048d46f86a008e27a3e9549d61f23ab2602bc13b7"
+    },
+    "ios/2-route": {
+      "file": "ios/navigator-app-route-list.webp",
+      "sha256": "e189062f4434375d68fd77190d51acf7cf65b8d8e2d25d3200658a9a4c38575d"
+    },
+    "ios/3-order": {
+      "file": "ios/navigator-app-order-screen.webp",
+      "sha256": "bf009b34310009cebab8bd3b7bd72869215bdda050ba470099b4d8adea95ff04"
+    },
+    "ios/4-proof": {
+      "file": "ios/navigator-app-proof-create-signature.webp",
+      "sha256": "6305a3cf8f6bb6a0132627ed1b11c84e02aa094fd5c8014d398b1580ed4d22b4"
+    },
+    "ios/5-offer": {
+      "file": "ios/navigator-app-offers-list.webp",
+      "sha256": "6c672b12ed1c958592a178f73486e406ffb967004dcef3d4463ee472b66481fb"
+    },
+    "ios/6-chat": {
+      "file": "ios/navigator-app-chat-conversation-screen.webp",
+      "sha256": "cb741da6d361b7cb85d595ad47cd3293f3e6733dff6246bb9e17bdec81f7756e"
+    },
+    "ios/7-inspection": {
+      "file": "ios/navigator-app-inspection-create.webp",
+      "sha256": "6c29a1fa1f6a00ce656353da194e7fd3979e16adb02ff6f738d8059ab5a7dfd5"
+    },
+    "android/1-today": {
+      "file": "android/navigator-app-home-screen.webp",
+      "sha256": "41bc8b875ee8d300ff27839b15f19082dac8d62424a946edb37de95aa28e3bb4"
+    },
+    "android/2-route": {
+      "file": "android/navigator-app-route-list.webp",
+      "sha256": "7f9397e7c254986b7aa7ed0c59ec5cec93be28bea5d5b088002cd6dd2a21defa"
+    },
+    "android/3-order": {
+      "file": "android/navigator-app-order-screen.webp",
+      "sha256": "61637997e1b041914b9cc7c754e99b1b11a65c1490d6c0073d2dd2403469cd4a"
+    },
+    "android/4-proof": {
+      "file": "android/navigator-app-proof-create-signature.webp",
+      "sha256": "3807f7a16675e87d76dcfea8d5c9012928582759731ebdce6463f847fb13a26e"
+    },
+    "android/5-offer": {
+      "file": "android/navigator-app-offer-dialog.webp",
+      "sha256": "827eb4d61e501e22acd462d931cb3930010c74d423032439b5d3f1f89d867a18"
+    },
+    "android/6-chat": {
+      "file": "android/navigator-app-chat-conversation-screen.webp",
+      "sha256": "df1ea4db964e817e601b30226fb32ca6976189b20779f80c192cba327aeb489e"
+    },
+    "android/7-inspection": {
+      "file": "android/navigator-app-inspection-create.webp",
+      "sha256": "762ddc2e6a56b678ecc97438505196f23c37b108195232a8e53b992ef1474d74"
+    }
+  }
+}

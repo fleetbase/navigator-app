@@ -1,0 +1,8 @@
+Navigator 3, redesigned from the ground up:
+• A Home that follows your shift, with the next waypoint on the map
+• Today's route, every waypoint in order
+• Job offers with a countdown: accept or decline
+• Proof of delivery by signature, photo or scan
+• Chat with dispatch and customers
+• Vehicle inspections, fuel log and issue reports
+• Works offline, in seven languages

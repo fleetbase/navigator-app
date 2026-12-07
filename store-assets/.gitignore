@@ -1,0 +1,8 @@
+# Made by the scripts from the captures; CI attaches them to each release.
+/source/
+/apple/
+/google-play/
+/previews/
+/contact-sheet.png
+/*.zip
+__pycache__/
