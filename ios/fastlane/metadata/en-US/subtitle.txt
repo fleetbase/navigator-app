@@ -1,1 +1,1 @@
-The driver app for Fleetbase
+Open-source fleet driver app

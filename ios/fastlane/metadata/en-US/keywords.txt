@@ -1,1 +1,1 @@
-delivery,courier,dispatch,route,waypoint,proof of delivery,signature,logistics,fleet,last mile
+delivery,courier,dispatch,tms,last mile,proof of delivery,logistics,route,pod,transport,shipment

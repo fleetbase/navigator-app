@@ -1,1 +1,1 @@
-Navigator 3 is here: a Home that follows your shift, today's route in order, job offers with a countdown, proof of delivery and dispatch chat, even offline.
+The open-source driver app for Fleetbase: send drivers routes and job offers, collect proof of delivery and see them live. Your workflow, in the cloud or self-hosted.
