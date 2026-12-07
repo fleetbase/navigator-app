@@ -1,1 +1,39 @@
-Enable digital orchestration of your operations using only a smartphone powered navigation. Using Fleetbase Navigato enables real time location tracking of agents or drivers. Navigator also handles route optimisations on the fly, gps navigation, order management, activity updates and provide proof of delivery (QR/Signature/Photo). Custom order flow configurations can be loaded and the app will adapt no matter if transporting food, passengers, parcels, or even freight containers.
+Navigator is the app your drivers carry. Dispatchers plan and assign the work in Fleetbase; drivers go online, follow the day's route, work each order through your organization's own steps, capture proof, chat with dispatch and look after their vehicle, all from one app.
+
+It is built for the road: one-handed, outdoors in glare or at night, with signal that comes and goes. The next action is always in reach, and nothing a driver does offline is lost.
+
+THE DAY
+• Home follows the shift: going online, the vehicle check, the next waypoint with its road route on the map, and anything that needs attention.
+• Today's route: every waypoint in order, done, current and ahead. Re-optimise the rest of the route, or add a waypoint.
+• Shifts, hours, breaks and an end-of-day summary.
+
+DOING THE WORK
+• Navigate to the next waypoint with your own maps app: Apple Maps, Google Maps, Waze or Uber.
+• Arrive automatically by geofence or by hand, then follow your organization's own steps for each order type.
+• Proof of delivery at the step that needs it: a signature, a photo, or a scan of the expected items.
+• Cash on delivery, and failed deliveries with a reason, evidence and the outcome.
+
+JOB OFFERS
+• New jobs nearby arrive as offers with a countdown and the route on a map. Accept or decline in a tap; accepted jobs join your day.
+• A Live Activity on iPhone for the job in progress.
+
+CHAT
+• Chat with dispatch, customers and other drivers, one-to-one or in groups, tied to orders where they belong.
+• Photos, files, voice messages, quick replies and read receipts.
+
+YOUR VEHICLE
+• Pre-trip inspections with defects, photos and a signature.
+• Fuel log with receipt reading, issue reports, and your vehicle's papers.
+
+ALWAYS
+• Works offline: what you do without signal is queued and sent when you're back online.
+• Four themes: dark, light, sunlight (high contrast) and night.
+• Seven languages: English, Spanish, French, German, Arabic, Mongolian and Simplified Chinese.
+• Earnings, cash hand-ins and the driver's float, where your organization turns them on.
+
+GETTING STARTED
+Navigator works with a Fleetbase account. Sign in with the phone number or email your organization registered you with, or scan the QR code from a self-hosted Fleetbase. Drivers in several organizations can switch between them.
+
+Location: while you're online, Navigator shares your location with dispatch, including when the app is in the background, so your waypoints arrive on time. When you go offline, it no longer shares your location.
+
+Fleetbase is open-source logistics software. Learn more at fleetbase.io.

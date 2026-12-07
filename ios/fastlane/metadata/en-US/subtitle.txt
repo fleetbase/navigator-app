@@ -1,1 +1,1 @@
-Companion app for drivers
+The driver app for Fleetbase

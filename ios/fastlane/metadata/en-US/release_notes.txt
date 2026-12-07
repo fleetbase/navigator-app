@@ -1,1 +1,9 @@
-* Added version and logo icon to navigation header
+Navigator 3: the driver app, redesigned from the ground up.
+
+• A new Home that follows your shift, with the next waypoint and its road route on the map.
+• Today's route with every waypoint in order; re-optimise the rest or add a waypoint.
+• Job offers with a countdown: accept or decline in a tap.
+• Proof of delivery by signature, photo or scan, at the step that needs it.
+• Chat with dispatch and customers, with photos and voice messages.
+• Vehicle inspections, fuel log and issue reports.
+• Works offline, in seven languages, with dark, light, sunlight and night themes.
