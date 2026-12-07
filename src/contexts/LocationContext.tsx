@@ -9,6 +9,7 @@ import { isEmpty } from '../utils';
 import { useAuth } from './AuthContext';
 import useStorage from '../hooks/use-storage';
 import useFleetbase from '../hooks/use-fleetbase';
+import { geolocationCall } from '../utils/geolocation-queue';
 
 const LocationContext = createContext({
     location: null,
@@ -74,13 +75,15 @@ export const LocationProvider = ({ children }) => {
         if (!canTrackLocation) return;
 
         try {
-            const location = await BackgroundGeolocation.getCurrentPosition({
-                samples: 3,
-                desiredAccuracy: 1,
-                extras: {
-                    event: 'getCurrentPosition',
-                },
-            });
+            const location = await geolocationCall(() =>
+                BackgroundGeolocation.getCurrentPosition({
+                    samples: 3,
+                    desiredAccuracy: 1,
+                    extras: {
+                        event: 'getCurrentPosition',
+                    },
+                })
+            );
             setLocation(location);
             trackDriver(location.coords);
         } catch (error) {
@@ -156,7 +159,7 @@ export const LocationProvider = ({ children }) => {
     const startTracking = useCallback(() => {
         if (!canTrackLocation) return;
 
-        BackgroundGeolocation.start()
+        geolocationCall(() => BackgroundGeolocation.start())
             .then(() => {
                 setIsTracking(true);
                 console.log('[BackgroundGeolocation] Tracking started');
@@ -166,7 +169,7 @@ export const LocationProvider = ({ children }) => {
 
     // Function to stop tracking.
     const stopTracking = useCallback(() => {
-        BackgroundGeolocation.stop()
+        geolocationCall(() => BackgroundGeolocation.stop())
             .then(() => {
                 setIsTracking(false);
                 console.log('[BackgroundGeolocation] Tracking stopped');
@@ -184,7 +187,7 @@ export const LocationProvider = ({ children }) => {
         const subscriptions = [];
 
         // SDK v5's grouped ("compound") config; `ready` answers with a promise only.
-        BackgroundGeolocation.ready({
+        const config = {
             geolocation: {
                 desiredAccuracy: BackgroundGeolocation.DesiredAccuracy.High,
                 distanceFilter: 10,
@@ -209,7 +212,8 @@ export const LocationProvider = ({ children }) => {
                 debug: false,
             },
             ...getHttpConfig(),
-        })
+        };
+        geolocationCall(() => BackgroundGeolocation.ready(config))
             .then((state) => {
                 console.log('[BackgroundGeolocation] is ready:', state);
                 if (isActive) {
@@ -228,7 +232,7 @@ export const LocationProvider = ({ children }) => {
         // recorded position is uploaded to the server like any other.
         subscriptions.push(
             BackgroundGeolocation.onHeartbeat(() => {
-                BackgroundGeolocation.getCurrentPosition({ samples: 1, persist: true, extras: { event: 'heartbeat' } })
+                geolocationCall(() => BackgroundGeolocation.getCurrentPosition({ samples: 1, persist: true, extras: { event: 'heartbeat' } }))
                     .then((position) => {
                         if (isActive) setLocation(position);
                     })
@@ -244,7 +248,7 @@ export const LocationProvider = ({ children }) => {
          */
         const http = getHttpConfig();
         if (http.http?.url) {
-            BackgroundGeolocation.setConfig(http).catch(() => {});
+            geolocationCall(() => BackgroundGeolocation.setConfig(http)).catch(() => {});
         }
 
         // Clean up the listener when unmounting.

@@ -27,6 +27,17 @@ const NONE: Margins = { top: 0, right: 0, bottom: 0, left: 0 };
 /** The closest a fit zooms in, as longitude across the map: a few streets. */
 const CLOSEST = 0.004;
 
+/** A coordinate a map can show: numbers, on the globe. */
+const usable = (c: LatLng) => !!c && Number.isFinite(c.latitude) && Number.isFinite(c?.longitude) && Math.abs(c.latitude) <= 90 && Math.abs(c.longitude) <= 180;
+
+/**
+ * A region Apple's map accepts. It throws, and the app closes, on a span wider than the globe or
+ * a centre off it: a fit across far-apart points (a driver in Ulaanbaatar, orders in Singapore)
+ * worked out here came to more than 180 degrees of latitude.
+ */
+const accepted = (r: Region) =>
+    usable(r) && Number.isFinite(r.latitudeDelta) && Number.isFinite(r.longitudeDelta) && r.latitudeDelta > 0 && r.longitudeDelta > 0 && r.latitudeDelta <= 170 && r.longitudeDelta <= 350;
+
 export function useCoveredMap(ref: RefObject<MapView | null>, cover: Cover) {
     const top = cover.top ?? 0;
     const bottom = cover.bottom ?? 0;
@@ -72,6 +83,7 @@ export function useCoveredMap(ref: RefObject<MapView | null>, cover: Cover) {
     /**
      * Show the point (latitude, longitude) at the centre of the part that shows, at `scale`
      * points to a degree of longitude; `padding` is breathing space inside the uncovered part.
+     * Says whether it could: a region Apple's map would refuse is not set.
      */
     const place = useCallback(
         async (latitude: number, longitude: number, scale: number, padding: EdgePadding, duration: number) => {
@@ -84,20 +96,25 @@ export function useCoveredMap(ref: RefObject<MapView | null>, cover: Cover) {
             // Apple's map puts the region's centre at the centre of its margins; move it so the point lands at the band's centre.
             const x = (padding.left + width - padding.right) / 2 - (m.left + wide / 2);
             const y = (top + padding.top + height - bottom - padding.bottom) / 2 - (m.top + high / 2);
-            ref.current?.animateToRegion(
-                { latitude: latitude + (y * k) / scale, longitude: longitude - x / scale, latitudeDelta: (high * k) / scale, longitudeDelta: wide / scale },
-                duration
-            );
+            const region = { latitude: latitude + (y * k) / scale, longitude: longitude - x / scale, latitudeDelta: (high * k) / scale, longitudeDelta: wide / scale };
+            if (!accepted(region)) return false;
+            ref.current?.animateToRegion(region, duration);
+            return true;
         },
         [ref, measure, top, bottom]
     );
 
     /** Fit coordinates into the part that shows, with `padding` of breathing space inside it. */
     const fit = useCallback(
-        (coordinates: LatLng[], padding: EdgePadding, animated: boolean) => {
+        (given: LatLng[], padding: EdgePadding, animated: boolean) => {
+            const coordinates = given.filter(usable);
+            if (!coordinates.length) return;
             const { width, height } = size.current;
-            if (!APPLE || !width || !height || !coordinates.length) {
-                ref.current?.fitToCoordinates(coordinates, { edgePadding: padding, animated });
+            // The map's own fit, which never asks for a region it can't show: zoomed out on iOS, but it stays up.
+            const ownFit = () =>
+                ref.current?.fitToCoordinates(coordinates, { edgePadding: APPLE ? { ...padding, top: padding.top + top, bottom: padding.bottom + bottom } : padding, animated });
+            if (!APPLE || !width || !height) {
+                ownFit();
                 return;
             }
             const latitudes = coordinates.map((c) => c.latitude);
@@ -111,7 +128,7 @@ export function useCoveredMap(ref: RefObject<MapView | null>, cover: Cover) {
             const roomWide = Math.max(width - padding.left - padding.right, width * 0.3);
             const roomHigh = Math.max(height - top - bottom - padding.top - padding.bottom, height * 0.12);
             const scale = Math.min(roomWide / Math.max(east - west, 1e-9), (roomHigh * k) / Math.max(north - south, 1e-9), width / CLOSEST);
-            place(latitude, (east + west) / 2, scale, padding, animated ? 300 : 0);
+            place(latitude, (east + west) / 2, scale, padding, animated ? 300 : 0).then((placed) => placed || ownFit());
         },
         [ref, top, bottom, place]
     );
@@ -119,6 +136,7 @@ export function useCoveredMap(ref: RefObject<MapView | null>, cover: Cover) {
     /** Centre a region in the part that shows. */
     const centre = useCallback(
         (region: Region, duration?: number) => {
+            if (!accepted(region)) return;
             const { width, height } = size.current;
             if (!APPLE || !width || !height) {
                 ref.current?.animateToRegion(region, duration);
@@ -126,7 +144,7 @@ export function useCoveredMap(ref: RefObject<MapView | null>, cover: Cover) {
             }
             const k = Math.cos((region.latitude * Math.PI) / 180);
             const scale = Math.min(width / region.longitudeDelta, (height * k) / region.latitudeDelta);
-            place(region.latitude, region.longitude, scale, NONE, duration ?? 500);
+            place(region.latitude, region.longitude, scale, NONE, duration ?? 500).then((placed) => placed || ref.current?.animateToRegion(region, duration));
         },
         [ref, place]
     );
