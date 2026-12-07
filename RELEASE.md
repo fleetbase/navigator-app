@@ -1,11 +1,12 @@
-> v3.0.6 ~ "Maps framed above the sheet"
+> v3.0.7 ~ "No more crashes mid-shift"
 
 ---
 
 ## Fixed
 
-- **Maps frame the route in the part you can see.** On iPhone, the Home map could zoom out to a whole region with the route squashed into a cluster of pins: Apple's map fitted the route inside layout margins that left only a thin band above the sheet, and it fits any region inside the phone's safe area rather than the whole map. The maps behind a sheet or card (Home, an order, offers, the Jobs map and re-optimising) now work out the region themselves on iOS, measured against where the map actually draws it, so the route fills the band between the top chips and the sheet. Apple's Legal label stays above the sheet. Android, where Google's map handles this itself, is unchanged.
-- **On the web, maps no longer put the route behind the sheet.** The web map now takes `mapPadding` as Google's map does, so fits and centres land in the visible part. This is what AppHelm's preview and store screenshots show.
+- **The app no longer crashes on iPhone while it animates.** TestFlight testers saw Navigator close by itself, sometimes after a few seconds and sometimes after an hour. The cause was a race in React Native 0.86.0: Reanimated updates an animated view on the main thread while the JavaScript thread updates the same view's props, and the main thread could read props that had just been freed (`EXC_BAD_ACCESS` in `folly::dynamic::hash` under `ShadowNode::clone`, software-mansion/react-native-reanimated#7666). React Native 0.86.2 put a lock around those props. Navigator now uses React Native 0.86.3, which also fixes a use-after-free in event dispatch, along with Hermes 250829098.0.17.
+- **The app no longer closes when the map frames waypoints far apart.** v3.0.6 works out the Home and order maps' view itself; for a driver far from their waypoints (in one city, the day's orders in another country) that view could come to more than the whole globe, and Apple's map closes the app when asked to show it (`-[MKMapView setRegion:animated:]`, "Invalid Region"). A view the map would refuse is no longer asked for; the map frames those points its own way instead.
+- **The app no longer freezes and is closed by iOS as it starts tracking.** Opening (or being woken in the background) with no position saved yet, the app started location tracking and asked for the current position at the same moment. The location SDK sets itself up on the main thread for one and on another thread for the other, and each waited for the other until iOS ended the app (`0x8BADF00D`). The location SDK is now asked one thing at a time.
 
 ---
 

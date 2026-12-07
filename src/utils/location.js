@@ -1,4 +1,5 @@
 import BackgroundGeolocation from 'react-native-background-geolocation';
+import { geolocationCall } from './geolocation-queue';
 import { Platform } from 'react-native';
 import { EventRegister } from 'react-native-event-listeners';
 import { checkMultiple, request, PERMISSIONS, RESULTS } from 'react-native-permissions';
@@ -217,13 +218,15 @@ export function serializGoogleAddress(googleAddress) {
 export async function getLiveLocation(adapter) {
     return new Promise((resolve) => {
         // v5 of the SDK answers with a promise only; callbacks passed after the options are never called.
-        BackgroundGeolocation.getCurrentPosition({
-            samples: 3,
-            desiredAccuracy: 1,
-            extras: {
-                event: 'getCurrentPosition',
-            },
-        })
+        geolocationCall(() =>
+            BackgroundGeolocation.getCurrentPosition({
+                samples: 3,
+                desiredAccuracy: 1,
+                extras: {
+                    event: 'getCurrentPosition',
+                },
+            })
+        )
             .then(async (position) => {
                 const { latitude, longitude } = position.coords;
 
@@ -256,13 +259,15 @@ export async function getCurrentLocation(adapter) {
 
     return new Promise((resolve) => {
         // v5 of the SDK answers with a promise only; callbacks passed after the options are never called.
-        BackgroundGeolocation.getCurrentPosition({
-            samples: 3,
-            desiredAccuracy: 1,
-            extras: {
-                event: 'getCurrentPosition',
-            },
-        })
+        geolocationCall(() =>
+            BackgroundGeolocation.getCurrentPosition({
+                samples: 3,
+                desiredAccuracy: 1,
+                extras: {
+                    event: 'getCurrentPosition',
+                },
+            })
+        )
             .then(async (position) => {
                 const { latitude, longitude } = position.coords;
 
