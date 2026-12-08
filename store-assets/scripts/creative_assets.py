@@ -219,7 +219,7 @@ def phones(canvas, box, names, sizes, unit):
         cap = Image.open(SOURCE / 'ios' / f'{name}.webp')
         screen_h = bh * rel / (1 + 2 * 0.036 * cap.width / cap.height)
         devs.append(device(cap, 'ios', screen_h * cap.width / cap.height))
-    overlap = -round(28 * unit)
+    overlap = -round(0.05 * min(d.width for d in devs))
     total = sum(d.width for d in devs) + overlap * (len(devs) - 1)
     x = bx + (bw - total) // 2
     order = sorted(range(len(devs)), key=lambda i: devs[i].height)  # the tallest drawn last, on top
@@ -244,39 +244,73 @@ def background(size, safe, seed, avoid=()):
     return vignette(img, safe)
 
 
+# What the App Store shows of each asset on iPhone, the device most people browse on. Search shows
+# the whole canvas; the header is about 1.5:1, so it shows the full height and crops only the sides.
+# Apple's art safe areas (SPECS) are what survives the tightest crop on any device, and kept
+# everything to a third of the canvas, unreadable on a phone. So the screens and text fill what
+# the iPhone shows, with their centres inside the safe area, and other devices crop into the
+# screens' edges rather than shrinking everything.
+IPHONE_HEADER_ASPECT = 1.5
+
+
+def content_box(size, top, bottom, aspect=IPHONE_HEADER_ASPECT, width_share=0.9):
+    """The box the iPhone shows (full height, centred, cropped to aspect), from top to bottom (shares
+    of the height). The header runs up behind the status bar, the Dynamic Island and the back and
+    share buttons, which cover its top sixth, so its content starts below them."""
+    w, h = size
+    bw = round(min(w, h * aspect) * width_share)
+    return ((w - bw) // 2, round(h * top), bw, round(h * (bottom - top)))
+
+
 def header():
     spec = SPECS['header']
-    size, safe = spec['size'], spec['safe']
-    img = background(size, safe, 7)
-    x, y, sw, sh = safe
+    size = spec['size']
+    box = content_box(size, 0.17, 0.94)
+    img = background(size, box, 7)
     # Three screens, the day at a glance: the job offer, Home with the route, proof of delivery.
-    return phones(img, (x, y + 6, sw, sh - 12), ['5-offer', '1-today', '4-proof'], [0.86, 1.0, 0.86], 1)
+    return phones(img, box, ['5-offer', '1-today', '4-proof'], [0.86, 1.0, 0.86], 1)
+
+
+def fit(d, text, weight, size, max_w):
+    """The font at size, or smaller until text fits max_w."""
+    while True:
+        f = font(weight, size)
+        if d.textlength(text, font=f) <= max_w or size <= 20:
+            return f
+        size -= 4
 
 
 def search_results():
     spec = SPECS['search-results']
-    size, safe = spec['size'], spec['safe']
-    x, y, sw, sh = safe
-    text_box = (x - 40, y + sh * 0.2, sw * 0.5 + 40, sh * 0.62)
-    img = background(size, safe, 11, avoid=[text_box])
-    # Say what it is, then show it: a short line on the left, two screens on the right.
+    size = spec['size']
+    w, h = size
+    # Search shows the whole canvas, small: a big line of text on the left, two big screens right.
+    text_x, text_w = round(w * 0.07), round(w * 0.38)
+    screens = (round(w * 0.5), round(h * 0.1), round(w * 0.46), round(h * 0.8))
+    text_box = (text_x - 60, round(h * 0.26), text_w + 120, round(h * 0.5))
+    img = background(size, screens, 11, avoid=[text_box])
     d = ImageDraw.Draw(img)
-    text_w = round(sw * 0.5)
-    d.text((x + 70, y + sh * 0.27), ' '.join('FLEETBASE NAVIGATOR'), font=font('SemiBold', 38), fill=(170, 196, 255), anchor='ls')
-    title = font('ExtraBold', 118)
-    for i, line in enumerate(['The driver app', 'for Fleetbase']):
-        d.text((x + 66, y + sh * 0.27 + 150 + i * 138), line, font=title, fill='white', anchor='ls')
-    d.text((x + 70, y + sh * 0.27 + 150 + 2 * 138 + 20), 'Routes, job offers, proof of delivery', font=font('Medium', 46), fill=(214, 226, 255), anchor='ls')
-    return phones(img, (x + text_w, y + 8, sw - text_w, sh - 16), ['1-today', '5-offer'], [1.0, 0.9], 1)
+    eyebrow = fit(d, ' '.join('FLEETBASE NAVIGATOR'), 'SemiBold', 84, text_w)
+    title = fit(d, 'The driver app', 'ExtraBold', 260, text_w)
+    sub = fit(d, 'Routes, job offers, proof of delivery', 'Medium', 110, text_w)
+    tsize = title.size
+    y = round(h * 0.36)
+    d.text((text_x + 4, y), ' '.join('FLEETBASE NAVIGATOR'), font=eyebrow, fill=(170, 196, 255), anchor='ls')
+    y += round(tsize * 1.25)
+    for line in ('The driver app', 'for Fleetbase'):
+        d.text((text_x, y), line, font=title, fill='white', anchor='ls')
+        y += round(tsize * 1.12)
+    d.text((text_x + 4, y + round(tsize * 0.2)), 'Routes, job offers, proof of delivery', font=sub, fill=(214, 226, 255), anchor='ls')
+    return phones(img, screens, ['1-today', '5-offer'], [1.0, 0.9], 1)
 
 
 def universal():
     spec = SPECS['universal']
-    size, safe = spec['size'], spec['safe']
-    img = background(size, safe, 5)
-    x, y, sw, sh = safe
+    size = spec['size']
+    box = content_box(size, 0.15, 0.9)  # the universal safe area sits higher
+    img = background(size, box, 5)
     unit = size[0] / 3840
-    return phones(img, (x, y + 8, sw, sh - 16), ['5-offer', '1-today', '4-proof'], [0.86, 1.0, 0.86], unit)
+    return phones(img, box, ['5-offer', '1-today', '4-proof'], [0.86, 1.0, 0.86], unit)
 
 
 def preview(name, img, safe):
@@ -290,6 +324,17 @@ def preview(name, img, safe):
     p.save(PREVIEWS / f'{name}-safe-area.png', optimize=True)
 
 
+def iphone_preview(name, img, as_header):
+    """The asset as an iPhone shows it, at the size it shows it (pixels of a 3x screen). Header and
+    search result both show a 1.5:1 band of the full height (search-results is 3:2 already, so it
+    shows whole); the header spans the 393 pt screen, the search result a card 20 pt in from each side."""
+    w, h = img.size
+    cw = min(w, round(h * IPHONE_HEADER_ASPECT))
+    out_w = (393 if as_header else 393 - 40) * 3
+    shot = img.crop(((w - cw) // 2, 0, (w - cw) // 2 + cw, h)).resize((out_w, round(out_w * h / cw)), Image.LANCZOS)
+    shot.convert('RGB').save(PREVIEWS / f'{name}-on-iphone.png', optimize=True)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     PREVIEWS.mkdir(exist_ok=True)
@@ -298,6 +343,10 @@ def main():
         assert img.size == SPECS[name]['size']
         img.save(OUT / f'{name}.png', optimize=True)
         preview(name, img, SPECS[name]['safe'])
+        if name in ('header', 'universal'):
+            iphone_preview(f'{name}-as-header', img, True)
+        if name in ('search-results', 'universal'):
+            iphone_preview(f'{name}-as-search', img, False)
         print(f'apple/creative-assets/{name}.png {img.size}')
 
 
