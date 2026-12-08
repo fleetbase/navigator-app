@@ -133,11 +133,19 @@ App Store Connect → the version's page → **Header and Search Results**. Appl
 
 All three have no alpha. The sizes come from Apple's [creative assets specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications) and [best practices](https://developer.apple.com/app-store/asset-best-practices/). The table on Apple's page could only be read through a summary. Its figures are self-consistent, though: each safe area is centred on its canvas, except the universal one, which sits higher.
 
-Everything that matters is inside each asset's safe area. That means the real app screens (the job offer, Home with the route, and proof of delivery), plus a short line of text on the search asset. Everything outside the safe area is atmosphere that may be cropped: a dark street map in Navigator's style, with a route that turns at its corners and its pickup and drop-off pins. The text follows Apple's rules: no logos of other platforms, and no prices, URLs or copyright symbols.
+**Sized for the iPhone, not the safe area.** The first set (3.0.7) kept everything inside Apple's art safe area. That area survives the tightest crop on any device, but it is only a third of the canvas. On an iPhone, the header shows the full height of the canvas, cropped at the sides to about 1.5:1, and the search result shows a 1.5:1 card of the full height. So the screens came out too small to read. Now:
+
+- **The real app screens fill what an iPhone shows.** They are the job offer, Home with the route, and proof of delivery. On the search asset, a large line of text sits beside them.
+- **Their centres stay inside the safe area.** On devices that crop tighter, such as iPad landscape, the crop cuts into the screens' edges instead of everything shrinking.
+- **The header's content starts below its top sixth.** On iPhone the header runs up behind the status bar, the Dynamic Island, and the back and share buttons.
+- **Around the screens is atmosphere:** a dark street map in Navigator's style, with a route and its pickup and drop-off pins.
+
+The text follows Apple's rules: no logos of other platforms, and no prices, URLs or copyright symbols.
 
 To check how the assets fit:
 
-- `previews/<asset>-safe-area.png` shows each asset with its safe area outlined.
+- `previews/<asset>-as-header-on-iphone.png` and `previews/<asset>-as-search-on-iphone.png` show each asset as an iPhone shows it, cropped and at its real size (pixels of a 3x screen).
+- `previews/<asset>-safe-area.png` shows each asset with Apple's safe area outlined.
 - App Store Connect's **Preview** button shows the real crop on iPhone and iPad, in each orientation. Check it before you submit.
 
 **Search results.** Without a search results asset, search shows the first one to three screenshots instead. `previews/app-store-search-result.png` shows how that looks with the iPhone set.
