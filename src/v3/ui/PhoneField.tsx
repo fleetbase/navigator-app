@@ -5,34 +5,18 @@
  * what the sign-in routes take. The driver picks a country and types the rest;
  * pasting or typing a number that already starts with `+` selects its country.
  */
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { XStack } from 'tamagui';
-import { countries, getEmojiFlag, type TCountryCode } from 'countries-list';
 import { Field } from './Field';
 import { Body } from './Text';
-import BottomSheetSelect, { type BottomSheetSelectRef } from './Select';
+import { CountryPicker } from './CountryPicker';
+import { COUNTRY_BY_CODE, COUNTRIES_BY_DIAL_LENGTH, localName, type Country } from './countries';
 import { space } from '../theme/tokens';
 import { useTranslation } from '../i18n/useTranslation';
 
-interface CountryOption {
-    code: string;
-    dial: string;
-    label: string;
-    [key: string]: unknown;
-}
-
-const COUNTRY_OPTIONS: CountryOption[] = (Object.entries(countries) as [TCountryCode, (typeof countries)[TCountryCode]][])
-    .filter(([, country]) => country.phone.length > 0)
-    .map(([code, country]) => {
-        const dial = String(country.phone[0]);
-        return { code, dial, label: `${getEmojiFlag(code)}  ${country.name} (+${dial})` };
-    })
-    .sort((a, b) => a.label.slice(4).localeCompare(b.label.slice(4)));
-
-const BY_CODE = new Map(COUNTRY_OPTIONS.map((option) => [option.code, option]));
-
-// Longest code first, so +1242 (Bahamas) is tried before +1.
-const BY_DIAL_LENGTH = [...COUNTRY_OPTIONS].sort((a, b) => b.dial.length - a.dial.length);
+type CountryOption = Country;
+const BY_CODE = COUNTRY_BY_CODE;
+const BY_DIAL_LENGTH = COUNTRIES_BY_DIAL_LENGTH;
 
 /** The device's region, when the platform can say. */
 function deviceCountry(): string | undefined {
@@ -76,11 +60,13 @@ export interface PhoneFieldProps {
 }
 
 export function PhoneField({ label, value, onChange, defaultCountry, error, hint, disabled, onBlur, testID }: PhoneFieldProps) {
-    const { t } = useTranslation();
-    const pickerRef = useRef<BottomSheetSelectRef>(null);
+    const { t, locale } = useTranslation();
+    const [picking, setPicking] = useState(false);
+    // Asked once: the phone's region, offered first in the picker.
+    const [region] = useState(() => deviceCountry()?.toUpperCase());
     const initial = useMemo(() => splitPhone(value), []); // eslint-disable-line react-hooks/exhaustive-deps
     const [country, setCountry] = useState<CountryOption>(
-        () => initial.country ?? BY_CODE.get((defaultCountry ?? deviceCountry() ?? 'US').toUpperCase()) ?? (BY_CODE.get('US') as CountryOption)
+        () => initial.country ?? BY_CODE.get((defaultCountry ?? region ?? 'US').toUpperCase()) ?? (BY_CODE.get('US') as CountryOption)
     );
     const [local, setLocal] = useState(initial.local);
 
@@ -129,7 +115,7 @@ export function PhoneField({ label, value, onChange, defaultCountry, error, hint
                 testID={testID}
                 leading={
                     <XStack
-                        onPress={disabled ? undefined : () => pickerRef.current?.openBottomSheet()}
+                        onPress={disabled ? undefined : () => setPicking(true)}
                         alignItems="center"
                         gap={space[1]}
                         paddingEnd={space[3]}
@@ -139,10 +125,10 @@ export function PhoneField({ label, value, onChange, defaultCountry, error, hint
                         borderColor="$border"
                         pressStyle={{ opacity: 0.6 }}
                         accessibilityRole="button"
-                        accessibilityLabel={t('ui.phone.changeCountry', { country: countries[country.code as TCountryCode]?.name ?? country.code })}
+                        accessibilityLabel={t('ui.phone.changeCountry', { country: localName(country.code, locale) ?? country.name })}
                         testID={testID ? `${testID}-country` : undefined}
                     >
-                        <Body fontSize={18}>{getEmojiFlag(country.code as TCountryCode)}</Body>
+                        <Body fontSize={18}>{country.flag}</Body>
                         <Body fontSize={16} fontWeight="600" tabular>
                             +{country.dial}
                         </Body>
@@ -152,16 +138,12 @@ export function PhoneField({ label, value, onChange, defaultCountry, error, hint
                     </XStack>
                 }
             />
-            <BottomSheetSelect
-                ref={pickerRef}
-                virtual
-                value={country.code}
-                options={COUNTRY_OPTIONS}
-                optionValue="code"
-                optionLabel="label"
+            <CountryPicker
+                visible={picking}
+                selected={country.code}
+                suggested={region}
                 onSelect={handleCountry}
-                title={t('ui.phone.countryTitle')}
-                searchPlaceholder={t('ui.phone.countrySearch')}
+                onClose={() => setPicking(false)}
                 testID={testID ? `${testID}-countries` : undefined}
             />
         </>

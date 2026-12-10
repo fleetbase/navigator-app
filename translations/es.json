@@ -3273,7 +3273,12 @@
         "phone": {
             "changeCountry": "Código de país, %{country}. Toca para cambiar.",
             "countryTitle": "Código de país",
-            "countrySearch": "Buscar países"
+            "countrySearch": "Buscar países",
+            "suggested": "Sugeridos",
+            "allCountries": "Todos los países",
+            "noMatch": "Ningún país coincide con «%{query}»",
+            "noMatchHint": "Prueba con su nombre o su prefijo, como +34.",
+            "clearSearch": "Borrar búsqueda"
         }
     },
     "settings": {

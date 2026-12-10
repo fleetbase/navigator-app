@@ -3273,7 +3273,12 @@
         "phone": {
             "changeCountry": "Улсын код, %{country}. Солихын тулд дарна уу.",
             "countryTitle": "Улсын код",
-            "countrySearch": "Улс хайх"
+            "countrySearch": "Улс хайх",
+            "suggested": "Санал болгох",
+            "allCountries": "Бүх улс",
+            "noMatch": "«%{query}»-д тохирох улс алга",
+            "noMatchHint": "Улсын нэр эсвэл +976 гэх мэт кодыг оруулна уу.",
+            "clearSearch": "Хайлтыг арилгах"
         }
     },
     "settings": {

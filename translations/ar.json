@@ -3273,7 +3273,12 @@
         "phone": {
             "changeCountry": "رمز الدولة، %{country}. اضغط للتغيير.",
             "countryTitle": "رمز الدولة",
-            "countrySearch": "ابحث عن دولة"
+            "countrySearch": "ابحث عن دولة",
+            "suggested": "مقترحة",
+            "allCountries": "كل الدول",
+            "noMatch": "لا توجد دولة تطابق «%{query}»",
+            "noMatchHint": "جرّب اسمها أو رمز الاتصال الخاص بها مثل ‎+966.",
+            "clearSearch": "مسح البحث"
         }
     },
     "settings": {

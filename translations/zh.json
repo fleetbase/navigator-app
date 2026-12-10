@@ -3273,7 +3273,12 @@
         "phone": {
             "changeCountry": "国家代码，%{country}。点击更改。",
             "countryTitle": "国家代码",
-            "countrySearch": "搜索国家/地区"
+            "countrySearch": "搜索国家/地区",
+            "suggested": "推荐",
+            "allCountries": "所有国家/地区",
+            "noMatch": "没有与“%{query}”匹配的国家/地区",
+            "noMatchHint": "试试输入名称或区号，例如 +86。",
+            "clearSearch": "清除搜索"
         }
     },
     "settings": {
