@@ -3273,7 +3273,12 @@
         "phone": {
             "changeCountry": "Country code, %{country}. Tap to change.",
             "countryTitle": "Country code",
-            "countrySearch": "Search countries"
+            "countrySearch": "Search countries",
+            "suggested": "Suggested",
+            "allCountries": "All countries",
+            "noMatch": "No country matches “%{query}”",
+            "noMatchHint": "Try its name, or its calling code like +44.",
+            "clearSearch": "Clear search"
         }
     },
     "settings": {

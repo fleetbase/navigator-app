@@ -3273,7 +3273,12 @@
         "phone": {
             "changeCountry": "Indicatif, %{country}. Touchez pour modifier.",
             "countryTitle": "Indicatif pays",
-            "countrySearch": "Rechercher un pays"
+            "countrySearch": "Rechercher un pays",
+            "suggested": "Suggestions",
+            "allCountries": "Tous les pays",
+            "noMatch": "Aucun pays ne correspond à « %{query} »",
+            "noMatchHint": "Essayez son nom ou son indicatif, comme +33.",
+            "clearSearch": "Effacer la recherche"
         }
     },
     "settings": {

@@ -3273,7 +3273,12 @@
         "phone": {
             "changeCountry": "Ländervorwahl, %{country}. Tippen zum Ändern.",
             "countryTitle": "Ländervorwahl",
-            "countrySearch": "Länder suchen"
+            "countrySearch": "Länder suchen",
+            "suggested": "Vorschläge",
+            "allCountries": "Alle Länder",
+            "noMatch": "Kein Land passt zu „%{query}“",
+            "noMatchHint": "Versuchen Sie den Namen oder die Vorwahl, z. B. +49.",
+            "clearSearch": "Suche löschen"
         }
     },
     "settings": {
