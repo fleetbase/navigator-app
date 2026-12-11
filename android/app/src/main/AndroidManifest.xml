@@ -53,6 +53,10 @@
     <package android:name="com.instagram.android" />
     <package android:name="com.twitter.android" />
     <package android:name="com.zhiliaoapp.musically" />
+    <!-- Navigation hand-off: Google Maps, Waze and Uber, found by package as well as by their addresses below. -->
+    <package android:name="com.google.android.apps.maps" />
+    <package android:name="com.waze" />
+    <package android:name="com.ubercab" />
     <intent>
       <action android:name="android.intent.action.VIEW" />
       <data android:mimeType="application/pdf" />
