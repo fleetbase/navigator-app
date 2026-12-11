@@ -5,6 +5,7 @@ import {
     availableApps,
     navigateTo,
     NAVIGATION_OPTIONS,
+    navigationOptions,
 } from '../handoff';
 
 /** Singapore — transposed it lands in the Indian Ocean, which is the point. */
@@ -138,5 +139,41 @@ describe('navigateTo', () => {
         const open = jest.fn().mockRejectedValue(new Error('no handler'));
         const result = await navigateTo('waze', SINGAPORE, open, jest.fn().mockResolvedValue(false));
         expect(result).toEqual({ opened: false, usedFallback: false });
+    });
+});
+
+describe('Android', () => {
+    it('finds Google Maps by its Android address, not the iPhone-only comgooglemaps://', async () => {
+        const canOpen = jest.fn(async (url: string) => url.startsWith('google.navigation:'));
+        expect(await availableApps(canOpen, 'android')).toEqual(['google']);
+        expect(canOpen.mock.calls.flat().some((url) => String(url).startsWith('comgooglemaps'))).toBe(false);
+    });
+
+    it('opens Google Maps navigation with latitude first and driving mode', () => {
+        expect(buildUrl('google', SINGAPORE, 'android')).toBe('google.navigation:q=1.3521,103.8198&mode=d');
+    });
+
+    it('launches Google Maps rather than the browser when it is installed', async () => {
+        const open = jest.fn().mockResolvedValue(undefined);
+        const canOpen = jest.fn(async (url: string) => url.startsWith('google.navigation:'));
+        const result = await navigateTo('google', SINGAPORE, open, canOpen, 'android');
+        expect(open).toHaveBeenCalledWith('google.navigation:q=1.3521,103.8198&mode=d');
+        expect(result).toEqual({ opened: true, usedFallback: false });
+    });
+
+    it('finds Waze and Uber by the same addresses as on iOS', async () => {
+        expect(await availableApps(jest.fn().mockResolvedValue(true), 'android')).toEqual(['google', 'waze', 'uber']);
+    });
+
+    it('does not offer Apple Maps', () => {
+        expect(navigationOptions('android').map((o) => o.id)).toEqual(['google', 'waze', 'uber']);
+        expect(navigationOptions('ios').map((o) => o.id)).toEqual(['apple', 'google', 'waze', 'uber']);
+    });
+
+    it('sends an Apple Maps choice to the browser instead of a maps:// nothing answers', async () => {
+        const open = jest.fn().mockResolvedValue(undefined);
+        const result = await navigateTo('apple', SINGAPORE, open, jest.fn(), 'android');
+        expect(open).toHaveBeenCalledWith(expect.stringContaining('https://maps.apple.com'));
+        expect(result.usedFallback).toBe(true);
     });
 });

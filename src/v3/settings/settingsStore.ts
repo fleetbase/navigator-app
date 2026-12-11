@@ -7,6 +7,7 @@
  *
  * Shape follows R2's H1 frame.
  */
+import { Platform } from 'react-native';
 import { readJSON, writeJSON } from '../api/storage';
 import type { SchemeName } from '../theme';
 import { getBuildBranding } from '../branding/build-branding';
@@ -34,7 +35,8 @@ export const DEFAULT_SETTINGS: Settings = {
     // The build's default (branding `appearance.defaultScheme`); `system` unless a brand says otherwise.
     theme: appearance.defaultScheme,
     units: 'metric',
-    navigationApp: 'apple',
+    // Android has no Apple Maps; every Android phone has Google Maps.
+    navigationApp: Platform.OS === 'android' ? 'google' : 'apple',
     language: 'system',
     notifyNewWork: true,
     notifyDispatchMessages: true,
@@ -49,6 +51,8 @@ export class SettingsStore {
 
     constructor(initial?: Partial<Settings>) {
         this.state = { ...DEFAULT_SETTINGS, ...readJSON<Partial<Settings>>(KEY, {}), ...initial };
+        // Up to 3.0.8 Android stored Apple Maps as the default (saved with any other setting); it does not exist there.
+        if (Platform.OS === 'android' && this.state.navigationApp === 'apple') this.state = { ...this.state, navigationApp: 'google' };
     }
 
     subscribe = (fn: () => void): (() => void) => {
