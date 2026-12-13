@@ -12,7 +12,7 @@ import type { CrashFallbackProps } from './CrashBoundary';
 
 const palette = {
     // src/v3/theme/palette.ts, light and dark, copied so nothing here can be what broke.
-    light: { background: '#F4F6F9', text: '#101828', secondary: '#46536A', primary: '#2E63D9', onPrimary: '#FFFFFF' },
+    light: { background: '#F7F8FA', text: '#101828', secondary: '#46536A', primary: '#2E63D9', onPrimary: '#FFFFFF' },
     dark: { background: '#0B1017', text: '#F2F5F9', secondary: '#A8B3C4', primary: '#3D7BFA', onPrimary: '#FFFFFF' },
 };
 

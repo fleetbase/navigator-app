@@ -16,13 +16,14 @@
  * which is how every map in the app says "not by road".
  */
 import { mapLook } from '../../ui/mapLook';
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { YStack } from 'tamagui';
 import { StopBadge } from '../../ui/RouteMap';
 import { CasedPolyline } from '../../ui/CasedPolyline';
 import { colorForId } from '../../ui/routeColors';
+import { withinReach } from '../../ui/coveredMap';
 import { decodePolyline, type LatLng } from '../../data/routeGeo';
 import { useTracker } from '../../data/useTracker';
 import { useDeviceLocation } from '../../shell/LocationContext';
@@ -45,15 +46,18 @@ function OrderCardMapBase({ orderId, target, route, testID }: { orderId: string;
 
     // Framed on the driver and the next waypoint only; the rest of the route may run off the edge.
     const fitKey = destination ? `${destination.latitude},${destination.longitude}:${from ? `${from.latitude.toFixed(3)},${from.longitude.toFixed(3)}` : ''}:${route.length > 1}` : '';
+    // A fit asked for before Google's map is ready is dropped on Android; so it waits.
+    const [ready, setReady] = useState(false);
     useEffect(() => {
-        if (!destination) return;
-        if (!from) {
+        if (!destination || !ready) return;
+        // A driver far away (another city, a phone abroad) would make the waypoint a dot: it is shown on its own then.
+        if (!from || !withinReach([from], [destination]).length) {
             ref.current?.animateToRegion({ ...destination, latitudeDelta: 0.02, longitudeDelta: 0.02 }, 0);
             return;
         }
         ref.current?.fitToCoordinates([from, destination], { edgePadding: { top: 40, right: 48, bottom: 34, left: 48 }, animated: false });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [fitKey]);
+    }, [fitKey, ready]);
 
     if (!destination) return null;
 
@@ -64,6 +68,7 @@ function OrderCardMapBase({ orderId, target, route, testID }: { orderId: string;
                 <MapView
                     ref={ref}
                     style={{ flex: 1 }}
+                    onMapReady={() => setReady(true)}
                     initialRegion={{ ...destination, latitudeDelta: 0.04, longitudeDelta: 0.04 }}
                     {...mapLook(dark)}
                     scrollEnabled={false}

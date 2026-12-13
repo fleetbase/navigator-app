@@ -295,12 +295,12 @@ export function ResultRow({
             backgroundColor={lifted ? '$surfaceRaised' : heading ? '$primaryFill' : '$surface'}
             borderWidth={lifted || heading ? 1.5 : 1}
             borderColor={lifted || heading ? '$primary' : '$border'}
-            style={lifted ? { transform: [{ rotate: '-1.2deg' }] } : undefined}
-            shadowColor={lifted ? '#000000' : undefined}
+            shadowColor={lifted ? '$shadowColor' : undefined}
             shadowOpacity={lifted ? 0.6 : 0}
             shadowRadius={lifted ? 18 : 0}
             shadowOffset={{ width: 0, height: 18 }}
-            elevation={lifted ? 12 : 0}
+            style={lifted ? { transform: [{ rotate: '-1.2deg' }] } : undefined}
+            elevationAndroid={lifted ? 12 : 0}
             accessible
             accessibilityLabel={[name, sub, eta, tag, delta].filter(Boolean).join(', ')}
             accessibilityActions={accessibilityActions}

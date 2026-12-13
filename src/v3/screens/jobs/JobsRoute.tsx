@@ -155,7 +155,7 @@ function WaypointCard({
                 borderColor={current || lifted ? '$primary' : '$border'}
                 opacity={done ? 0.7 : 1}
                 // Held to be moved: lifted off the list.
-                {...(lifted ? { shadowColor: '#000', shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 8 } : null)}
+                {...(lifted ? { shadowColor: '$shadowColor', shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevationAndroid: 8 } : null)}
             >
                 <XStack
                     alignItems="flex-start"

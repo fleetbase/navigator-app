@@ -179,7 +179,8 @@ export function useChipSkin(dark?: boolean) {
               shadowOpacity: 0.08,
               shadowRadius: 8,
               shadowOffset: { width: 0, height: 2 },
-              elevation: 2,
+              // Not `elevation`: Tamagui reads that as a shorthand for a full-opacity shadow (see tokens.ts).
+              elevationAndroid: 1,
           };
 }
 

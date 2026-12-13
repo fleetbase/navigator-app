@@ -747,7 +747,7 @@ export function AddWaypointModal({ visible, onClose, orderId: fixedOrderId, mani
                 )}
                 <Animated.View
                     accessibilityViewIsModal
-                    style={[styles.sheet, { top, backgroundColor: theme.background?.val as string, borderColor: theme.border?.val as string, opacity: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }]}
+                    style={[styles.sheet, { top, backgroundColor: theme.background?.val as string, borderColor: theme.border?.val as string, shadowColor: theme.shadowColor?.val as string, opacity: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }]}
                 >
                     <YStack flex={1} paddingHorizontal={16} gap={view === 'where' ? 10 : 12}>
                         {body}

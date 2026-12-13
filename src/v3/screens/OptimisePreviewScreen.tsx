@@ -853,11 +853,11 @@ export function OptimisePreviewScreen({ manifestId, choose, onDone }: OptimisePr
                 paddingHorizontal={16}
                 gap={10}
                 overflow="hidden"
-                shadowColor="#000000"
+                shadowColor="$shadowColor"
                 shadowOpacity={0.5}
                 shadowRadius={36}
                 shadowOffset={{ width: 0, height: -14 }}
-                elevation={16}
+                elevationAndroid={16}
                 accessibilityViewIsModal
                 testID="optimise-sheet"
             >

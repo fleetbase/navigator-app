@@ -433,7 +433,7 @@ export function BestFitButton({ label, detail, icon = 'check', disabled, onPress
 export function WaypointToast({ icon, title, line, action, onAction, bottom, testID = 'add-waypoint-toast' }: { icon: GlyphName; title: string; line?: string; action?: string; onAction?: () => void; bottom: number; testID?: string }) {
     const theme = useTheme();
     return (
-        <XStack position="absolute" left={16} right={16} bottom={bottom} alignItems="center" gap={12} paddingVertical={10} paddingLeft={14} paddingRight={10} borderRadius={16} backgroundColor="$surfaceRaised" borderWidth={1} borderColor="$textMuted" shadowColor="#000000" shadowOpacity={0.55} shadowRadius={14} shadowOffset={{ width: 0, height: 12 }} elevation={8} accessibilityLiveRegion="polite" testID={testID}>
+        <XStack position="absolute" left={16} right={16} bottom={bottom} alignItems="center" gap={12} paddingVertical={10} paddingLeft={14} paddingRight={10} borderRadius={16} backgroundColor="$surfaceRaised" borderWidth={1} borderColor="$textMuted" shadowColor="$shadowColor" shadowOpacity={0.55} shadowRadius={14} shadowOffset={{ width: 0, height: 12 }} elevationAndroid={8} accessibilityLiveRegion="polite" testID={testID}>
             <Glyph name={icon} size={18} color={(icon === 'clock' ? theme.warningText?.val : theme.successText?.val) as string} strokeWidth={2.8} />
             <YStack flex={1} minWidth={0}>
                 <Body fontSize={15} lineHeight={20} fontWeight="800" numberOfLines={1}>

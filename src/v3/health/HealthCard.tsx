@@ -77,7 +77,7 @@ export function HealthCard({ online, onMessageDispatch, testID = 'home-phone-che
             shadowOpacity={0.45}
             shadowRadius={17}
             shadowOffset={{ width: 0, height: 14 }}
-            elevation={8}
+            elevationAndroid={8}
             overflow="hidden"
             testID={testID}
         >

@@ -8,6 +8,12 @@
  * tall sheet: the Home map showed a whole region with the route as a cluster of pins. Its own fit
  * with the covered parts as edge padding does the same.
  *
+ * Google's own fit (`fitToCoordinates`) is fine across a city but not across a continent: past
+ * what the visible part can hold at Google's widest zoom, it lands on a view that shows none of
+ * the points (a driver's phone in Ulaanbaatar and their orders in Singapore showed Africa). So on
+ * Android the camera is worked out here too, in Google's own terms (a centre and a zoom), and the
+ * widest it can go is simply the widest Google allows, centred on the points.
+ *
  * So on iOS the region is worked out here and set directly. Apple's map still fits any region
  * into its safe area, not the whole map (on a full-screen map, between the status bar and the
  * home indicator), so that part is measured once per map, from where the map's own visible
@@ -17,6 +23,20 @@ import { useCallback, useMemo, useRef, type RefObject } from 'react';
 import { Platform, type LayoutChangeEvent } from 'react-native';
 import type MapView from 'react-native-maps';
 import type { EdgePadding, LatLng, Region } from 'react-native-maps';
+import { haversineM } from '../data/routeGeo';
+
+/**
+ * Past this from every waypoint in view, a point (the driver, or the road from them) is left out
+ * of what a map frames: a driver in another city, or a phone abroad, would shrink the view to a
+ * region with the waypoints a dot in it. Its line still runs off the edge towards them.
+ */
+export const FAR_M = 150_000;
+
+/** The points within reach of at least one anchor (all of them when there is no anchor). */
+export function withinReach<T extends LatLng>(points: T[], anchors: LatLng[]): T[] {
+    if (!anchors.length) return points;
+    return points.filter((point) => anchors.some((anchor) => haversineM(point, anchor) <= FAR_M));
+}
 
 export type Cover = { top?: number; bottom?: number };
 
@@ -26,6 +46,15 @@ const APPLE = Platform.OS === 'ios';
 const NONE: Margins = { top: 0, right: 0, bottom: 0, left: 0 };
 /** The closest a fit zooms in, as longitude across the map: a few streets. */
 const CLOSEST = 0.004;
+
+/** Google's world at zoom 0 is a square this many points across. */
+const TILE = 256;
+/** Mercator y (radians) of a latitude, which is how Google lays out north and south. */
+const mercator = (latitude: number) => {
+    const phi = (Math.max(-85, Math.min(85, latitude)) * Math.PI) / 180;
+    return Math.log(Math.tan(Math.PI / 4 + phi / 2));
+};
+const latitudeOf = (y: number) => ((2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180) / Math.PI;
 
 /** A coordinate a map can show: numbers, on the globe. */
 const usable = (c: LatLng) => !!c && Number.isFinite(c.latitude) && Number.isFinite(c?.longitude) && Math.abs(c.latitude) <= 90 && Math.abs(c.longitude) <= 180;
@@ -56,7 +85,13 @@ export function useCoveredMap(ref: RefObject<MapView | null>, cover: Cover) {
                           size.current = { width, height };
                       },
                   }
-                : { mapPadding: { top, right: 0, bottom, left: 0 } },
+                : {
+                      mapPadding: { top, right: 0, bottom, left: 0 },
+                      onLayout: (event: LayoutChangeEvent) => {
+                          const { width, height } = event.nativeEvent.layout;
+                          size.current = { width, height };
+                      },
+                  },
         [top, bottom]
     );
 
@@ -113,7 +148,7 @@ export function useCoveredMap(ref: RefObject<MapView | null>, cover: Cover) {
             // The map's own fit, which never asks for a region it can't show: zoomed out on iOS, but it stays up.
             const ownFit = () =>
                 ref.current?.fitToCoordinates(coordinates, { edgePadding: APPLE ? { ...padding, top: padding.top + top, bottom: padding.bottom + bottom } : padding, animated });
-            if (!APPLE || !width || !height) {
+            if (!width || !height) {
                 ownFit();
                 return;
             }
@@ -123,6 +158,21 @@ export function useCoveredMap(ref: RefObject<MapView | null>, cover: Cover) {
             const south = Math.min(...latitudes);
             const east = Math.max(...longitudes);
             const west = Math.min(...longitudes);
+            if (!APPLE) {
+                // Google centres its camera in the part `mapPadding` leaves; the zoom is how wide its world is.
+                const roomWide = Math.max(width - padding.left - padding.right, width * 0.3);
+                const roomHigh = Math.max(height - top - bottom - padding.top - padding.bottom, height * 0.12);
+                const yNorth = mercator(north);
+                const ySouth = mercator(south);
+                const world = Math.min(roomWide / (Math.max(east - west, 1e-9) / 360), roomHigh / (Math.max(yNorth - ySouth, 1e-12) / (2 * Math.PI)), (width * 360) / CLOSEST);
+                // Uneven breathing space puts the points' centre off the camera's; move the camera to match.
+                const y = (yNorth + ySouth) / 2 + (((padding.top - padding.bottom) / 2) * 2 * Math.PI) / world;
+                const longitude = (east + west) / 2 - (((padding.left - padding.right) / 2) * 360) / world;
+                const camera = { center: { latitude: latitudeOf(y), longitude }, zoom: Math.max(0, Math.log2(world / TILE)), heading: 0, pitch: 0 };
+                if (animated) ref.current?.animateCamera(camera, { duration: 300 });
+                else ref.current?.setCamera(camera);
+                return;
+            }
             const latitude = (north + south) / 2;
             const k = Math.cos((latitude * Math.PI) / 180);
             const roomWide = Math.max(width - padding.left - padding.right, width * 0.3);

@@ -95,11 +95,11 @@ export function KindBadge({ kind, state, saved }: { kind: StopKind; state?: 'don
                 opacity={state === 'done' ? 0.55 : 1}
                 alignItems="center"
                 justifyContent="center"
-                shadowColor="#000000"
+                shadowColor="$shadowColor"
                 shadowOpacity={hollow ? 0.2 : 0.45}
                 shadowRadius={4}
                 shadowOffset={{ width: 0, height: 2 }}
-                elevation={hollow ? 1 : 4}
+                elevationAndroid={hollow ? 1 : 4}
             >
                 <KindIcon name={kind} size={16} color={hollow ? STOP_KIND_COLOR : '#FFFFFF'} strokeWidth={2.4} />
             </YStack>

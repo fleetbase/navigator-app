@@ -121,7 +121,8 @@ function useFloatSkin(dark: boolean, alpha = 'EB') {
               shadowOpacity: 0.08,
               shadowRadius: 8,
               shadowOffset: { width: 0, height: 2 },
-              elevation: 2,
+              // Not `elevation`: on a Tamagui element that is a shorthand for a full-opacity shadow (see tokens.ts).
+              elevationAndroid: 1,
           };
 }
 
@@ -159,6 +160,7 @@ function Bolt({ size, color }: { size: number; color: string }) {
 /** A place's marker: the console's circle with a white border, P, D or the waypoint's number inside. */
 function PlaceMark({ point, size, color }: { point?: OrderPoint; size: number; color: string }) {
     const { label, color: fill } = describeWaypoint(point?.role, point?.waypointNumber, color);
+    const theme = useTheme();
     return (
         <View
             style={{
@@ -170,7 +172,7 @@ function PlaceMark({ point, size, color }: { point?: OrderPoint; size: number; c
                 backgroundColor: fill,
                 alignItems: 'center',
                 justifyContent: 'center',
-                shadowColor: '#000000',
+                shadowColor: theme.shadowColor?.val as string,
                 shadowOpacity: 0.45,
                 shadowRadius: 4,
                 shadowOffset: { width: 0, height: 2 },

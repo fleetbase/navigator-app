@@ -114,11 +114,11 @@ function Banner({ title, body, onPress, onGone, t }: { title: string; body: stri
                 backgroundColor="$surfaceRaised"
                 borderWidth={1}
                 borderColor="$border"
-                shadowColor="#000"
+                shadowColor="$shadowColor"
                 shadowOpacity={0.5}
                 shadowRadius={14}
                 shadowOffset={{ width: 0, height: 12 }}
-                elevation={8}
+                elevationAndroid={8}
                 onPress={onPress}
                 pressStyle={{ opacity: 0.85 }}
                 accessibilityRole="button"
