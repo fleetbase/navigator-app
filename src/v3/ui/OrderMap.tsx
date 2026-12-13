@@ -32,7 +32,7 @@
  * marker whole and clear of the round buttons in the top corners.
  */
 import { mapLook } from './mapLook';
-import { useCoveredMap } from './coveredMap';
+import { useCoveredMap, withinReach } from './coveredMap';
 import { DriverPuck } from './DriverPuck';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import MapView, { Marker, Polyline } from 'react-native-maps';
@@ -129,12 +129,13 @@ export function OrderMap({ stops, activeStopId, route = [], routeColor, position
     // Everything that arrives late and changes what is framed: the stops (the tracker's replace the order's own), the road, the waypoint headed to, whether there is a position, whether the order is finished.
     const fillKey = `${stops.map((stop) => `${stop.id}${stop.done ? 'd' : ''}`).join('|')}:${route.length}:${leg.length}:${active?.id}:${position ? 1 : 0}:${overview ? 1 : 0}`;
     useEffect(() => {
-        if (fill) return;
-        const coordinates = [...stops.map((stop) => stop.point), ...route, ...(position ? [position] : [])];
+        if (fill || !ready) return;
+        const points = stops.map((stop) => stop.point);
+        const coordinates = [...points, ...withinReach([...route, ...(position ? [position] : [])], points)];
         if (!coordinates.length) return;
         ref.current?.fitToCoordinates(coordinates, { edgePadding: { top: 44, right: 44, bottom: 44, left: 44 }, animated: false });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [fitKey, fill]);
+    }, [fitKey, fill, ready]);
 
     // The full-screen map frames the leg being driven, in the part above the sheet.
     useEffect(() => {
@@ -148,7 +149,8 @@ export function OrderMap({ stops, activeStopId, route = [], routeColor, position
          * level below. The whole order is the view only when it is finished or
          * has nothing left to head to.
          */
-        const coordinates = active && !overview ? [...here, ...(leg.length > 1 ? leg : []), active.point] : [...stops.map((stop) => stop.point), ...route];
+        const points = stops.map((stop) => stop.point);
+        const coordinates = active && !overview ? [...withinReach([...here, ...(leg.length > 1 ? leg : [])], [active.point]), active.point] : [...points, ...withinReach(route, points)];
         if (!coordinates.length) return;
         const latitudes = coordinates.map((point) => point.latitude);
         const longitudes = coordinates.map((point) => point.longitude);

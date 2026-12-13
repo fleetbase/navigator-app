@@ -29,7 +29,7 @@ import MapView, { Marker, Polyline } from 'react-native-maps';
 import { YStack, useTheme } from 'tamagui';
 import { StopBadge, markerKindOf } from '../../ui/RouteMap';
 import { CasedPolyline } from '../../ui/CasedPolyline';
-import { useCoveredMap } from '../../ui/coveredMap';
+import { useCoveredMap, withinReach } from '../../ui/coveredMap';
 import { colorForId } from '../../ui/routeColors';
 import { routeRuns, useManifestRecord, useManifestRoute, type LatLng } from '../../data';
 import type { HomeWaypoint } from './homeModel';
@@ -143,10 +143,24 @@ export function HomeMap({ waypoints, activeKey, route = [], position, offline, d
             });
             leg = route.slice(0, nearest + 1);
         }
-        const focus = active ? [active.point, ...leg, ...(position ? [position] : [])] : [];
+        // A driver far from the waypoint (another city, or a phone abroad) would shrink the view to a
+        // continent with the waypoint a dot in it; the view is then the waypoint's end of the leg.
+        const anchor = active ? [active.point] : [];
+        const focus = active ? [active.point, ...withinReach([...leg, ...(position ? [position] : [])], anchor)] : [];
         // Nothing left to drive to: the day's done waypoints are history, so the view is the driver, close up.
         const nothingAhead = !active && placed.every((w) => w.done || w.skipped);
-        const coordinates = nothingAhead && position ? [position] : focus.length > 1 ? focus : [...placed.map((w) => w.point), ...(position ? [position] : [])];
+        // With only the waypoint left (the driver far away, the leg a straight line from them), its neighbours give the view its scale.
+        const around = active ? withinReach(placed.filter((w) => !w.done && !w.skipped).map((w) => w.point), anchor) : [];
+        const coordinates =
+            nothingAhead && position
+                ? [position]
+                : focus.length > 1
+                  ? focus
+                  : around.length > 1
+                    ? around
+                    : active
+                      ? [active.point]
+                      : [...placed.map((w) => w.point), ...(position ? [position] : [])];
         if (!coordinates.length) return;
         // One point has no extent to fit; a street-level region around it instead.
         if (coordinates.length === 1) {

@@ -83,9 +83,9 @@
       "transparent": "rgba(0,0,0,0)"
     },
     "light": {
-      "background": "#F4F6F9",
+      "background": "#F7F8FA",
       "surface": "#FFFFFF",
-      "surfaceRaised": "#EDF1F6",
+      "surfaceRaised": "#F1F4F8",
       "border": "#E2E8F0",
       "shadowColor": "#0C1524",
       "textPrimary": "#101828",
@@ -165,10 +165,10 @@
       "transparent": "rgba(0,0,0,0)"
     },
     "sunlight": {
-      "background": "#FFFFFF",
+      "background": "#F4F5F7",
       "surface": "#FFFFFF",
-      "surfaceRaised": "#F2F4F7",
-      "border": "#101828",
+      "surfaceRaised": "#ECEFF3",
+      "border": "#667085",
       "shadowColor": "#0C1524",
       "textPrimary": "#000000",
       "textSecondary": "#1D2939",

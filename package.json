@@ -1,6 +1,6 @@
 {
     "name": "@fleetbase/navigator-app",
-    "version": "3.0.9",
+    "version": "3.0.10",
     "fleetbase": {
         "requires": {
             "fleetbase": "0.9.0"

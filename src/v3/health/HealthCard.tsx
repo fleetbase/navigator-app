@@ -16,6 +16,7 @@ import { ShellButton, ShellIcon, ShellMessage, TapSteps } from '../appshell/part
 import { problemsOf, type HealthId } from './checks';
 import { clearJustFixed, setHealthFolded, skipHealth, startFix, useHealth } from './healthStore';
 import { fixedTitle, problemBody, problemTitle, shortName, stepsFor, stillTitle } from './words';
+import { useShade } from '../ui/shade';
 
 /** "Choose **Always**": the choice in bold, as the board draws it. */
 export function StepText({ text }: { text: string }) {
@@ -36,6 +37,7 @@ export function StepText({ text }: { text: string }) {
 }
 
 export function HealthCard({ online, onMessageDispatch, testID = 'home-phone-check' }: { online: boolean; onMessageDispatch?: () => void; testID?: string }) {
+    const shade = useShade();
     const { t } = useTranslation();
     const health = useHealth();
     const [allSet, setAllSet] = useState(false);
@@ -74,10 +76,10 @@ export function HealthCard({ online, onMessageDispatch, testID = 'home-phone-che
             borderWidth={1.5}
             borderColor={tone === 'red' ? '$dangerBorder' : tone === 'green' ? '$successBorder' : '$border'}
             shadowColor="$shadowColor"
-            shadowOpacity={0.45}
+            shadowOpacity={shade(0.45)}
             shadowRadius={17}
             shadowOffset={{ width: 0, height: 14 }}
-            elevation={8}
+            elevationAndroid={8}
             overflow="hidden"
             testID={testID}
         >

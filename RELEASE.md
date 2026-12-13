@@ -1,15 +1,18 @@
-> v3.0.9 ~ "Navigate on Android"
+> v3.0.10 ~ "Maps that frame the work"
 
 ---
 
 ## Fixed
 
-- **Navigate to a waypoint finds Google Maps, Waze and Uber on Android.** The app looked for Google Maps with an address only the iPhone app answers to, so on Android it was never found and the browser opened instead; it now opens Google Maps' own driving navigation. Android 11 and later are also told about Google Maps, Waze and Uber by name, so an installed app is always seen.
-- **Android no longer offers Apple Maps.** It was listed (as not installed) and was the default navigation app; Google Maps is now the default on Android, and phones that had saved Apple Maps move to Google Maps.
+- **Android maps frame the route.** Home, Jobs, order screens, order cards and routes now place the waypoints in the part of the map the sheet and buttons leave clear. Before, they could land zoomed out over a whole region, with the waypoints off the edge. A fit asked for before Google's map was ready, which Android ignored, now waits for it.
+- **A driver far from the work no longer shrinks the map.** When the phone is more than 150 km from every waypoint in view (another city, or abroad), the map frames the waypoints. The line towards the driver still runs off the edge.
+- **Light mode shadows are soft, on iPhone and Android.** Shadows were tuned for the dark page and used as they were on light, and the floating chips, map badges and cards were also given a shadow at full strength whatever the design asked for. On light they are now about a third as strong, and the page and raised greys are lighter.
+- **Sunlight looks finished.** Edges are slate rather than black, so a card inside a sheet no longer shows two black lines side by side. The page is a faint grey, so white cards stand out, and nothing casts a shadow. Contrast is still well above what direct sun needs.
+- **The Android tab bar is solid.** Text scrolling under it no longer shows through.
 
-## For operators building Navigator
+## Security
 
-- **Android maps need a working Google Maps key.** iPhones draw Apple's map; Android draws Google's, which needs `GOOGLE_MAPS_API_KEY` in the build's env file. A key that is invalid, on a project without billing, without the Maps SDK for Android enabled, or restricted to Android apps that do not list the app's package and the **Play App Signing** SHA-1 (as well as the upload key's), shows the Google logo and the route over a blank map. If `adb logcat` shows `Authorization failure`, it prints the package and SHA-1 the key needs to allow.
+- **Release builds no longer write the driver's sign-in token to the phone's log.** The location service's start-up state, which included the request headers, was logged, and so was the token when a driver switched organisation. Both logs are gone, and release builds no longer print routine log lines at all. Warnings and errors still print.
 
 ---
 

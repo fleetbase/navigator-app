@@ -12,7 +12,8 @@
  */
 import { AccessibilityInfo, Animated, Easing } from 'react-native';
 import { mapLook } from './mapLook';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { withinReach } from './coveredMap';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import { YStack, useTheme } from 'tamagui';
 import { Body } from './Text';
@@ -20,6 +21,7 @@ import { hitTarget } from '../theme/tokens';
 import { WAYPOINT_DONE_COLOR, colorForId, describeWaypoint, type WaypointMarkerKind } from './routeColors';
 import type { ManifestStopRecord } from '../data/manifestStore';
 import { coordsOfStop, isStopDone, type LatLng } from '../data/routeGeo';
+import { useShade } from './shade';
 
 export interface RouteMapProps {
     stops: ManifestStopRecord[];
@@ -117,6 +119,7 @@ function PulseRing({ size, color }: { size: number; color: string }) {
  * room inside it, and it gives a thumb the full tap target.
  */
 export function StopBadge({ kind, number, color, state }: StopBadgeProps) {
+    const shade = useShade();
     const { label, color: fill } = describeWaypoint(kind, number, color);
     const current = state === 'current';
     const skipped = state === 'skipped';
@@ -140,11 +143,11 @@ export function StopBadge({ kind, number, color, state }: StopBadgeProps) {
                 opacity={done ? 0.55 : 1}
                 alignItems="center"
                 justifyContent="center"
-                shadowColor="#000000"
-                shadowOpacity={skipped ? 0.2 : 0.45}
+                shadowColor="$shadowColor"
+                shadowOpacity={shade(skipped ? 0.2 : 0.45)}
                 shadowRadius={4}
                 shadowOffset={{ width: 0, height: 2 }}
-                elevation={skipped ? 1 : 4}
+                elevationAndroid={skipped ? 1 : 4}
             >
                 <Body fontSize={13} lineHeight={16} fontWeight="700" color={(skipped ? fill : '#FFFFFF') as never} tabular>
                     {skipped ? '–' : label}
@@ -183,8 +186,12 @@ export function RouteMap({ stops, currentStopId, position, dark, onPressStop, fi
         return position ? [position, ...points] : points;
     }, [placed, position]);
 
+    // A fit asked for before Google's map is ready is dropped on Android; so it waits.
+    const [ready, setReady] = useState(false);
     useEffect(() => {
-        const coordinates = [...placed.map((p) => p.point), ...(position ? [position] : [])];
+        if (!ready) return;
+        const points = placed.map((p) => p.point);
+        const coordinates = [...points, ...withinReach(position ? [position] : [], points)];
         if (!coordinates.length) return;
         ref.current?.fitToCoordinates(coordinates, {
             edgePadding: { top: 80, right: 48, bottom: 200, left: 48 },
@@ -192,7 +199,7 @@ export function RouteMap({ stops, currentStopId, position, dark, onPressStop, fi
         });
         // Re-fit when the set of stops or the request changes, not on every position tick.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [placed, fitToken]);
+    }, [placed, fitToken, ready]);
 
     const first = placed[0]?.point ?? position ?? { latitude: 0, longitude: 0 };
 
@@ -201,6 +208,7 @@ export function RouteMap({ stops, currentStopId, position, dark, onPressStop, fi
             ref={ref}
             testID={testID ?? 'route-map'}
             style={{ flex: 1 }}
+            onMapReady={() => setReady(true)}
             initialRegion={{ ...first, latitudeDelta: 0.2, longitudeDelta: 0.2 }}
             {...mapLook(dark)}
             showsUserLocation

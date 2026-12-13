@@ -45,7 +45,7 @@ describe('waypoint config', () => {
         expect(themes.dark.background).toBe('#0B1017');
         expect(themes.dark.surface).toBe('#121927');
         expect(themes.dark.textPrimary).toBe('#F2F5F9');
-        expect(themes.light.background).toBe('#F4F6F9');
+        expect(themes.light.background).toBe('#F7F8FA');
         expect(themes.sunlight.textPrimary).toBe('#000000');
         expect(themes.night.background).toBe('#0C0906');
         // Night overrides the brand to amber regardless of build brand.

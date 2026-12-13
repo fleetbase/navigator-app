@@ -134,8 +134,8 @@ function buildScheme(scheme: SchemeName) {
         surface: p.surface,
         surfaceRaised: p.surfaceRaised,
         border: p.border,
-        // Shadows must be near-black on light and pure black on dark, or cards
-        // float on light and disappear on dark.
+        // Near-black on light and pure black on dark. How strong a shadow is per scheme is its
+        // opacity, not this colour, which Tamagui makes opaque (see ui/shade.ts).
         shadowColor: p.isDark ? '#000000' : '#0C1524',
 
         // ── text ─────────────────────────────────────────────────────────────

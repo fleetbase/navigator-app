@@ -7,6 +7,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Spinner, XStack, YStack, useTheme } from 'tamagui';
 import { Body, Micro } from '../../ui/Text';
 import { Glyph } from '../jobs/parts';
+import { useShade } from '../../ui/shade';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -282,6 +283,7 @@ export function ResultRow({
     onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
     testID?: string;
 }) {
+    const shade = useShade();
     const theme = useTheme();
     return (
         <XStack
@@ -295,12 +297,12 @@ export function ResultRow({
             backgroundColor={lifted ? '$surfaceRaised' : heading ? '$primaryFill' : '$surface'}
             borderWidth={lifted || heading ? 1.5 : 1}
             borderColor={lifted || heading ? '$primary' : '$border'}
-            style={lifted ? { transform: [{ rotate: '-1.2deg' }] } : undefined}
-            shadowColor={lifted ? '#000000' : undefined}
-            shadowOpacity={lifted ? 0.6 : 0}
+            shadowColor={lifted ? '$shadowColor' : undefined}
+            shadowOpacity={lifted ? shade(0.6) : 0}
             shadowRadius={lifted ? 18 : 0}
             shadowOffset={{ width: 0, height: 18 }}
-            elevation={lifted ? 12 : 0}
+            style={lifted ? { transform: [{ rotate: '-1.2deg' }] } : undefined}
+            elevationAndroid={lifted ? 12 : 0}
             accessible
             accessibilityLabel={[name, sub, eta, tag, delta].filter(Boolean).join(', ')}
             accessibilityActions={accessibilityActions}

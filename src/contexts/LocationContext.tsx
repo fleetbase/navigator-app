@@ -214,8 +214,8 @@ export const LocationProvider = ({ children }) => {
             ...getHttpConfig(),
         };
         geolocationCall(() => BackgroundGeolocation.ready(config))
-            .then((state) => {
-                console.log('[BackgroundGeolocation] is ready:', state);
+            // Not logged: the state carries the request headers, the driver's sign-in token among them.
+            .then(() => {
                 if (isActive) {
                     startTracking();
                 }

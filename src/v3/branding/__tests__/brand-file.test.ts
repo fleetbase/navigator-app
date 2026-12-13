@@ -23,7 +23,7 @@ describe('a brand file', () => {
         expect(themes.dark.primary).toBe('#0FA36B');
         expect(themes.light.primary).toBe('#0FA36B');
         expect(themes.dark.background).toBe('#08110D');
-        expect(themes.light.background).toBe('#F4F6F9');
+        expect(themes.light.background).toBe('#F7F8FA');
         expect(themes.night.primary).toBe('#D98A3D');
     });
 

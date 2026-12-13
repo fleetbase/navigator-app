@@ -29,6 +29,7 @@ import { openPhotoCamera } from './camera/session';
 import { groupOf } from './me/issueTaxonomy';
 import { IssueIcon, RoundIconButton, StatusChip, clockOf, groupLabel } from './me/issueParts';
 import { buildThread, clockIn, latestFromDispatch, latestNoteFromDispatch, newestAt } from './me/issueThread';
+import { useShade } from '../ui/shade';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -93,6 +94,7 @@ export function openIssue(issueId: string): void {
 /* -- The banner, when the app is open. ------------------------------------------------- */
 
 function Banner({ title, body, onPress, onGone, t }: { title: string; body: string; onPress: () => void; onGone: () => void; t: T }) {
+    const shade = useShade();
     const insets = useSafeAreaInsets();
     const drop = useRef(new Animated.Value(0)).current;
     useEffect(() => {
@@ -114,11 +116,11 @@ function Banner({ title, body, onPress, onGone, t }: { title: string; body: stri
                 backgroundColor="$surfaceRaised"
                 borderWidth={1}
                 borderColor="$border"
-                shadowColor="#000"
-                shadowOpacity={0.5}
+                shadowColor="$shadowColor"
+                shadowOpacity={shade(0.5)}
                 shadowRadius={14}
                 shadowOffset={{ width: 0, height: 12 }}
-                elevation={8}
+                elevationAndroid={8}
                 onPress={onPress}
                 pressStyle={{ opacity: 0.85 }}
                 accessibilityRole="button"

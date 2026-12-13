@@ -47,12 +47,12 @@ export const schemePalettes: Record<SchemeName, SchemePalette> = {
         isDark: true,
     },
     light: {
-        background: '#F4F6F9',
+        // Lighter than the design doc's #F4F6F9: on a phone the darker grey read as dull behind white cards.
+        background: '#F7F8FA',
         surface: '#FFFFFF',
-        // The design-system doc lists #FFFFFF here, but that makes surfaceRaised
-        // indistinguishable from surface. The interactive prototype uses #EDF1F6,
-        // which is what the light screens actually render. Prototype wins.
-        surfaceRaised: '#EDF1F6',
+        // Not #FFFFFF (the design-system doc), which is indistinguishable from surface;
+        // a little lighter than the prototype's #EDF1F6, which read dull on a phone.
+        surfaceRaised: '#F1F4F8',
         border: '#E2E8F0',
         textPrimary: '#101828',
         textSecondary: '#46536A',
@@ -64,11 +64,13 @@ export const schemePalettes: Record<SchemeName, SchemePalette> = {
         isDark: false,
     },
     sunlight: {
-        background: '#FFFFFF',
+        // A faint grey page so white cards stand out by their fill, not only by an outline.
+        background: '#F4F5F7',
         surface: '#FFFFFF',
-        surfaceRaised: '#F2F4F7',
-        // Deliberately near-black: the high-contrast scheme outlines everything.
-        border: '#101828',
+        surfaceRaised: '#ECEFF3',
+        // Outlined, but slate rather than near-black: a card inside a sheet drew two black rules
+        // side by side. #667085 is 4.9:1 on white, well past the 3:1 an edge needs in sun.
+        border: '#667085',
         textPrimary: '#000000',
         textSecondary: '#1D2939',
         textMuted: '#475467',

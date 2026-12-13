@@ -25,6 +25,7 @@ import { openOnBreak } from '../../navigation/shiftNav';
 import { navigateWhenReady, navigationRef } from '../../navigation/navigationRef';
 import { isStopDone, type ManifestStopRecord } from '../../data';
 import { isOwnStop, stopKindOf, useRemoveStop, type StopKind } from '../../data/useRouteStops';
+import { useShade } from '../../ui/shade';
 
 /** The marker colour of a stop of no order: one slate for every kind, never an order's colour. */
 export const STOP_KIND_COLOR = '#475467';
@@ -78,6 +79,7 @@ export function KindIcon({ name, size = 20, color, strokeWidth = 2.2 }: { name: 
  * outlined (not yet on the server's route).
  */
 export function KindBadge({ kind, state, saved }: { kind: StopKind; state?: 'done' | 'current' | 'pending' | 'skipped'; saved?: boolean }) {
+    const shade = useShade();
     const size = 32;
     const frame = hitTarget.min;
     const hollow = saved || state === 'skipped';
@@ -95,11 +97,11 @@ export function KindBadge({ kind, state, saved }: { kind: StopKind; state?: 'don
                 opacity={state === 'done' ? 0.55 : 1}
                 alignItems="center"
                 justifyContent="center"
-                shadowColor="#000000"
-                shadowOpacity={hollow ? 0.2 : 0.45}
+                shadowColor="$shadowColor"
+                shadowOpacity={shade(hollow ? 0.2 : 0.45)}
                 shadowRadius={4}
                 shadowOffset={{ width: 0, height: 2 }}
-                elevation={hollow ? 1 : 4}
+                elevationAndroid={hollow ? 1 : 4}
             >
                 <KindIcon name={kind} size={16} color={hollow ? STOP_KIND_COLOR : '#FFFFFF'} strokeWidth={2.4} />
             </YStack>

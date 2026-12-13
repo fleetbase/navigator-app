@@ -32,7 +32,7 @@
  * `animateToRegion`, Marker and Polyline.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useCoveredMap } from '../../ui/coveredMap';
+import { useCoveredMap, withinReach } from '../../ui/coveredMap';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { XStack, YStack, useTheme } from 'tamagui';
@@ -52,6 +52,7 @@ import { hitTarget } from '../../theme/tokens';
 import { CARD_RADIUS, Glyph, GUTTER } from './parts';
 import { placeTitle, type JobWaypoint, type RouteCounts } from './model';
 import { MAP_TRACKERS, useJobTrackers, type TrackerRequest } from './trackers';
+import { useShade } from '../../ui/shade';
 
 type Placed = JobWaypoint & { point: LatLng };
 
@@ -108,6 +109,7 @@ export interface JobsMapProps {
 }
 
 export function JobsMap({ manifest, waypoints, counts, units, isOnline, offDuty, onOpenWaypoint, onOptimise, onOptimiseChoose, bottomSpace }: JobsMapProps) {
+    const shade = useShade();
     const { t } = useTranslation();
     const theme = useTheme();
     const scheme = useResolvedScheme();
@@ -215,7 +217,9 @@ export function JobsMap({ manifest, waypoints, counts, units, isOnline, offDuty,
     const fitKey = `${placed.map((w) => w.key).join('|')}:${position ? 1 : 0}`;
     useEffect(() => {
         if (!ready) return;
-        const coordinates = [...placed.map((w) => w.point), ...(position ? [{ latitude: position.latitude, longitude: position.longitude }] : [])];
+        const points = placed.map((w) => w.point);
+        // A driver far from every waypoint (another city, a phone abroad) is left out: the waypoints are the view.
+        const coordinates = [...points, ...withinReach(position ? [{ latitude: position.latitude, longitude: position.longitude }] : [], points)];
         if (!coordinates.length) return;
         if (coordinates.length === 1) {
             covered.centre({ ...coordinates[0], ...STREET }, fitted.current ? 300 : 0);
@@ -345,10 +349,10 @@ export function JobsMap({ manifest, waypoints, counts, units, isOnline, offDuty,
                 borderWidth={1}
                 borderColor="$border"
                 shadowColor="$shadowColor"
-                shadowOpacity={0.5}
+                shadowOpacity={shade(0.5)}
                 shadowRadius={14}
                 shadowOffset={{ width: 0, height: 12 }}
-                elevation={8}
+                elevationAndroid={8}
                 onLayout={(event) => setCardHeight(Math.round(event.nativeEvent.layout.height))}
                 testID="jobs-map-card"
             >
