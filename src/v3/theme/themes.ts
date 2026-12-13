@@ -134,14 +134,9 @@ function buildScheme(scheme: SchemeName) {
         surface: p.surface,
         surfaceRaised: p.surfaceRaised,
         border: p.border,
-        /*
-         * Shadows are black on the dark schemes and a part-transparent navy on light, which
-         * softens every shadow at once: iOS multiplies the colour's alpha into shadowOpacity,
-         * and Android (9 and later) tints its elevation shadows with it. Shadows tuned for dark
-         * (black at 40–60%) were heavy on a pale page. Sunlight has none: its outlines carry
-         * the edges, and a grey haze around them only blurs them.
-         */
-        shadowColor: scheme === 'sunlight' ? 'rgba(0,0,0,0)' : p.isDark ? '#000000' : 'rgba(16,24,40,0.45)',
+        // Near-black on light and pure black on dark. How strong a shadow is per scheme is its
+        // opacity, not this colour, which Tamagui makes opaque (see ui/shade.ts).
+        shadowColor: p.isDark ? '#000000' : '#0C1524',
 
         // ── text ─────────────────────────────────────────────────────────────
         textPrimary: p.textPrimary,

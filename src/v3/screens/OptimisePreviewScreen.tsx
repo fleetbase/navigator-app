@@ -47,6 +47,7 @@ import { OptimiseMap, type OptimiseMapMode } from './optimise/OptimiseMap';
 import { ScopeSheet, type ScopeChoice } from './optimise/ScopeSheet';
 import { firstGuess, heldIds, lineLengthM, simulate } from './optimise/plan';
 import { DayPill, DropGap, GuessRow, ListLabel, ProgressCard, ResultRow, RowMark, SavingStrip, StateMessage, type ProgressStep } from './optimise/parts';
+import { useShade } from '../ui/shade';
 
 export interface OptimisePreviewScreenProps {
     manifestId: string;
@@ -81,6 +82,7 @@ const signedMin = (ms: number, t: T) => {
 };
 
 export function OptimisePreviewScreen({ manifestId, choose, onDone }: OptimisePreviewScreenProps) {
+    const shade = useShade();
     const { t } = useTranslation();
     const theme = useTheme();
     const insets = useSafeAreaInsets();
@@ -854,7 +856,7 @@ export function OptimisePreviewScreen({ manifestId, choose, onDone }: OptimisePr
                 gap={10}
                 overflow="hidden"
                 shadowColor="$shadowColor"
-                shadowOpacity={0.5}
+                shadowOpacity={shade(0.5)}
                 shadowRadius={36}
                 shadowOffset={{ width: 0, height: -14 }}
                 elevationAndroid={16}

@@ -69,6 +69,7 @@ import { SignaturePad, NO_INK, type Ink, type SignaturePadHandle } from '../proo
 import { formatClock } from '../../format';
 import { BoxInput, CardRow, EvidenceTile, FailIcon, FootAction, OutcomeRow, PartLabel, RoundButton, StateMessage } from './parts';
 import { FailWaiting } from './FailWaiting';
+import { useShade } from '../../ui/shade';
 
 export interface FailedDeliveryScreenProps {
     orderId: string;
@@ -101,6 +102,7 @@ type Sent = { outcome: FailOutcome | 'dispatch'; queued: boolean; before?: numbe
 const SAME_PLACE_M = 30;
 
 export function FailedDeliveryScreen({ orderId, waypoint, initialReason, initialOutcome, workOrder, driverId, onClose, onDone, onOpenCamera, onOpenChat, openUrl = (url) => Linking.openURL(url), now = () => new Date() }: FailedDeliveryScreenProps) {
+    const shade = useShade();
     const { t } = useTranslation();
     const theme = useTheme();
     const insets = useSafeAreaInsets();
@@ -524,7 +526,7 @@ export function FailedDeliveryScreen({ orderId, waypoint, initialReason, initial
                     borderTopWidth={1}
                     borderColor="$border"
                     shadowColor="$shadowColor"
-                    shadowOpacity={0.5}
+                    shadowOpacity={shade(0.5)}
                     shadowRadius={36}
                     shadowOffset={{ width: 0, height: -14 }}
                     testID="fail-sheet"

@@ -52,6 +52,7 @@ import { hitTarget } from '../../theme/tokens';
 import { CARD_RADIUS, Glyph, GUTTER } from './parts';
 import { placeTitle, type JobWaypoint, type RouteCounts } from './model';
 import { MAP_TRACKERS, useJobTrackers, type TrackerRequest } from './trackers';
+import { useShade } from '../../ui/shade';
 
 type Placed = JobWaypoint & { point: LatLng };
 
@@ -108,6 +109,7 @@ export interface JobsMapProps {
 }
 
 export function JobsMap({ manifest, waypoints, counts, units, isOnline, offDuty, onOpenWaypoint, onOptimise, onOptimiseChoose, bottomSpace }: JobsMapProps) {
+    const shade = useShade();
     const { t } = useTranslation();
     const theme = useTheme();
     const scheme = useResolvedScheme();
@@ -347,7 +349,7 @@ export function JobsMap({ manifest, waypoints, counts, units, isOnline, offDuty,
                 borderWidth={1}
                 borderColor="$border"
                 shadowColor="$shadowColor"
-                shadowOpacity={0.5}
+                shadowOpacity={shade(0.5)}
                 shadowRadius={14}
                 shadowOffset={{ width: 0, height: 12 }}
                 elevationAndroid={8}

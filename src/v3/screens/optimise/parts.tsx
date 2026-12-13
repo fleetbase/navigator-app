@@ -7,6 +7,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { Spinner, XStack, YStack, useTheme } from 'tamagui';
 import { Body, Micro } from '../../ui/Text';
 import { Glyph } from '../jobs/parts';
+import { useShade } from '../../ui/shade';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -282,6 +283,7 @@ export function ResultRow({
     onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
     testID?: string;
 }) {
+    const shade = useShade();
     const theme = useTheme();
     return (
         <XStack
@@ -296,7 +298,7 @@ export function ResultRow({
             borderWidth={lifted || heading ? 1.5 : 1}
             borderColor={lifted || heading ? '$primary' : '$border'}
             shadowColor={lifted ? '$shadowColor' : undefined}
-            shadowOpacity={lifted ? 0.6 : 0}
+            shadowOpacity={lifted ? shade(0.6) : 0}
             shadowRadius={lifted ? 18 : 0}
             shadowOffset={{ width: 0, height: 18 }}
             style={lifted ? { transform: [{ rotate: '-1.2deg' }] } : undefined}

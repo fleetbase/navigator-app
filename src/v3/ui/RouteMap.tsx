@@ -21,6 +21,7 @@ import { hitTarget } from '../theme/tokens';
 import { WAYPOINT_DONE_COLOR, colorForId, describeWaypoint, type WaypointMarkerKind } from './routeColors';
 import type { ManifestStopRecord } from '../data/manifestStore';
 import { coordsOfStop, isStopDone, type LatLng } from '../data/routeGeo';
+import { useShade } from './shade';
 
 export interface RouteMapProps {
     stops: ManifestStopRecord[];
@@ -118,6 +119,7 @@ function PulseRing({ size, color }: { size: number; color: string }) {
  * room inside it, and it gives a thumb the full tap target.
  */
 export function StopBadge({ kind, number, color, state }: StopBadgeProps) {
+    const shade = useShade();
     const { label, color: fill } = describeWaypoint(kind, number, color);
     const current = state === 'current';
     const skipped = state === 'skipped';
@@ -142,7 +144,7 @@ export function StopBadge({ kind, number, color, state }: StopBadgeProps) {
                 alignItems="center"
                 justifyContent="center"
                 shadowColor="$shadowColor"
-                shadowOpacity={skipped ? 0.2 : 0.45}
+                shadowOpacity={shade(skipped ? 0.2 : 0.45)}
                 shadowRadius={4}
                 shadowOffset={{ width: 0, height: 2 }}
                 elevationAndroid={skipped ? 1 : 4}

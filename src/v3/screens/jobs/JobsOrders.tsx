@@ -50,6 +50,7 @@ import { addDays, weekdayDayMonth, mondayOf } from './dates';
 import { inWorkingOrder, isOrderStarted, orderPoints, orderTypeLabel, placeTitle, scheduleDayOf, type OrderPoint, type PointTime } from './model';
 import { ORDER_CARD_TRACKERS, trackerLegs, useCachedTracker, useJobTrackers, type PlaceLeg, type TrackerRequest } from './trackers';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { useShade } from '../../ui/shade';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -335,6 +336,7 @@ const CURRENT_MAX = 4;
  * the order carries, and Continue.
  */
 function CurrentJobCard({ order, times, units, onContinue, t }: { order: OrderRecord; times?: Map<string, PointTime>; units: Units; onContinue?: () => void; t: T }) {
+    const shade = useShade();
     const theme = useTheme();
     const points = orderPoints(order);
     const ahead = points.filter((p) => p.state === 'current' || p.state === 'later');
@@ -360,7 +362,7 @@ function CurrentJobCard({ order, times, units, onContinue, t }: { order: OrderRe
             borderWidth={1.5}
             borderColor="$primary"
             shadowColor="$shadowColor"
-            shadowOpacity={0.3}
+            shadowOpacity={shade(0.3)}
             shadowRadius={16}
             shadowOffset={{ width: 0, height: 10 }}
             onPress={onContinue}

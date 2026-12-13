@@ -22,6 +22,7 @@ import { tabIcons, type TabIconName } from '../ui/Icon';
 import { space } from '../theme/tokens';
 import { componentSlot } from '../extensions/components/component-slot';
 import { useResolvedScheme } from '../settings';
+import { useShade } from '../ui/shade';
 
 export interface TabBadges {
     /** Active stops/orders outstanding. */
@@ -56,6 +57,7 @@ export function useTabBarSpace(): number {
  * bottom.
  */
 function TabBarBase({ state, descriptors, navigation, badges = {} }: BottomTabBarProps & { badges?: TabBadges }) {
+    const shade = useShade();
     const { t } = useTranslation();
     const theme = useTheme();
     const insets = useSafeAreaInsets();
@@ -78,7 +80,7 @@ function TabBarBase({ state, descriptors, navigation, badges = {} }: BottomTabBa
 
     return (
         <YStack position="absolute" left={space[4]} right={space[4]} bottom={Math.max(insets.bottom, space[2]) + TAB_BAR_GAP - space[2]} pointerEvents="box-none">
-            <YStack borderRadius={TAB_BAR_HEIGHT / 2} shadowColor="$shadowColor" shadowOpacity={dark ? 0.4 : 0.16} shadowRadius={18} shadowOffset={{ width: 0, height: 10 }}>
+            <YStack borderRadius={TAB_BAR_HEIGHT / 2} shadowColor="$shadowColor" shadowOpacity={shade(dark ? 0.4 : 0.16, true)} shadowRadius={18} shadowOffset={{ width: 0, height: 10 }}>
             <XStack
                 testID="tab-bar"
                 height={TAB_BAR_HEIGHT}

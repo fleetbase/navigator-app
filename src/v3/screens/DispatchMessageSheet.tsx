@@ -21,10 +21,12 @@ import { useTranslation } from '../i18n/useTranslation';
 import { useLatestDispatchMessage, type DispatchMessage } from '../realtime/driverSignals';
 import { RoundIconButton } from './me/issueParts';
 import { useIsDriving } from './IssueUpdateSheet';
+import { useShade } from '../ui/shade';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
 function MessageBanner({ message, onPress, onGone, t }: { message: DispatchMessage; onPress: () => void; onGone: () => void; t: T }) {
+    const shade = useShade();
     const insets = useSafeAreaInsets();
     const onPrimary = useColor('onPrimary');
     const drop = useRef(new Animated.Value(0)).current;
@@ -49,7 +51,7 @@ function MessageBanner({ message, onPress, onGone, t }: { message: DispatchMessa
                 borderWidth={1}
                 borderColor="$border"
                 shadowColor="$shadowColor"
-                shadowOpacity={0.5}
+                shadowOpacity={shade(0.5)}
                 shadowRadius={14}
                 shadowOffset={{ width: 0, height: 12 }}
                 elevationAndroid={8}

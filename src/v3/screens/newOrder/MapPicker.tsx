@@ -25,6 +25,7 @@ import { isDarkScheme } from '../../theme/themes';
 import { Glyph } from '../jobs/parts';
 import { FootButton } from './parts';
 import type { DraftPlace } from './model';
+import { useShade } from '../../ui/shade';
 
 type T = (key: string, options?: Record<string, unknown>) => string;
 
@@ -66,6 +67,7 @@ export function MapPicker({
     onBack: () => void;
     t: T;
 }) {
+    const shade = useShade();
     const insets = useSafeAreaInsets();
     const theme = useTheme();
     const dark = isDarkScheme(useResolvedScheme());
@@ -131,7 +133,7 @@ export function MapPicker({
                     {/* The pin's tip is the map's centre. */}
                     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.center]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                         <YStack alignItems="center" marginBottom={moving ? 58 : 46}>
-                            <YStack width={34} height={34} borderRadius={17} backgroundColor="$primary" borderWidth={3} borderColor="#FFFFFF" alignItems="center" justifyContent="center" shadowColor="#000" shadowOpacity={0.35} shadowRadius={6} shadowOffset={{ width: 0, height: 3 }}>
+                            <YStack width={34} height={34} borderRadius={17} backgroundColor="$primary" borderWidth={3} borderColor="#FFFFFF" alignItems="center" justifyContent="center" shadowColor="#000" shadowOpacity={shade(0.35)} shadowRadius={6} shadowOffset={{ width: 0, height: 3 }}>
                                 <YStack width={10} height={10} borderRadius={5} backgroundColor="#FFFFFF" />
                             </YStack>
                             <YStack width={3} height={12} backgroundColor="#FFFFFF" />
