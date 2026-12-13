@@ -1,6 +1,11 @@
 {
     "name": "@fleetbase/navigator-app",
     "version": "3.0.10",
+    "fleetbase": {
+        "requires": {
+            "fleetbase": "0.9.0"
+        }
+    },
     "license": "AGPL-3.0-or-later",
     "author": "Fleetbase Pte Ltd <hello@fleetbase.io>",
     "description": "Order management, geolocation tracking and navigation for Fleetbase drivers.",
