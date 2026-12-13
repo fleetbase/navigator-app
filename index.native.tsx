@@ -1,4 +1,6 @@
 // index.native.tsx
+// First: nothing should log before release builds are quieted.
+import './src/quietConsole';
 import { AppRegistry } from 'react-native';
 import App from './App';
 import { name as appName } from './app.json';
